@@ -1,6 +1,7 @@
 import type { ExhibitId } from "./destinations";
 import { onObservationFloor } from "./dome-floor";
 import { constrainCenotaph } from "./ascent";
+import { HALPATINE } from "./npc/place";
 
 /** One coordinate record for the fair. The scene, the walker, and the map all read this. */
 export const LAYOUT = 6.6;
@@ -111,6 +112,7 @@ export function projectOut(x: number, z: number, vx: number, vz: number, ox = x,
     const p = PLACES[id];
     push(p.x, p.z, p.block);
   }
+  push(HALPATINE.x, HALPATINE.z, HALPATINE.block);
   const lim = GROUND_WALK;
   const r = Math.hypot(x, z);
   if (r > lim) {

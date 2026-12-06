@@ -5,6 +5,8 @@ import { atCenotaphDoor } from "./ascent";
 import { diagnosticsReport, getDiagnostics, subscribeDiagnostics } from "./cenotaph-diagnostics";
 import type { LightTier } from "./cenotaph-budget";
 import { FairMap, WalkStick } from "./walk-ui";
+import { HalpatineEncounter } from "./npc/encounter";
+import { FLAT_MOON_GATE } from "./npc/place";
 import "./interactive-atlas.css";
 
 const INITIAL: AtlasUi = {
@@ -231,8 +233,9 @@ export default function InteractiveAtlas() {
 
       {ui.mode === "walk" ? (
         <>
-          <p className="ia-sr">Walk with the keys W A S D or the arrows. Drag the ground to look around. The stick on a touch screen moves Mister Why.</p>
+          <p className="ia-sr">Walk with the keys W A S D or the arrows. Drag the ground to look around. E or Enter speaks. The stick on a touch screen moves Mister Why.</p>
           <WalkStick onChange={(x, y) => apiRef.current?.setMove(x, y)} />
+          <HalpatineEncounter walker={ui.walker} walking={ui.mode === "walk"} />
         </>
       ) : null}
 
@@ -308,7 +311,15 @@ export default function InteractiveAtlas() {
           ) : null}
         </div>
         <div className="ia-dock">
-          {ui.inside ? (
+          {walking && ui.walker && Math.hypot(ui.walker.x - FLAT_MOON_GATE.x, ui.walker.z - FLAT_MOON_GATE.z) <= FLAT_MOON_GATE.reach ? (
+            <div className="ia-plate">
+              <p className="ia-kicker">The Flat Moon</p>
+              <p className="ia-question">The far side is not on the map.</p>
+              <Link to="/observatory/flat-moon?from=interactive-atlas" className="ia-enter" onClick={() => apiRef.current?.remember()}>
+                Enter the Flat Moon
+              </Link>
+            </div>
+          ) : ui.inside ? (
             <div className="ia-plate">
               <p className="ia-kicker">{CENOTAPH.name}</p>
               <p className="ia-question">Home</p>

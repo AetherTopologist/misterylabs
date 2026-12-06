@@ -1,0 +1,95 @@
+.npc-dock {
+  position: fixed;
+  left: 0.8rem;
+  bottom: 5.6rem;
+  z-index: 60;
+  display: flex;
+  gap: 0.7rem;
+  width: min(36rem, calc(100vw - 1.6rem));
+  pointer-events: auto;
+}
+.npc-portrait {
+  width: 7.2rem;
+  height: 9rem;
+  flex: none;
+  padding: 0;
+  border: 1px solid rgba(224, 184, 90, 0.45);
+  background: #100d16;
+  overflow: hidden;
+}
+.npc-portrait img { width: 100%; height: 100%; object-fit: cover; object-position: center top; }
+.npc-box {
+  flex: 1;
+  min-width: 0;
+  background: rgba(10, 12, 18, 0.92);
+  border: 1px solid rgba(224, 184, 90, 0.4);
+  padding: 0.55rem 0.7rem 0.45rem;
+  color: #f4efe6;
+}
+.npc-name {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #e0b85a;
+}
+.npc-name span { display: block; color: #a79f90; letter-spacing: 0.04em; }
+.npc-body {
+  display: block;
+  width: 100%;
+  margin-top: 0.35rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  font: inherit;
+  font-size: 0.95rem;
+  line-height: 1.35;
+  min-height: 2.6rem;
+  cursor: pointer;
+}
+.npc-caret {
+  display: inline-block;
+  width: 0.45rem;
+  height: 0.9rem;
+  margin-left: 0.15rem;
+  background: #e0b85a;
+  vertical-align: text-bottom;
+  animation: npc-blink 0.8s steps(1) infinite;
+}
+.npc-foot {
+  margin-top: 0.35rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.68rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #a79f90;
+}
+.npc-prompt, .npc-mute {
+  border: 1px solid rgba(224, 184, 90, 0.55);
+  background: rgba(10, 12, 18, 0.92);
+  color: #e0b85a;
+  min-height: 2.75rem;
+  padding: 0.4rem 0.8rem;
+  font: inherit;
+  cursor: pointer;
+}
+.npc-prompt { position: fixed; left: 0.8rem; bottom: 5.6rem; z-index: 60; }
+.npc-mute {
+  position: fixed;
+  right: 0.8rem;
+  top: 4.6rem;
+  z-index: 60;
+  color: #f4efe6;
+  min-height: 2.4rem;
+  font-size: 0.75rem;
+}
+@keyframes npc-blink { 50% { opacity: 0; } }
+@media (max-width: 800px) {
+  .npc-dock, .npc-prompt { bottom: 8.4rem; }
+  .npc-portrait { width: 5.4rem; height: 7rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .npc-caret { animation: none; }
+}
