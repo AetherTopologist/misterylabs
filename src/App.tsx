@@ -40,6 +40,7 @@ const HydrogenBaselinePage  = lazy(() => import("./pages/observatory/HydrogenBas
 const FieldResonancePage    = lazy(() => import("./pages/observatory/FieldResonance.tsx"));
 const HollowFlamePage       = lazy(() => import("./pages/observatory/HollowFlame.tsx"));
 const PrimePage             = lazy(() => import("./pages/observatory/Prime.tsx"));
+const FlatMoonPage          = lazy(() => import("./pages/observatory/FlatMoon.tsx"));
 const InteractiveAtlasPage  = lazy(() => import("./interactive-atlas/InteractiveAtlas.tsx"));
 
 function DemoLoading() {
@@ -115,6 +116,7 @@ const App = () => (
           <Route path="/observatory/field-resonance"    element={<DemoWrapper><FieldResonancePage /></DemoWrapper>} />
           <Route path="/observatory/hollow-flame"       element={<DemoWrapper><HollowFlamePage /></DemoWrapper>} />
           <Route path="/observatory/prime"             element={<DemoWrapper><PrimePage /></DemoWrapper>} />
+          <Route path="/observatory/flat-moon"        element={<DemoWrapper><FlatMoonPage /></DemoWrapper>} />
           {/* Unadvertised maintainer surface — no auth gate, not in public nav */}
           <Route path="/mission" element={<Dashboard />} />
           <Route path="/dashboard" element={<Dashboard />} />

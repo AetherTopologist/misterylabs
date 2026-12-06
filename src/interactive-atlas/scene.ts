@@ -21,6 +21,8 @@ import { buildSquareThroat } from "./square-throat-pavilion";
 import { buildFairGarden } from "./garden";
 import { buildPrometheusFlame } from "./prometheus-flame";
 import { buildPrimeHand } from "./prime-hand";
+import { buildHalpatine } from "./npc/figure";
+import { HALPATINE } from "./npc/place";
 import { WALK_BACK, WALK_LOOK } from "./framing";
 import { createWalker } from "./mister-why";
 import { captureAtlasResume, takeAtlasResume } from "./resume";
@@ -912,6 +914,10 @@ export function mountObservatory(canvas: HTMLCanvasElement, onChange: (ui: Atlas
     prime.group.position.set(p.x, 0, p.z);
     scene.add(prime.group);
   }
+
+  const halpatine = buildHalpatine();
+  halpatine.group.position.set(HALPATINE.x, HALPATINE.y, HALPATINE.z);
+  scene.add(halpatine.group);
 
   const garden = buildFairGarden();
   scene.add(garden.group);
@@ -2012,6 +2018,7 @@ export function mountObservatory(canvas: HTMLCanvasElement, onChange: (ui: Atlas
     cross.tick(time, camera.position, reduced);
     prometheus.tick(time, reduced);
     prime.tick(time, reduced);
+    halpatine.tick(time, reduced);
     garden.cull(camera.position);
 
     for (const h of highlights) {

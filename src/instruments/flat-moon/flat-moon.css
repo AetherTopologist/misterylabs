@@ -1,0 +1,26 @@
+.flat-moon { min-height: 100vh; background: #090a0e; color: #f4efe6; padding: 1.25rem 1rem 4rem; }
+.flat-moon h1, .flat-moon h2 { font-family: Palatino, "Palatino Linotype", serif; font-weight: 500; letter-spacing: -0.03em; }
+.flat-moon h1 { font-size: clamp(2.2rem, 6vw, 4rem); line-height: 0.95; }
+.flat-moon h2 { font-size: 1.4rem; margin-bottom: 0.6rem; }
+.fm-bar, .fm-actions, .fm-exports, .fm-presets { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; }
+.fm-bar { justify-content: space-between; margin-bottom: 1rem; }
+.fm-kicker, .fm-fine, .fm-readout, .flat-moon table { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.fm-kicker { letter-spacing: 0.18em; text-transform: uppercase; font-size: 0.72rem; color: #e0b85a; }
+.fm-lead, .fm-lab p, .fm-larp figcaption { max-width: 46rem; color: #c8c0b2; line-height: 1.5; }
+.fm-stage, .fm-split { display: grid; gap: 1rem; margin: 1.25rem 0; }
+@media (min-width: 900px) { .fm-stage, .fm-split { grid-template-columns: minmax(0, 1.2fr) minmax(16rem, 0.8fr); align-items: start; } }
+.flat-moon canvas, .fm-larp img { width: 100%; height: auto; background: #07080c; border: 1px solid #2c3140; }
+.fm-readout { font-size: 0.82rem; line-height: 1.55; }
+.fm-fine { color: #a79f90; font-size: 0.75rem; line-height: 1.45; }
+.fm-controls { display: grid; gap: 0.8rem; }
+.fm-controls label { display: grid; gap: 0.35rem; font-family: ui-monospace, monospace; font-size: 0.82rem; }
+.fm-controls input[type="range"] { width: 100%; }
+.flat-moon button, .fm-back, .fm-exports a { border: 1px solid #3a4256; background: #141820; color: #f4efe6; min-height: 2.75rem; padding: 0.4rem 0.75rem; font: inherit; font-size: 0.82rem; text-decoration: none; cursor: pointer; }
+.flat-moon button[data-on="true"] { border-color: #e0b85a; color: #e0b85a; }
+.flat-moon button:disabled { opacity: 0.5; }
+.fm-progress { color: #e0b85a; }
+.fm-table-wrap { overflow-x: auto; margin-top: 0.8rem; border: 1px solid #2c3140; }
+.flat-moon table { width: 100%; border-collapse: collapse; font-size: 0.72rem; }
+.flat-moon th, .flat-moon td { padding: 0.4rem 0.45rem; border-bottom: 1px solid #2c3140; text-align: left; vertical-align: top; white-space: nowrap; }
+.flat-moon td:last-child { white-space: normal; min-width: 16rem; }
+.fm-larp figcaption { margin-top: 0.45rem; font-size: 0.8rem; }
