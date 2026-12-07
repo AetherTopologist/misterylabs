@@ -6,9 +6,12 @@ export function buildHalpatine() {
   const group = new THREE.Group();
   const map = new THREE.TextureLoader().load(halpatine.idlePortrait);
   map.colorSpace = THREE.SRGBColorSpace;
+  // Idle cutout is wider than tall: the robe, the outstretched hands, and both orbs.
+  const height = 2.25;
+  const aspect = 1020 / 721;
   const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map, transparent: true, depthWrite: false }));
-  sprite.scale.set(1.7, 2.5, 1);
-  sprite.position.y = 1.35;
+  sprite.scale.set(height * aspect, height, 1);
+  sprite.position.y = 0.18 + height / 2;
   group.add(sprite);
   const stone = new THREE.Mesh(new THREE.CylinderGeometry(0.72, 0.86, 0.28, 20), new THREE.MeshBasicMaterial({ color: 0x3a342c }));
   stone.position.y = 0.14;
