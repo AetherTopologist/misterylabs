@@ -9,15 +9,16 @@
   pointer-events: auto;
 }
 .npc-portrait {
-  width: 7.2rem;
-  height: 9rem;
+  width: 11.4rem;
+  height: auto;
+  aspect-ratio: 520 / 306;
   flex: none;
   padding: 0;
   border: 1px solid rgba(224, 184, 90, 0.45);
   background: #100d16;
   overflow: hidden;
 }
-.npc-portrait img { width: 100%; height: 100%; object-fit: cover; object-position: center top; }
+.npc-portrait img { width: 100%; height: 100%; object-fit: contain; object-position: center center; }
 .npc-box {
   flex: 1;
   min-width: 0;
@@ -88,7 +89,7 @@
 @keyframes npc-blink { 50% { opacity: 0; } }
 @media (max-width: 800px) {
   .npc-dock, .npc-prompt { bottom: 8.4rem; }
-  .npc-portrait { width: 5.4rem; height: 7rem; }
+  .npc-portrait { width: 8.8rem; height: auto; }
 }
 @media (prefers-reduced-motion: reduce) {
   .npc-caret { animation: none; }
