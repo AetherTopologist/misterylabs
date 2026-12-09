@@ -7,8 +7,9 @@
  * A numerical null is not reconnection.
  */
 
-import { C, MU0, R_MIN, energyDensity, fieldAt, poynting, radiatedPower, type Dipole, type Vec } from "./fields.ts";
+import { C, MU0, R_MIN, bmagnitude, energyDensity, fieldAt, poynting, radiatedPower, type Dipole, type Vec } from "./fields.ts";
 import { invariantsOf, pairRate, sampleStrongField } from "./qed.ts";
+import { DEFAULT_PLAN, symmetryReport, type SymmetryReport } from "./symmetry.ts";
 
 export const EXCLUSION_HALO = R_MIN * 1.75;
 export const NULL_RATIO_VERIFIED = 0.02;
@@ -23,13 +24,28 @@ export type ValidityState = "WITHIN TESTED MODEL" | "APPROXIMATION CAUTION" | "O
 export type ValidityRow = { id: string; state: ValidityState; text: string };
 export type NullClass = "verified" | "under-resolved";
 
+/** instantaneous: minimum of |Re(B̃ e^{jφ})| at one observation phase φ.
+ *  amplitude: minimum of the phasor amplitude |B̃|. |B̃| ≈ 0 means B ≈ 0 at every phase of the cycle. */
+export type NullKind = "instantaneous" | "amplitude";
+
 export type NullHit = {
   p: Vec;
   bMag: number;
   ratio: number;
   klass: NullClass;
-  label: "Verified numerical null candidate" | "Under-resolved candidate";
+  label:
+    | "Verified numerical null candidate"
+    | "Under-resolved candidate"
+    | "Verified cycle-persistent amplitude null candidate"
+    | "Under-resolved amplitude candidate";
   note: string;
+  kind: NullKind;
+  /** Observation phase of an instantaneous search, radians. NaN for amplitude search. */
+  phaseRad: number;
+  /** |B̃| at the hit over the median |B̃| on the same search grid. Small means the null persists through the cycle. */
+  ampRatio: number;
+  /** ampRatio below NULL_RATIO_VERIFIED. */
+  persistent: boolean;
 };
 
 export type Polyline = { pts: Vec[]; mag: number[] };
@@ -109,7 +125,10 @@ export type SurveyResult = {
   perp: SliceGrid | null;
   nulls: NullHit[];
   nullNote: string;
-  symmetry: { residual: number; samples: number; text: string };
+  symmetry: { residual: number; samples: number; text: string; report: SymmetryReport };
+  ampNulls: NullHit[];
+  ampNullNote: string;
+  scale: ScaleReadout;
   divB: { residual: number; samples: number; skipped: number; state: ValidityState; text: string };
   probe: { distanceM: number; state: ValidityState; text: string } | null;
   fieldDomain: ValidityState;
@@ -411,49 +430,33 @@ function sliceArrows(dipoles: Dipole[], freqHz: number, phase: number, axes: Axe
   return arrows;
 }
 
-function rodrigues(p: Vec, origin: Vec, axis: Vec, ang: number): Vec {
-  const v = sub(p, origin);
-  const c = Math.cos(ang);
-  const s = Math.sin(ang);
-  const kdot = dot(axis, v);
-  const kxv = cross(axis, v);
-  return {
-    x: origin.x + v.x * c + kxv.x * s + axis.x * kdot * (1 - c),
-    y: origin.y + v.y * c + kxv.y * s + axis.y * kdot * (1 - c),
-    z: origin.z + v.z * c + kxv.z * s + axis.z * kdot * (1 - c),
-  };
-}
-
+/** Legacy static C3 readout plus the CC-R1A qualification.
+ *  residual: mean scale-aware pointwise |Δ|B|| / max(|B|) at the observation phase, on the legacy rings.
+ *  Pairs where both |B| fall below NEAR_ZERO_REL × median |B| (exact zeros on mirror lines) are
+ *  counted as near-zero instead of returning O(1) from round-off. See symmetry.ts. */
 export function symmetryScore(dipoles: Dipole[], freqHz: number, phase: number, axes: Axes, radius: number) {
-  const angles = 8;
-  let acc = 0;
-  let n = 0;
-  for (const ring of [0.35, 0.7]) {
-    for (let i = 0; i < angles; i++) {
-      const a = (i / angles) * Math.PI * 2;
-      const p = at(axes, Math.cos(a) * radius * ring, Math.sin(a) * radius * ring, 0);
-      if (nearestSource(p, dipoles) < EXCLUSION_HALO) continue;
-      const b0s = sampleEB(dipoles, p, freqHz, phase);
-      if (b0s.invalid) continue;
-      const b0 = hypot3(b0s.B);
-      for (const turn of [(2 * Math.PI) / 3, (4 * Math.PI) / 3]) {
-        const q = rodrigues(p, axes.origin, axes.n, turn);
-        if (nearestSource(q, dipoles) < EXCLUSION_HALO) continue;
-        const b1s = sampleEB(dipoles, q, freqHz, phase);
-        if (b1s.invalid) continue;
-        const b1 = hypot3(b1s.B);
-        acc += Math.abs(b0 - b1) / Math.max(b0, b1, 1e-30);
-        n++;
-      }
-    }
-  }
-  const residual = n ? acc / n : Number.NaN;
-  const text = !Number.isFinite(residual)
-    ? "C3 comparison was not evaluated. Too many samples fell in the exclusion halo."
+  const legacy = symmetryReport(dipoles, freqHz, phase, axes, radius, { rings: [0.35, 0.7], lifts: [], angles: 8, angle0: 0, halo: EXCLUSION_HALO });
+  const report = symmetryReport(dipoles, freqHz, phase, axes, radius, { ...DEFAULT_PLAN, halo: EXCLUSION_HALO });
+  const st = legacy.staticScalarInstant;
+  const residual = st.verdict === "NOT EVALUATED" ? Number.NaN : st.pointMean;
+  const samples = st.valid;
+  const staticText = !Number.isFinite(residual)
+    ? "Static C3 comparison was not evaluated (zero field, or every sample sat in the exclusion halo or on the zero floor)."
     : residual < SYMMETRY_QUIET
-      ? `C3 residual ${(residual * 100).toFixed(2)}%. Sampled |B| repeats under 120° rotation about the orbit normal.`
-      : `C3 residual ${(residual * 100).toFixed(1)}%. This |B| snapshot is not threefold symmetric. That is a calculated result, not a failure of the solver.`;
-  return { residual, samples: n, text };
+      ? `Static C3 residual ${(residual * 100).toFixed(2)}% at this phase (${st.valid} valid, ${st.nearZero} near-zero, ${st.excluded} excluded). Sampled |B| repeats under 120° rotation about the orbit normal.`
+      : `Static C3 residual ${(residual * 100).toFixed(1)}% at this phase (${st.valid} valid, ${st.nearZero} near-zero, ${st.excluded} excluded). This |B| snapshot is not threefold symmetric under rotation alone. That is a calculated result, not a failure of the solver.`;
+  const q = report.bestQ;
+  const best = q == null ? null : report.classes.find((c) => c.q === q)!.b;
+  const combined =
+    q == null || !best
+      ? "Combined rotation + phase qualification not evaluated."
+      : best.verdict === "EXACT TO NUMERICAL PRECISION" || best.verdict === "APPROXIMATE"
+        ? q === 0
+          ? `Phasor test: static C3 holds at every phase (${best.verdict.toLowerCase()}, global ${best.globalRel.toExponential(1)}).`
+          : `Phasor test: rotation by 120° plus phase ${q > 0 ? "+" : "−"}120° holds (q = ${q > 0 ? "+1" : "−1"}, ${best.verdict.toLowerCase()}, global ${best.globalRel.toExponential(1)}). The field pattern repeats in space-time, not in space alone.`
+        : `Phasor test: no C3 relation holds (best q = ${q}, global ${best.globalRel.toExponential(1)}). Geometry, polarization, amplitude, or phase breaks threefold symmetry.`;
+  const winding = report.winding.ambiguous || !Number.isFinite(report.winding.w) ? "" : ` Source phase winding about +n̂ is ${report.winding.w}.`;
+  return { residual, samples, text: `${staticText} ${combined}${winding}`, report };
 }
 
 function bComponent(dipoles: Dipole[], freqHz: number, phase: number, p: Vec, axis: "x" | "y" | "z", h: number, component: "x" | "y" | "z") {
@@ -528,12 +531,23 @@ export function searchNulls(
   axes: Axes,
   radius: number,
   detail: "light" | "refine",
+  kind: NullKind = "instantaneous",
 ): { nulls: NullHit[]; note: string } {
   const n = detail === "refine" ? 7 : 5;
   const half = radius * 1.2;
   const thick = radius * 0.45;
+  const amplitude = kind === "amplitude";
+  const ampAt = (p: Vec) => {
+    if (nearestSource(p, dipoles) < R_MIN) return Infinity;
+    const f = fieldAt(dipoles, p, freqHz);
+    return f.invalid ? Infinity : bmagnitude(f);
+  };
   const bAt = (p: Vec) => {
     if (nearestSource(p, dipoles) < R_MIN) return { invalid: true, b: Infinity, p };
+    if (amplitude) {
+      const a = ampAt(p);
+      return Number.isFinite(a) ? { invalid: false, b: a, p } : { invalid: true, b: Infinity, p };
+    }
     const s = sampleEB(dipoles, p, freqHz, phase);
     if (s.invalid) return { invalid: true, b: Infinity, p };
     return { invalid: false, b: hypot3(s.B), p };
@@ -552,6 +566,7 @@ export function searchNulls(
     }
   }
   const scale = median(grid.filter((g) => !g.invalid).map((g) => g.b));
+  const ampScale = amplitude ? scale : median(grid.filter((g) => !g.invalid).map((g) => ampAt(g.p)).filter(Number.isFinite));
   const cell = (2 * half) / Math.max(1, n - 1);
   const seeds: Vec[] = [{ ...axes.origin }];
   const idx = (i: number, j: number, k: number) => (k * n + j) * n + i;
@@ -639,20 +654,39 @@ export function searchNulls(
         : `Local dip did not meet the verified tests (ratio ${ratio.toExponential(2)}, source distance ${dist.toFixed(1)} m, second-start ${agree ? "agreed" : "disagreed"}). Under-resolved at this grid.`;
     if (!outside && ratio < NULL_RATIO_VERIFIED) continue;
     seen.push(a.p);
+    const amp = amplitude ? a.b : ampAt(a.p);
+    const ampRatio = ampScale > 0 && Number.isFinite(amp) ? amp / ampScale : Infinity;
+    const persistent = ampRatio < NULL_RATIO_VERIFIED;
+    const persistNote = amplitude
+      ? " |B̃| is small here, so B stays small through the whole RF cycle at this grid."
+      : persistent
+        ? ` |B̃| / median |B̃| = ${ampRatio.toExponential(2)}, so this dip also persists through the cycle.`
+        : ` |B̃| / median |B̃| = ${ampRatio.toExponential(2)}. The zero exists at this observation phase only and moves through the cycle.`;
     hits.push({
       p: a.p,
       bMag: a.b,
       ratio,
       klass: verified ? "verified" : "under-resolved",
-      label: verified ? "Verified numerical null candidate" : "Under-resolved candidate",
-      note,
+      label: amplitude
+        ? verified
+          ? "Verified cycle-persistent amplitude null candidate"
+          : "Under-resolved amplitude candidate"
+        : verified
+          ? "Verified numerical null candidate"
+          : "Under-resolved candidate",
+      note: `${note}${persistNote}`,
+      kind,
+      phaseRad: amplitude ? Number.NaN : phase,
+      ampRatio,
+      persistent,
     });
   }
   hits.sort((x, y) => x.ratio - y.ratio);
   const kept = hits.slice(0, 8);
+  const what = amplitude ? "cycle-persistent amplitude (|B̃|)" : "instantaneous (|B| at this observation phase)";
   const note = kept.length
-    ? `${kept.filter((h) => h.klass === "verified").length} verified candidate(s), ${kept.filter((h) => h.klass === "under-resolved").length} under-resolved. An X in a picture is not automatically one of these.`
-    : `No null detected at current resolution (${n}³ plus the orbit center). Finite sampling does not prove that no null exists.`;
+    ? `${kept.filter((h) => h.klass === "verified").length} verified ${what} candidate(s), ${kept.filter((h) => h.klass === "under-resolved").length} under-resolved${amplitude ? "" : `, ${kept.filter((h) => h.persistent).length} also persistent through the cycle`}. An X in a picture is not automatically one of these. Neither kind implies a topology change, confinement, or transport.`
+    : `No null detected at current resolution (${amplitude ? "amplitude |B̃|" : "instantaneous |B| at this observation phase"}, ${n}³ plus the orbit center). Finite sampling does not prove that no null exists.`;
   return { nulls: kept, note };
 }
 
@@ -807,6 +841,77 @@ export function energySketch(dipoles: Dipole[], freqHz: number, axes: Axes, radi
   return { fieldEnergyJ: energy, volumeM3: used * dV, holes, fluxW: flux, radiatedW: radiated, fluxOverRadiated: ratio, text };
 }
 
+export type ScaleReadout = {
+  lambdaM: number;
+  k: number;
+  kR: number;
+  /** Equilateral side √3 R over λ (three-source ring). */
+  sideOverLambda: number;
+  /** Ring diameter 2R over λ. */
+  diameterOverLambda: number;
+  /** Fraunhofer distance of the ring aperture, 2 D² / λ with D = 2R. */
+  fraunhoferM: number;
+  /** Orbit-center distance to the nearest live source over λ, and k r there. */
+  centerSourceOverLambda: number;
+  centerKr: number;
+  /** Optional probe: observation distance from the formation center over the aperture D. */
+  probeOverAperture: number | null;
+  sourceZone: string;
+  arrayZone: string;
+  rotations: string;
+  text: string;
+};
+
+/** Length scales of one frozen formation. Read-only. A label here changes no field. */
+export function scaleReadout(
+  dipoles: Dipole[],
+  freqHz: number,
+  origin: Vec,
+  radius: number,
+  orbitRate: number,
+  probeDistanceM: number | null = null,
+): ScaleReadout {
+  const lambdaM = C / Math.max(freqHz, 1);
+  const k = (2 * Math.PI) / lambdaM;
+  const D = 2 * radius;
+  const centerDist = nearestSource(origin, dipoles);
+  const centerKr = Number.isFinite(centerDist) ? k * centerDist : Number.NaN;
+  const sourceZone = !Number.isFinite(centerKr)
+    ? "no live source"
+    : centerKr < 1
+      ? "orbit center is in each source's reactive near zone (k r < 1)"
+      : centerKr < 10
+        ? "orbit center is in each source's intermediate zone (1 ≤ k r < 10)"
+        : "orbit center is in each source's radiation zone (k r ≥ 10)";
+  const kR = k * radius;
+  const arrayZone =
+    D / lambdaM < 0.3
+      ? "electrically small array (2R/λ < 0.3): near-field picture of the whole ring"
+      : D / lambdaM < 3
+        ? "array comparable to λ: mixed near/intermediate field across the ring"
+        : "electrically large array: interference structure on the scale of λ inside the ring";
+  const fraunhoferM = (2 * D * D) / lambdaM;
+  const probeOverAperture = probeDistanceM != null && D > 0 ? probeDistanceM / D : null;
+  const omega = 2 * Math.PI * freqHz;
+  const rotations = `Mechanical orbit rate Ω ${orbitRate.toFixed(3)} rad/s and carrier ω ${omega.toExponential(3)} rad/s are separate quantities (Ω/ω ${(Math.abs(orbitRate) / omega).toExponential(2)}). Emitter phase ordering is a third, independent control. Material rotation is not modeled. Phase winding is not material rotation.`;
+  const text = `λ ${lambdaM.toFixed(2)} m, k R ${kR.toFixed(1)}. Triangle side √3 R is ${((Math.sqrt(3) * radius) / lambdaM).toFixed(1)} λ; ring diameter 2R is ${(D / lambdaM).toFixed(1)} λ. ${arrayZone[0].toUpperCase()}${arrayZone.slice(1)}. The ${sourceZone}. Array far field (2D²/λ) begins near ${fraunhoferM.toExponential(2)} m.${probeOverAperture != null ? ` Probe distance is ${probeOverAperture.toFixed(2)} D.` : ""} Not a plasma.`;
+  return {
+    lambdaM,
+    k,
+    kR,
+    sideOverLambda: (Math.sqrt(3) * radius) / lambdaM,
+    diameterOverLambda: D / lambdaM,
+    fraunhoferM,
+    centerSourceOverLambda: Number.isFinite(centerDist) ? centerDist / lambdaM : Number.NaN,
+    centerKr,
+    probeOverAperture,
+    sourceZone,
+    arrayZone,
+    rotations,
+    text,
+  };
+}
+
 export function survey(input: SurveyInput): SurveyResult {
   const t0 = typeof performance !== "undefined" ? performance.now() : Date.now();
   const plane = sliceAxes(input.axes, input.settings.plane);
@@ -820,6 +925,8 @@ export function survey(input: SurveyInput): SurveyResult {
   const symmetry = symmetryScore(input.dipoles, input.freqHz, input.obsPhaseRad, input.axes, input.radius);
   const divB = divResidual(input.dipoles, input.freqHz, input.obsPhaseRad, input.axes, input.radius);
   const found = searchNulls(input.dipoles, input.freqHz, input.obsPhaseRad, input.axes, input.radius, input.settings.nullDetail);
+  const ampFound = searchNulls(input.dipoles, input.freqHz, input.obsPhaseRad, input.axes, input.radius, "light", "amplitude");
+  const scale = scaleReadout(input.dipoles, input.freqHz, input.axes.origin, input.radius, input.orbitRate);
   let probe: SurveyResult["probe"] = null;
   const first = liveDipoles(input.dipoles)[0];
   if (input.probeM != null && first) {
@@ -855,6 +962,12 @@ export function survey(input: SurveyInput): SurveyResult {
   };
   const energy = energySketch(input.dipoles, input.freqHz, input.axes, input.radius);
   const energyRow: ValidityRow = { id: "energy", state: "NOT EVALUATED", text: energy.text };
+  const symmetryRow: ValidityRow = {
+    id: "symmetry",
+    state: symmetry.report.evaluated ? "WITHIN TESTED MODEL" : "NOT EVALUATED",
+    text: `${symmetry.report.text} Sample plan: rings ${symmetry.report.plan.rings.join("/")} R, lifts ${symmetry.report.plan.lifts.join("/")} R, ${symmetry.report.plan.angles} azimuths, halo ${symmetry.report.plan.halo.toFixed(1)} m.`,
+  };
+  const scaleRow: ValidityRow = { id: "scale", state: "WITHIN TESTED MODEL", text: `${scale.text} ${scale.rotations}` };
   const fieldDomain = worstState([exclusion.state, motion.state, nullState.state, divB.state]);
   const elapsedMs = (typeof performance !== "undefined" ? performance.now() : Date.now()) - t0;
   return {
@@ -864,11 +977,14 @@ export function survey(input: SurveyInput): SurveyResult {
     perp,
     nulls: found.nulls,
     nullNote: found.note,
+    ampNulls: ampFound.nulls,
+    ampNullNote: ampFound.note,
+    scale,
     symmetry,
     divB,
     probe,
     fieldDomain,
-    rows: [exclusion, nullState, { id: "div", state: divB.state, text: divB.text }, linesRow, motion, qedRow, energyRow],
+    rows: [exclusion, nullState, { id: "div", state: divB.state, text: divB.text }, linesRow, motion, qedRow, energyRow, symmetryRow, scaleRow],
     qed,
     energy,
     elapsedMs,

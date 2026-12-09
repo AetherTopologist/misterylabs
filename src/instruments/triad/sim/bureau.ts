@@ -227,7 +227,7 @@ export const useBureau = create<BureauStore>((set, get) => ({
       view: toViewGeom(result),
       rev: get().rev + 1,
       computing: false,
-      note: `${result.nullNote} ${result.symmetry.text}${slow}`,
+      note: `${result.nullNote} ${result.ampNullNote} ${result.symmetry.text}${slow}`,
     });
   },
   compareShots: () => {
@@ -276,9 +276,10 @@ export const useBureau = create<BureauStore>((set, get) => ({
   },
 }));
 
+/** turns: ring diameter 2R / λ. side: equilateral side √3 R / λ. kR: electrical size. */
 export function wavelengthTurns(freqHz: number, radius: number) {
   const lambda = 299792458 / Math.max(freqHz, 1);
-  return { lambda, turns: (2 * radius) / lambda };
+  return { lambda, turns: (2 * radius) / lambda, side: (Math.sqrt(3) * radius) / lambda, kR: (2 * Math.PI * radius) / lambda };
 }
 
 const scheduled: number[] = [];

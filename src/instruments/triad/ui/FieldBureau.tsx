@@ -170,7 +170,7 @@ export function FieldBureau() {
         <p className="kicker">Field design bureau</p>
         <h2>Calculated B, not a drawn snowflake</h2>
         <p>
-          Three Hertzian electric dipoles. Not plasma spheres. Curves are instantaneous B. A magnetic-null mark is a |B| minimum, not the Null A/B experiment, and not reconnection.
+          Three Hertzian electric dipoles. Not plasma spheres. Curves are instantaneous B at the chosen ωt. A magnetic-null mark is an instantaneous |B| minimum at that phase. It is not the Null A/B experiment, not a cycle-persistent |B̃| null unless the list says so, and not reconnection.
         </p>
       </header>
       <p className={`bureau-chip`} data-state={domain}>
@@ -215,8 +215,8 @@ export function FieldBureau() {
       ) : null}
       <p className="bureau-note">
         {turns.turns > 3
-          ? `This triangle is about ${turns.turns.toFixed(0)} wavelengths across (λ ${turns.lambda.toFixed(1)} m). B curls on that scale. Lower frequency is the near-field picture of the same kernel.`
-          : `This triangle is ${turns.turns.toFixed(2)} wavelengths across (λ ${turns.lambda.toFixed(0)} m). Near-field geometry. Still not a plasma.`}
+          ? `Triangle side √3R ≈ ${turns.side.toFixed(1)} λ, ring diameter 2R ≈ ${turns.turns.toFixed(1)} λ (λ ${turns.lambda.toFixed(1)} m, kR ${turns.kR.toFixed(0)}). Electrically large array: B varies on the λ scale inside the ring. Each source has its own near zone within about λ/2π. Lower frequency gives the near-field picture of the same kernel.`
+          : `Triangle side √3R ≈ ${turns.side.toFixed(2)} λ, ring diameter 2R ≈ ${turns.turns.toFixed(2)} λ (λ ${turns.lambda.toFixed(0)} m, kR ${turns.kR.toFixed(2)}). ${turns.turns < 0.3 ? "Electrically small array: near-field geometry across the ring." : "Array comparable to λ: mixed near and intermediate zones."} Still not a plasma.`}
       </p>
       <label className="bureau-slider">
         Observation phase ωt
@@ -237,7 +237,17 @@ export function FieldBureau() {
       {result ? (
         <ul className="bureau-list">
           <li>{result.symmetry.text}</li>
-          <li>{result.nulls.length ? result.nulls.map((n) => n.label).join(" · ") : "No null detected at current resolution."}</li>
+          <li>
+            Instantaneous (ωt {settings.obsDeg.toFixed(0)}°):{" "}
+            {result.nulls.length
+              ? result.nulls.map((n) => `${n.label}${n.persistent ? " · also cycle-persistent" : " · this phase only"}`).join(" · ")
+              : "no null detected at current resolution."}
+          </li>
+          <li>
+            Cycle-persistent |B̃|:{" "}
+            {result.ampNulls.length ? result.ampNulls.map((n) => n.label).join(" · ") : "no amplitude null detected at current resolution."}
+          </li>
+          <li>{result.scale.rotations}</li>
           <li>
             QED series · {result.rows.find((r) => r.id === "schwinger")?.state}. Peak |E| {result.qed.ePeak.toExponential(2)} · ε{" "}
             {result.qed.eps.toExponential(2)} · centroid ε {result.qed.centroidEps.toExponential(2)}

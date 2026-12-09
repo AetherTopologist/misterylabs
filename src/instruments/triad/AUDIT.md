@@ -130,3 +130,32 @@ ui/RideDock.tsx                               selector, Ride / Pause / Restart o
 
 A magnetic-null candidate is a place where sampled `|B|` is numerically small. It is not the Null A/B experiment, which changes one control and compares telemetry. Source helices are emitter history, not magnetic field lines. A null is not reconnection. Energy balance stays NOT EVALUATED. The ????? seam is unchanged.
 
+
+## CC-R1A symmetry qualification (diagnostics only)
+
+Baseline `6c4909dc`. No change to `fields.ts`, `qed.ts`, `engine.ts`, `types.ts`, defaults, the energy ledger, or the controller. The hypothesis seam is untouched.
+
+```
+sim/symmetry.ts      symmetryReport, residualStats, phaseWinding, samplePoints, rotateVec   (new, read-only)
+sim/topology.ts      symmetryScore (legacy static readout + report), searchNulls(kind), scaleReadout, survey rows "symmetry", "scale"
+sim/bureau.ts        wavelengthTurns adds side √3R/λ and kR; note carries the amplitude-null line
+ui/FieldBureau.tsx   wording only: instantaneous vs cycle-persistent nulls, scale sentence, rotations sentence
+```
+
+Convention: F(x, φ) = Re(F̃(x) e^{+jφ}). R is +120° right-handed about the unit orbit normal n̂, about the formation origin.
+
+| Relation | Test | Meaning |
+|---|---|---|
+| q = 0 | F̃(Rp) = R F̃(p) | static C3 at every phase |
+| q = ±1 | F̃(Rp) = e^{±j2π/3} R F̃(p) ⇔ F(Rp, φ) = R F(p, φ ± 2π/3) | combined rotation + phase shift |
+| cycle average | ½\|F̃(Rp)\|² = ½\|F̃(p)\|² | holds for any one q; cannot separate them |
+
+q is the angular harmonic index modulo 3. It is not a pure OAM ℓ, and it is not checked by any mode decomposition here (reserved for CC-R1B). Tests show q equals the source phase winding w about +n̂ for the fixtures. The sign therefore depends on the handedness of (e1, e2, n̂). In the engine's world frame, 0/120/240 reads as q = w = −1.
+
+Residuals: scale S = median max(|a|,|b|); pairs with both below 1e-6 S are near-zero (kept in the global residual, reported as |Δ|/S); pointwise |Δ|/max(|a|,|b|) on the rest; global √Σ|Δ|² / √Σ(|a|²+|b|²)/2. S = 0 is NOT EVALUATED, never symmetric. The legacy `symmetryScore.residual` is now the scale-aware pointwise mean for +120° only. Before this change, a zero field read as 0.00 % (symmetric), and exact zeros on mirror lines read as O(1) asymmetry.
+
+Nulls: `kind: "instantaneous"` minimises |Re(B̃ e^{jφ})| at one φ. `kind: "amplitude"` minimises |B̃|, which vanishes only if B vanishes at every phase. Each instantaneous hit carries `ampRatio` and `persistent`. The second-start nudge (1.2 m) is fixed and not scaled to λ. At 100 MHz (λ ≈ 3 m) it can land in a neighbouring λ-scale dip, so deep amplitude nulls may read under-resolved.
+
+Rotations are separate quantities: mechanical orbit rate Ω (`orbitRate`), carrier ω = 2πf (`freqHz`), and emitter phase ordering (`phaseA..C`, winding w). Material rotation and vorticity do not exist in this solver. Phase winding is not material rotation.
+
+Scale: λ = c/f. Triangle side √3R/λ (≈ 27.7 at 48 m, 100 MHz), ring diameter 2R/λ (≈ 32.0), kR (≈ 100.6), orbit-center k r to the nearest source, and array Fraunhofer distance 2(2R)²/λ (≈ 6.15 km).
