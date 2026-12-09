@@ -27,7 +27,31 @@ export type Reference = {
   note: string;
 };
 
+export type QualificationState =
+  | "indexed"
+  | "identified"
+  | "reference_qualified"
+  | "scale_qualified"
+  | "liminal_qualified"
+  | "ambiguous_held";
+
+export type RelationClass =
+  | "established_physical"
+  | "emergent_collective"
+  | "mathematical_correspondence"
+  | "optical_or_physical_analogue"
+  | "engineering_relationship"
+  | "documented_open_question"
+  | "speculative_hypothesis"
+  | "no_substantiated_cross_scale";
+
 export type LaneSpecificity = "term" | "domain_seed" | "unresolved";
+
+export type ConceptRelation = {
+  id: string;
+  nature: RelationClass;
+  note: string;
+};
 
 export type Lane = {
   summary: string;
@@ -65,6 +89,11 @@ export type Concept = {
   provenance: string;
   wikipedia_search_url: string;
   lookup_query: string;
+  qualification?: QualificationState;
+  relation_class?: RelationClass | null;
+  relations?: ConceptRelation[];
+  instruments?: string[];
+  campaign?: string | null;
 };
 
 export type CatalogCounts = {
@@ -77,6 +106,19 @@ export type CatalogCounts = {
   open_questions_stated: number;
   anchored_urls_ok: number;
   anchored_urls_failed: string[];
+  /** Present only after a later qualification pass. Phase 1 inventory omits these. */
+  qualification?: {
+    indexed: number;
+    identified: number;
+    reference_qualified: number;
+    scale_qualified: number;
+    liminal_qualified: number;
+    ambiguous_held: number;
+  };
+  r21_reviewed?: number;
+  r21_newly_liminal?: number;
+  r21_deepened?: number;
+  r21_held?: number;
 };
 
 export type Catalog = {
