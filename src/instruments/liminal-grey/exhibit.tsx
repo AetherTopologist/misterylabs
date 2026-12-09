@@ -30,7 +30,7 @@ export function CenotaphApp({ exitHref }: { exitHref?: string }) {
     if (!canvas) return;
     let dispose = () => {};
     let cancel = false;
-    void import("@/game/cenotaph").then((mod) => {
+    void import("./cenotaph").then((mod) => {
       if (cancel || !canvasRef.current) return;
       const api = mod.mountCenotaph(canvasRef.current, {
         isPaused: () => phaseRef.current !== "walk",
