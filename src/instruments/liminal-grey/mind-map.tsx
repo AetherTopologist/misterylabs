@@ -144,8 +144,8 @@ export function MindMap({
           ))}
           {nodes.map((node) => {
             const selected = node.id === selectedId;
-            const term = node.concept.micro.specificity === "term";
-            const ambiguous = node.concept.review_status.includes("ambiguous");
+            const qualified = node.concept.qualification === "liminal_qualified" || node.concept.qualification === "scale_qualified";
+            const ambiguous = node.concept.qualification === "ambiguous_held" || node.concept.review_status.includes("ambiguous");
             const showLabel = selected || cam.k > 2.2;
             return (
               <g key={node.id}>
@@ -153,8 +153,8 @@ export function MindMap({
                   data-node={node.id}
                   cx={node.x}
                   cy={node.y}
-                  r={selected ? 10 : term ? 7 : 4.5}
-                  fill={selected ? "var(--color-brass)" : term ? "var(--color-micro)" : "var(--color-muted)"}
+                  r={selected ? 10 : qualified ? 7 : 4.5}
+                  fill={selected ? "var(--color-brass)" : qualified ? "var(--color-micro)" : "var(--color-muted)"}
                   opacity={ambiguous ? 0.55 : 1}
                 />
                 {showLabel && (
