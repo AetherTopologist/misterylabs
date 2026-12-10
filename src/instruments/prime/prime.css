@@ -104,20 +104,41 @@
 }
 
 .prime-hand-wrap {
-  position: sticky;
-  top: 58px;
+  position: relative;
   z-index: 5;
-  display: grid;
-  place-items: center;
+}
+
+.prime-viewport {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 3 / 4;
   overflow: hidden;
   border: 1px solid var(--line);
   background: #07080c;
 }
 
+.prime-hand-slot {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  transform-origin: top left;
+  pointer-events: none;
+}
+
+.prime-viewport[data-pip="1.00"] .prime-hand-slot {
+  box-shadow: 0 0 0 6px rgba(228, 194, 122, 0.8);
+}
+
+.prime-hand-slot .prime-sculpture {
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+}
+
 .prime-sculpture {
   position: relative;
-  width: min(100%, calc(54vh * 1111 / 1415));
-  aspect-ratio: 1111 / 1415;
+  width: 100%;
+  height: 100%;
 }
 
 .prime-sculpture img {
@@ -126,12 +147,140 @@
   width: 100%;
   height: 100%;
   object-fit: fill;
-  pointer-events: none;
 }
 
 .prime-thumb {
   /* IP joint of the thumb, as a fraction of the seed image. */
   transform-origin: 82.268% 49.894%;
+}
+
+.prime-surface,
+.prime-wash,
+.prime-diagram-layer {
+  position: absolute;
+  inset: 0;
+}
+
+.prime-surface {
+  transform-origin: 46% 42%;
+  z-index: 1;
+}
+
+.prime-surface img,
+.prime-wash {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+
+.prime-ridges {
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    188deg,
+    transparent 0 7px,
+    rgba(228, 194, 122, 0.22) 7px 8px
+  );
+  mix-blend-mode: screen;
+}
+
+.prime-diagram-layer {
+  z-index: 2;
+  background:
+    radial-gradient(ellipse at 50% 30%, rgba(31, 143, 152, 0.16), transparent 55%),
+    #07080c;
+}
+
+.prime-diagram {
+  width: 100%;
+  height: 100%;
+}
+
+.prime-membrane,
+.prime-stratum,
+.prime-nerve,
+.prime-axis {
+  fill: none;
+  stroke: #e4c27a;
+  stroke-width: 1.4;
+}
+
+.prime-cut {
+  fill: #10262c;
+  stroke: none;
+}
+
+.prime-cloud {
+  fill: none;
+  stroke: #7ee0e4;
+  stroke-width: 1;
+}
+
+.prime-repel {
+  fill: none;
+  stroke: #fff6d2;
+  stroke-width: 1.6;
+}
+
+.prime-spike {
+  fill: none;
+  stroke: #fff6d2;
+  stroke-width: 3.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.prime-ending {
+  fill: rgba(31, 143, 152, 0.25);
+  stroke: #8a6a32;
+  stroke-width: 1.2;
+}
+
+.prime-diagram-layer g[data-on="true"] .prime-ending {
+  fill: rgba(228, 194, 122, 0.35);
+  stroke: #fff6d2;
+}
+
+.prime-awareness {
+  fill: rgba(228, 194, 122, 0.45);
+  stroke: #fff6d2;
+}
+
+.prime-diagram-kicker,
+.prime-diagram-title,
+.prime-diagram-note {
+  fill: #f4efe4;
+  font-family: Inter, system-ui, sans-serif;
+}
+
+.prime-diagram-kicker {
+  font-size: 18px;
+  letter-spacing: 0.22em;
+  fill: #e4c27a;
+}
+
+.prime-diagram-title {
+  font-size: 36px;
+  font-family: "Fraunces", Georgia, serif;
+}
+
+.prime-diagram-note {
+  font-size: 18px;
+  fill: #b7b0a2;
+}
+
+.prime-view-caption {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 10px;
+  z-index: 5;
+  margin: 0;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  color: var(--ivory);
+  text-shadow: 0 1px 8px #000;
 }
 
 .prime-readout {
@@ -178,6 +327,7 @@
 
 .prime-beads {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
   margin: 0;
   padding: 8px 0 0;
@@ -424,11 +574,10 @@
     position: relative;
     top: auto;
     grid-area: hand;
-    min-height: 68vh;
   }
 
-  .prime-sculpture {
-    width: min(100%, calc(72vh * 1111 / 1415));
+  .prime-viewport {
+    max-height: 72vh;
   }
 
   .prime-readout {
