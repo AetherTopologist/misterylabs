@@ -194,3 +194,33 @@ Reflection uses M = I − 2ssᵀ with det M = −1. The transformed fields are E
 Null verifier `scaled`: local length L = max(0.02 m, min(λ/8, cell/4, clearance/2)). It polishes the minimum with steps down to L/64, nudges the second start by L instead of 1.2 m, and uses agreement radius min(2.5 m, L). The ratio thresholds (0.02 verified, 0.2 candidate) are unchanged. `legacy` remains the default and is byte-identical to R1A on the A/B fixtures.
 
 The frozen-position indicators (β, Ω/ω, source shift during light time, k·shift) are heuristics, not error bounds. Liénard–Wiechert is not implemented.
+
+## CC-R2-A Medium Gate: read-only constitutive diagnostics (domain L-M)
+
+```
+sim/medium.ts        Medium Gate: provenance schema, gas state (ideal gas, ISA-1976 troposphere), ITU-R P.453 dry ε_bg,
+                     scalar cold-electron Drude, passive √ε branch, R/L/P magnetization assessment + 3×3 handedness solve,
+                     regime descriptors, lengths/times, prescribed-field validity, presets            (new, imports fields.ts only)
+sim/ledger.ts        exchange-ledger types and display population (COMPUTED / ESTIMATED / UNIMPLEMENTED /
+                     NOT_EVALUABLE / NOT_MODELLED); residuals NOT_EVALUABLE; closure NOT CLAIMED       (new, read-only)
+sim/domains.ts       L-G, L-Φ, L-F, L-M, L-B, L-S, L-T, X, H; ride-to-domain map; H source terms (none implemented) (new, data only)
+sim/bureau.ts        settings medium (false), mediumPreset, mediumNe, mediumSample; store.medium; engineSourceState()
+ui/FieldBureau.tsx   "Medium gate" toggle and MediumCard (seven sections)
+scripts/triad-cc-r2-operating-point.ts   benchmark B14 from the live engine
+```
+
+Conventions: F = Re(F̃ e^{+jωt}), F̃ peak; E_rms = √(½ Ẽ·Ẽ*); p_abs = ½ Re σ |Ẽ|².
+
+  σ = ε0 ωp²/(ν + jω),   ε_r = ε_bg − ωp²/[ω(ω − jν)],   k = (ω/c)√ε_r with Im k ≤ 0, k = β − jα.
+
+Field e-fold length 1/α, intensity e-fold length 1/(2α). α > 0 with Re σ = 0 is evanescent, not absorbing. The good-conductor δ is shown only when |σ|/(ωε0) ≥ 10 ε_bg and ν ≥ 10ω.
+
+Inputs: the delivered source state (engine.sources() after the energy budget, plus the energy snapshot), never E_ref. At defaults delivered/commanded = 0.514732 = √(265200 W / 1000945 W). A commanded-amplitude fixture is labelled "NOT an engine operating point".
+
+Default ν for air is the thermal value from the zero-field dry-air mobility, Nμ = (4.7 ± 0.2)e6 cm s⁻¹ Td⁻¹ (ν ≈ 9.5e10 s⁻¹ at sea level). The patent-derived 5e9·p[Torr] scaling is available only as a labelled provisional benchmark assumption. Attachment, energy-loss and ionization rates are UNAVAILABLE and are not fabricated.
+
+Ionization classes: A neutral, B prescribed external (declared n_e, never a TRIAD output). C (field-generated) and D (evolving) are refused as not implemented.
+
+Prescribed-field validity factors: |ε − 1|, |n′ − 1| k0 L_path, α L_path, |σ|/(ωε0), |Ω_ce|/|ω − jν|, region vs path. Each < 0.1 is adequate, 0.1 to 1 marginal, ≥ 1 "REQUIRES SELF-CONSISTENT FIELD SOLUTION". Boundary (L-B) and back-reaction are always "not modelled". The constitutive verdict (VALID / VALID WITH WARNINGS / OUTSIDE MODEL DOMAIN) is reported separately.
+
+Not changed: engine, kernel, controller, defaults, Params.constitutive / dnAlpha / rayMode / plasmaCosmetic. The card is off by default and is not evaluated when off. No visual effect is added to the scene. L-S and L-T are conceptual only.

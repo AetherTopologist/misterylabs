@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { schedule, stopScheduled, useBureau, wavelengthTurns, type CompareView } from "../sim/bureau";
 import type { SpectroView } from "../sim/qualify";
+import type { MediumView } from "../sim/bureau";
+import type { LedgerTerm } from "../sim/ledger";
+import { MEDIUM_PRESETS, PROVENANCE_LABEL, SAMPLE_LABEL, fmtQ, type Provenance, type Quantity, type SampleId } from "../sim/medium";
 import { setUserIntentListener, withoutUserIntent } from "../sim/intent";
 import { MECHANISMS, researchFor, type MechanismId } from "../sim/research";
 import { useTriad } from "../sim/store";
@@ -127,6 +130,7 @@ export function FieldBureau() {
   const result = useBureau((s) => s.result);
   const compare = useBureau((s) => s.compare);
   const spectro = useBureau((s) => s.spectro);
+  const medium = useBureau((s) => s.medium);
   const ride = useBureau((s) => s.ride);
   const note = useBureau((s) => s.note);
   const shotA = useBureau((s) => s.shotA);
@@ -282,6 +286,12 @@ export function FieldBureau() {
         ) : null}
       </div>
       {settings.spectro && spectro ? <SpectroCard view={spectro} /> : null}
+      <div className="bureau-actions">
+        <button className="btn" data-bureau="medium" data-on={settings.medium} onClick={() => setMedium({ medium: !settings.medium })}>
+          {settings.medium ? "Medium gate on" : "Medium gate"}
+        </button>
+      </div>
+      {settings.medium ? <MediumCard view={medium} /> : null}
       {settings.advanced ? (
         <div className="bureau-advanced">
         <div className="bureau-actions">
@@ -425,6 +435,204 @@ function CompareCard({ compare }: { compare: CompareView }) {
 
 function weights(w: Record<"0" | "1" | "-1", number>) {
   return `q0 ${w["0"].toFixed(3)} · q+1 ${w["1"].toFixed(3)} · q−1 ${w["-1"].toFixed(3)}`;
+}
+
+function setMedium(partial: Parameters<ReturnType<typeof useBureau.getState>["setSettings"]>[0]) {
+  const api = useBureau.getState();
+  api.setSettings(partial);
+  if (!api.settings.auto) useBureau.getState().recompute();
+}
+
+const PROV_SHORT: Record<Provenance, string> = {
+  USER_PRESCRIBED: "USER",
+  ANALYTIC_DERIVED: "DERIVED",
+  LITERATURE: "LIT",
+  EMPIRICAL_ESTIMATE: "EST",
+  ILLUSTRATIVE: "ILLUS",
+  UNAVAILABLE: "N/A",
+  ENGINE: "ENGINE",
+};
+
+function ProvBadge({ p }: { p: Provenance }) {
+  return (
+    <span className="medium-prov" data-prov={p} title={PROVENANCE_LABEL[p]}>
+      {PROV_SHORT[p]}
+    </span>
+  );
+}
+
+function QRow({ q }: { q: Quantity }) {
+  const value = q.text ?? (q.value === null ? "not computed" : `${fmtQ(q.value)}${q.unit && q.unit !== "–" ? ` ${q.unit}` : ""}`);
+  const extra = [q.note, q.source, q.uncertainty !== undefined ? `±${(q.uncertainty * 100).toFixed(0)} %` : ""].filter(Boolean).join(" · ");
+  return (
+    <li className="medium-row" data-key={q.key} data-null={q.value === null && q.text === undefined}>
+      <span className="medium-label">{q.label}</span>
+      <span className="medium-value">{value}</span>
+      <ProvBadge p={q.provenance} />
+      <span className="medium-meaning">
+        {q.meaning}
+        {extra ? ` — ${extra}` : ""}
+      </span>
+    </li>
+  );
+}
+
+function LedgerRow({ t }: { t: LedgerTerm }) {
+  return (
+    <li className="medium-row" data-key={t.key} data-status={t.status}>
+      <span className="medium-label">{t.label}</span>
+      <span className="medium-value">{t.value === null ? t.status.replace("_", " ") : `${fmtQ(t.value)} ${t.unit === "–" ? "" : t.unit}`}</span>
+      <span className="medium-prov" data-status={t.status}>
+        {t.status.replace("_", " ")}
+      </span>
+      <span className="medium-meaning">
+        {t.kind} — {t.note}
+      </span>
+    </li>
+  );
+}
+
+function NeInput({ value }: { value: number | null }) {
+  const [text, setText] = useState(value === null ? "" : value.toExponential(2));
+  useEffect(() => setText(value === null ? "" : value.toExponential(2)), [value]);
+  const commit = () => {
+    const t = text.trim();
+    if (!t) return setMedium({ mediumNe: null });
+    const v = Number(t);
+    if (Number.isFinite(v) && v >= 0) setMedium({ mediumNe: v });
+    else setText(value === null ? "" : value.toExponential(2));
+  };
+  return (
+    <label className="medium-field">
+      n_e override (m⁻³, user prescribed)
+      <input
+        data-bureau="medium-ne"
+        inputMode="decimal"
+        placeholder="preset value"
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        onBlur={commit}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") commit();
+        }}
+      />
+    </label>
+  );
+}
+
+/** CC-R2-A Medium Regime Card. Read-only constitutive diagnostics; no animation, no visual effect in the scene. */
+function MediumCard({ view }: { view: MediumView | null }) {
+  const settings = useBureau((s) => s.settings);
+  const preset = MEDIUM_PRESETS.find((p) => p.id === settings.mediumPreset) ?? MEDIUM_PRESETS[0];
+  const r = view?.report;
+  return (
+    <div className="bureau-medium" data-verdict={r?.validity.field ?? "none"}>
+      <p className="kicker">Medium gate · read-only constitutive diagnostics (L-M)</p>
+      <div className="medium-controls">
+        <label className="medium-field">
+          Prescribed medium
+          <select data-bureau="medium-preset" value={settings.mediumPreset} onChange={(e) => setMedium({ mediumPreset: e.target.value, mediumNe: null })}>
+            {MEDIUM_PRESETS.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="medium-field">
+          Sample
+          <select data-bureau="medium-sample" value={settings.mediumSample} onChange={(e) => setMedium({ mediumSample: e.target.value as SampleId })}>
+            {(Object.keys(SAMPLE_LABEL) as SampleId[]).map((k) => (
+              <option key={k} value={k}>
+                {SAMPLE_LABEL[k]}
+              </option>
+            ))}
+          </select>
+        </label>
+        {preset.ionization === "B" ? <NeInput value={settings.mediumNe} /> : null}
+      </div>
+      <p className="bureau-note">
+        {preset.note} A prescribed electron density is a declared condition, never an output of the TRIAD field. Nothing here changes the field, the
+        engine or the optical hypothesis index. Parting, ionization, transport, ponderomotive and metric effects: NOT COMPUTED.
+      </p>
+      <p className="bureau-note medium-legend">
+        {(Object.keys(PROV_SHORT) as Provenance[]).map((k) => `${PROV_SHORT[k]} = ${PROVENANCE_LABEL[k]}`).join(" · ")}
+      </p>
+      {!r ? (
+        <p className="bureau-note">Not sampled yet.</p>
+      ) : r.refused ? (
+        <p className="bureau-note" data-state="refused">
+          Refused: {r.refused}
+        </p>
+      ) : (
+        <>
+          <details open data-section="field">
+            <summary>1 · Delivered field</summary>
+            <p className="bureau-note">
+              {r.sourceKind === "engine-delivered" ? "Source: engine.sources() after the energy budget (delivered, not E_ref)." : "Source: commanded fixture (not an engine operating point)."}{" "}
+              Convention: {r.convention}
+            </p>
+            <ul className="medium-list">{r.field.map((x) => <QRow key={x.key} q={x} />)}</ul>
+          </details>
+          <details data-section="medium">
+            <summary>2 · Prescribed medium</summary>
+            <ul className="medium-list">{r.medium.map((x) => <QRow key={x.key} q={x} />)}</ul>
+          </details>
+          <details data-section="response">
+            <summary>3 · Constitutive response</summary>
+            <ul className="medium-list">{r.response.map((x) => <QRow key={x.key} q={x} />)}</ul>
+          </details>
+          <details data-section="regime">
+            <summary>4 · Dimensionless regime indicators</summary>
+            <p className="bureau-note">{r.description}</p>
+            <ul className="medium-list">
+              {r.descriptors.map((x) => (
+                <QRow key={x.key} q={{ ...x, note: [x.band, x.note].filter(Boolean).join(" · ") }} />
+              ))}
+            </ul>
+          </details>
+          <details data-section="lengths">
+            <summary>5 · Characteristic lengths and times</summary>
+            <ul className="medium-list">
+              {r.lengths.map((x) => <QRow key={x.key} q={x} />)}
+              {r.times.map((x) => <QRow key={x.key} q={x} />)}
+            </ul>
+          </details>
+          <details open data-section="validity">
+            <summary>
+              6 · Prescribed-field validity · <span data-verdict={r.validity.field}>{r.validity.field}</span>
+            </summary>
+            <p className="bureau-note">
+              Constitutive model: <b>{r.validity.constitutive}</b>. Prescribed (vacuum) field: <b>{r.validity.field}</b>. {r.validity.statement}
+            </p>
+            <ul className="medium-list">
+              {r.validity.factors.map((f) => (
+                <li className="medium-row" key={f.key} data-key={f.key} data-level={f.level}>
+                  <span className="medium-label">{f.label}</span>
+                  <span className="medium-value">{f.value === null ? "—" : fmtQ(f.value)}</span>
+                  <span className="medium-prov" data-level={f.level}>
+                    {f.level}
+                  </span>
+                  <span className="medium-meaning">{f.note}</span>
+                </li>
+              ))}
+            </ul>
+            <ul className="bureau-list">{r.validity.constitutiveNotes.map((n) => <li key={n}>{n}</li>)}</ul>
+            {r.warnings.length ? <ul className="bureau-list" data-state="warnings">{r.warnings.map((w) => <li key={w}>⚠ {w}</li>)}</ul> : null}
+          </details>
+          <details data-section="ledger">
+            <summary>7 · Exchange ledger availability</summary>
+            <ul className="medium-list">
+              {view!.ledger.terms.map((t) => <LedgerRow key={t.key} t={t} />)}
+              {view!.ledger.residuals.map((t) => <LedgerRow key={t.key} t={t} />)}
+            </ul>
+            <p className="bureau-note">Closure: {view!.ledger.closure}. Unimplemented terms are unavailable, not zero.</p>
+          </details>
+          <p className="bureau-note">{view!.elapsedMs.toFixed(1)} ms.</p>
+        </>
+      )}
+    </div>
+  );
 }
 
 /** CC-R1B compact angular spectroscopy. Text and plain bars only; values are diagnostics, not energies. */

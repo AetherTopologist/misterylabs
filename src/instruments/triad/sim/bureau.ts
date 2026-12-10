@@ -9,6 +9,8 @@ import { fieldAt } from "./fields";
 import type { Dipole, Vec } from "./fields";
 import { sampleStrongField } from "./qed";
 import { spectroscopy, type SpectroOrigin, type SpectroView } from "./qualify";
+import { buildLedger, type LedgerReport } from "./ledger";
+import { evaluateMedium, mediumPreset, mediumSamplePoint, withElectronDensity, type MediumReport, type SampleId, type SourceState } from "./medium";
 import type { QedReadout } from "./types";
 import {
   instantOf,
@@ -33,6 +35,12 @@ export type BureauSettings = SurveySettings & {
   /** CC-R1B diagnostics. Off by default so the default survey cost is unchanged. */
   spectro: boolean;
   spectroOrigin: SpectroOrigin;
+  /** CC-R2-A Medium Gate. Off by default; read-only; never touches the engine or the optical hypothesis namespace. */
+  medium: boolean;
+  mediumPreset: string;
+  /** User n_e override for class-B presets (m⁻³). null keeps the preset value. */
+  mediumNe: number | null;
+  mediumSample: SampleId;
 };
 
 export type FieldShot = {
@@ -103,7 +111,50 @@ export const DEFAULT_BUREAU: BureauSettings = {
   obsDeg: 0,
   spectro: false,
   spectroOrigin: "aircraft",
+  medium: false,
+  mediumPreset: "vacuum",
+  mediumNe: null,
+  mediumSample: "ring",
 };
+
+export type MediumView = { report: MediumReport; ledger: LedgerReport; elapsedMs: number };
+
+/** Delivered source state for the Medium Gate: engine.sources() after the energy budget, plus the energy snapshot. Reads only. */
+export function engineSourceState(dipoles: Dipole[], eng: Pick<typeof engine, "params" | "snapshot" | "formation"> = engine): SourceState {
+  const p = eng.params;
+  const snap = eng.snapshot();
+  const form = eng.formation();
+  return {
+    kind: "engine-delivered",
+    freqHz: p.freqHz,
+    eRef: p.eRef,
+    rRef: p.rRef,
+    orbitRadius: form.radius,
+    dipoles,
+    tasMs: snap.tas,
+    energy: {
+      pRad: snap.pRad,
+      pDraw: snap.pDraw,
+      pBudget: snap.pBudget,
+      eChem: snap.eChem,
+      eChem0: snap.eChem0,
+      scale: snap.scale,
+      limited: snap.limited,
+      empty: snap.empty,
+      efficiency: p.efficiency,
+    },
+  };
+}
+
+export function mediumView(settings: Pick<BureauSettings, "mediumPreset" | "mediumNe" | "mediumSample">, dipoles: Dipole[]): MediumView {
+  const t0 = performance.now();
+  const form = engine.formation();
+  const src = engineSourceState(dipoles);
+  const spec = withElectronDensity(mediumPreset(settings.mediumPreset), settings.mediumNe);
+  const sample = mediumSamplePoint(settings.mediumSample, { origin: form.origin, e1: form.e1 }, form.radius, dipoles);
+  const report = evaluateMedium(spec, src, sample);
+  return { report, ledger: buildLedger(src, report), elapsedMs: performance.now() - t0 };
+}
 
 type BureauStore = {
   settings: BureauSettings;
@@ -112,6 +163,7 @@ type BureauStore = {
   computing: boolean;
   result: SurveyResult | null;
   spectro: SpectroView | null;
+  medium: MediumView | null;
   view: ViewGeom | null;
   shotA: FieldShot | null;
   shotB: FieldShot | null;
@@ -204,6 +256,7 @@ export const useBureau = create<BureauStore>((set, get) => ({
   computing: false,
   result: null,
   spectro: null,
+  medium: null,
   view: null,
   shotA: null,
   shotB: null,
@@ -232,11 +285,13 @@ export const useBureau = create<BureauStore>((set, get) => ({
     const spectro = settings.spectro
       ? spectroscopy(dipoles, form.freqHz, { origin: form.origin, e1: form.e1, e2: form.e2, n: form.n }, form.radius, settings.spectroOrigin)
       : null;
+    const medium = settings.medium ? mediumView(settings, dipoles) : null;
     const slow = result.elapsedMs > 90 ? " Sampling ran long. Lower seed density if the frame stutters." : "";
     set({
       settings,
       result,
       spectro,
+      medium,
       view: toViewGeom(result),
       rev: get().rev + 1,
       computing: false,

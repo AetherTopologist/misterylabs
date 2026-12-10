@@ -774,3 +774,50 @@
     border-radius: 0;
   }
 }
+
+/* CC-R2-A Medium Regime Card. Static, no animation; two-line rows that wrap on narrow screens. */
+.triad-root .bureau-medium {
+  margin: 0.4rem 0;
+  padding: 0.35rem 0.45rem;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-sm);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.triad-root .bureau-medium[data-verdict="MARGINAL"] { border-color: #e0a100; }
+.triad-root .bureau-medium[data-verdict="REQUIRES SELF-CONSISTENT FIELD SOLUTION"] { border-color: #d05050; }
+.triad-root .bureau-medium details { margin: 0.25rem 0; }
+.triad-root .bureau-medium summary { cursor: pointer; font-size: 0.85rem; padding: 0.2rem 0; }
+.triad-root .medium-controls { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.3rem 0; }
+.triad-root .medium-field { display: flex; flex-direction: column; font-size: 0.8rem; color: var(--color-muted); gap: 0.15rem; min-width: 0; flex: 1 1 12rem; }
+.triad-root .medium-field select,
+.triad-root .medium-field input { font: inherit; min-width: 0; max-width: 100%; padding: 0.25rem; min-height: 2rem; }
+.triad-root .medium-list { list-style: none; margin: 0; padding: 0; }
+.triad-root .medium-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  column-gap: 0.4rem;
+  row-gap: 0.05rem;
+  padding: 0.2rem 0;
+  border-bottom: 1px solid var(--color-line);
+  font-size: 0.82rem;
+  align-items: baseline;
+}
+.triad-root .medium-label { min-width: 0; }
+.triad-root .medium-value { font-variant-numeric: tabular-nums; text-align: right; }
+.triad-root .medium-meaning { grid-column: 1 / -1; color: var(--color-muted); font-size: 0.75rem; }
+.triad-root .medium-row[data-null="true"] .medium-value { color: var(--color-muted); font-style: italic; }
+.triad-root .medium-prov { font-size: 0.65rem; padding: 0 0.25rem; border: 1px solid var(--color-line); border-radius: 3px; white-space: nowrap; }
+.triad-root .medium-prov[data-prov="UNAVAILABLE"],
+.triad-root .medium-prov[data-status="UNIMPLEMENTED"],
+.triad-root .medium-prov[data-status="NOT_EVALUABLE"],
+.triad-root .medium-prov[data-status="NOT_MODELLED"] { color: var(--color-muted); border-style: dashed; }
+.triad-root .medium-prov[data-prov="ILLUSTRATIVE"] { color: #e0a100; }
+.triad-root .medium-prov[data-level="marginal"] { color: #e0a100; }
+.triad-root .medium-prov[data-level="requires self-consistent field solution"] { color: #d05050; white-space: normal; }
+.triad-root .medium-legend { font-size: 0.7rem; }
+@media (max-width: 480px) {
+  .triad-root .medium-row { grid-template-columns: minmax(0, 1fr); }
+  .triad-root .medium-row .medium-prov { grid-column: 1 / -1; justify-self: start; }
+  .triad-root .medium-value { grid-column: 1 / -1; text-align: left; }
+}
