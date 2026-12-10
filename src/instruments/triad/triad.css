@@ -666,6 +666,37 @@
   background: var(--color-bg);
 }
 
+/* CC-R1B angular spectroscopy: plain table and bars, no animation. */
+.triad-root .bureau-spectro {
+  margin: 0.4rem 0;
+  padding: 0.35rem 0.45rem;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-sm);
+}
+.triad-root .bureau-spectro[data-converged="false"] { border-color: #e0a100; }
+.triad-root .bureau-spectro li[data-state="disagree"] { color: #e0a100; }
+.triad-root .bureau-spectrum {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.85rem;
+  color: var(--color-muted);
+}
+.triad-root .bureau-spectrum th,
+.triad-root .bureau-spectrum td {
+  padding: 0.1rem 0.3rem;
+  text-align: left;
+  border-bottom: 1px solid var(--color-line);
+}
+.triad-root .bureau-spectrum td:last-child { width: 60%; }
+.triad-root .bureau-bar {
+  display: inline-block;
+  height: 0.55rem;
+  margin-right: 0.35rem;
+  vertical-align: middle;
+  background: var(--color-obs);
+}
+
 .triad-root .bureau a { color: var(--color-obs); }
 
 .triad-root .ride-dock {

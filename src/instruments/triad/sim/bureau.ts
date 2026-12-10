@@ -8,6 +8,7 @@ import { engine } from "./engine";
 import { fieldAt } from "./fields";
 import type { Dipole, Vec } from "./fields";
 import { sampleStrongField } from "./qed";
+import { spectroscopy, type SpectroOrigin, type SpectroView } from "./qualify";
 import type { QedReadout } from "./types";
 import {
   instantOf,
@@ -29,6 +30,9 @@ export type BureauSettings = SurveySettings & {
   auto: boolean;
   advanced: boolean;
   obsDeg: number;
+  /** CC-R1B diagnostics. Off by default so the default survey cost is unchanged. */
+  spectro: boolean;
+  spectroOrigin: SpectroOrigin;
 };
 
 export type FieldShot = {
@@ -95,7 +99,10 @@ export const DEFAULT_BUREAU: BureauSettings = {
   quantity: "b",
   perp: false,
   nullDetail: "light",
+  nullVerifier: "legacy",
   obsDeg: 0,
+  spectro: false,
+  spectroOrigin: "aircraft",
 };
 
 type BureauStore = {
@@ -104,6 +111,7 @@ type BureauStore = {
   rev: number;
   computing: boolean;
   result: SurveyResult | null;
+  spectro: SpectroView | null;
   view: ViewGeom | null;
   shotA: FieldShot | null;
   shotB: FieldShot | null;
@@ -195,6 +203,7 @@ export const useBureau = create<BureauStore>((set, get) => ({
   rev: 0,
   computing: false,
   result: null,
+  spectro: null,
   view: null,
   shotA: null,
   shotB: null,
@@ -220,10 +229,14 @@ export const useBureau = create<BureauStore>((set, get) => ({
       speed: form.speed,
       orbitRate: form.orbitRate,
     });
+    const spectro = settings.spectro
+      ? spectroscopy(dipoles, form.freqHz, { origin: form.origin, e1: form.e1, e2: form.e2, n: form.n }, form.radius, settings.spectroOrigin)
+      : null;
     const slow = result.elapsedMs > 90 ? " Sampling ran long. Lower seed density if the frame stutters." : "";
     set({
       settings,
       result,
+      spectro,
       view: toViewGeom(result),
       rev: get().rev + 1,
       computing: false,

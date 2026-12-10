@@ -28,6 +28,10 @@ export type NullClass = "verified" | "under-resolved";
  *  amplitude: minimum of the phasor amplitude |B̃|. |B̃| ≈ 0 means B ≈ 0 at every phase of the cycle. */
 export type NullKind = "instantaneous" | "amplitude";
 
+/** legacy: fixed 1.2 m second start (R1A behaviour). scaled: experimental, second start and refinement scaled
+ *  to min(λ/8, cell/4, clearance/2), with the same ratio thresholds and equal-or-tighter distance tests. */
+export type NullVerifier = "legacy" | "scaled";
+
 export type NullHit = {
   p: Vec;
   bMag: number;
@@ -46,6 +50,9 @@ export type NullHit = {
   ampRatio: number;
   /** ampRatio below NULL_RATIO_VERIFIED. */
   persistent: boolean;
+  /** Which second-start verifier produced the classification, and its displacement in metres. */
+  verifier: NullVerifier;
+  nudgeM: number;
 };
 
 export type Polyline = { pts: Vec[]; mag: number[] };
@@ -60,6 +67,8 @@ export type SurveySettings = {
   quantity: "b" | "e" | "u";
   perp: boolean;
   nullDetail: "light" | "refine";
+  /** CC-R1B: null second-start verifier. Absent means "legacy" (the R1A behaviour). */
+  nullVerifier?: NullVerifier;
 };
 
 export type Axes = { origin: Vec; e1: Vec; e2: Vec; n: Vec };
@@ -532,6 +541,7 @@ export function searchNulls(
   radius: number,
   detail: "light" | "refine",
   kind: NullKind = "instantaneous",
+  verifier: NullVerifier = "legacy",
 ): { nulls: NullHit[]; note: string } {
   const n = detail === "refine" ? 7 : 5;
   const half = radius * 1.2;
@@ -586,18 +596,20 @@ export function searchNulls(
     }
   }
 
-  const refine = (start: Vec) => {
+  type RefineCfg = { step0: number; hMin: number; hMax: number; stopStep: number; guard: number; breakMove: number };
+  const LEGACY: RefineCfg = { step0: Math.min(4, cell * 0.45), hMin: 0.45, hMax: 1.25, stopStep: 0.25, guard: 14, breakMove: 0.45 };
+  const refine = (start: Vec, cfg: RefineCfg = LEGACY) => {
     let p = { ...start };
     const s0 = bAt(p);
     if (s0.invalid) return { p, b: Infinity, lastMove: Infinity, ok: false };
     let bestP = { ...p };
     let bestB = s0.b;
-    let step = Math.min(4, cell * 0.45);
+    let step = cfg.step0;
     let lastMove = 0;
     let guard = 0;
-    while (guard < 14 && step > 0.25) {
+    while (guard < cfg.guard && step > cfg.stopStep) {
       guard++;
-      const h = Math.max(0.45, Math.min(1.25, step * 0.35));
+      const h = Math.max(cfg.hMin, Math.min(cfg.hMax, step * 0.35));
       const xm = bAt({ x: p.x - h, y: p.y, z: p.z });
       const xp = bAt({ x: p.x + h, y: p.y, z: p.z });
       const ym = bAt({ x: p.x, y: p.y - h, z: p.z });
@@ -623,7 +635,7 @@ export function searchNulls(
       p = trial;
       bestP = { ...trial };
       bestB = bt.b;
-      if (lastMove < 0.45 && step < cell * 0.2) break;
+      if (lastMove < cfg.breakMove && step < cell * 0.2) break;
     }
     return { p: bestP, b: bestB, lastMove, ok: Number.isFinite(bestB) };
   };
@@ -634,17 +646,37 @@ export function searchNulls(
     const a = refine(seed);
     if (!a.ok || !Number.isFinite(a.b)) continue;
     if (seen.some((s) => Math.hypot(s.x - a.p.x, s.y - a.p.y, s.z - a.p.z) < (a.b / Math.max(scale, 1e-30) < NULL_RATIO_VERIFIED ? 16 : 7))) continue;
-    const nudged = { x: a.p.x + axes.e1.x * 1.2, y: a.p.y + axes.e1.y * 1.2, z: a.p.z + axes.e1.z * 1.2 };
-    const confirm = refine(nudged);
+    let nudgeM = 1.2;
+    let agreeM = 2.5;
+    let convergeM = Math.max(1.25, cell * 0.15);
+    let confirm: ReturnType<typeof refine>;
+    if (verifier === "scaled") {
+      // Local length L: the smallest of λ/8, a quarter grid cell, and half the clearance outside the halo.
+      const clearance = nearestSource(a.p, dipoles) - EXCLUSION_HALO;
+      const L = Math.max(0.02, Math.min(wavelengthM(freqHz) / 8, cell / 4, clearance > 0 ? clearance / 2 : 0.02));
+      const fine: RefineCfg = { step0: Math.min(LEGACY.step0, 2 * L), hMin: L / 8, hMax: Math.min(1.25, L / 2), stopStep: L / 64, guard: 60, breakMove: L / 16 };
+      const polished = refine(a.p, fine);
+      if (polished.ok && polished.b <= a.b) {
+        a.p = polished.p;
+        a.b = polished.b;
+        a.lastMove = polished.lastMove;
+      }
+      nudgeM = L;
+      agreeM = Math.min(2.5, L);
+      convergeM = Math.min(convergeM, L / 4);
+      confirm = refine({ x: a.p.x + axes.e1.x * nudgeM, y: a.p.y + axes.e1.y * nudgeM, z: a.p.z + axes.e1.z * nudgeM }, fine);
+    } else {
+      confirm = refine({ x: a.p.x + axes.e1.x * nudgeM, y: a.p.y + axes.e1.y * nudgeM, z: a.p.z + axes.e1.z * nudgeM });
+    }
     const sep = Math.hypot(confirm.p.x - a.p.x, confirm.p.y - a.p.y, confirm.p.z - a.p.z);
-    const agreePoint = confirm.ok && sep < 2.5;
+    const agreePoint = confirm.ok && sep < agreeM;
     const agreeDepth = confirm.ok && scale > 0 && confirm.b / scale < NULL_RATIO_VERIFIED && a.b / scale < NULL_RATIO_VERIFIED;
     const agree = agreePoint || agreeDepth;
     const dist = nearestSource(a.p, dipoles);
     const ratio = scale > 0 ? a.b / scale : Infinity;
     if (!(ratio < NULL_RATIO_CANDIDATE)) continue;
     const outside = dist >= EXCLUSION_HALO;
-    const converged = a.lastMove < Math.max(1.25, cell * 0.15) || a.b <= (scale > 0 ? scale * NULL_RATIO_VERIFIED : 0);
+    const converged = a.lastMove < convergeM || a.b <= (scale > 0 ? scale * NULL_RATIO_VERIFIED : 0);
     const verified = outside && agree && converged && ratio < NULL_RATIO_VERIFIED;
     const centerDist = Math.hypot(a.p.x - axes.origin.x, a.p.y - axes.origin.y, a.p.z - axes.origin.z);
     const note = !outside
@@ -679,6 +711,8 @@ export function searchNulls(
       phaseRad: amplitude ? Number.NaN : phase,
       ampRatio,
       persistent,
+      verifier,
+      nudgeM,
     });
   }
   hits.sort((x, y) => x.ratio - y.ratio);
@@ -924,8 +958,8 @@ export function survey(input: SurveyInput): SurveyResult {
   const arrows = sliceArrows(input.dipoles, input.freqHz, input.obsPhaseRad, plane, span, input.settings.offsetM);
   const symmetry = symmetryScore(input.dipoles, input.freqHz, input.obsPhaseRad, input.axes, input.radius);
   const divB = divResidual(input.dipoles, input.freqHz, input.obsPhaseRad, input.axes, input.radius);
-  const found = searchNulls(input.dipoles, input.freqHz, input.obsPhaseRad, input.axes, input.radius, input.settings.nullDetail);
-  const ampFound = searchNulls(input.dipoles, input.freqHz, input.obsPhaseRad, input.axes, input.radius, "light", "amplitude");
+  const found = searchNulls(input.dipoles, input.freqHz, input.obsPhaseRad, input.axes, input.radius, input.settings.nullDetail, "instantaneous", input.settings.nullVerifier ?? "legacy");
+  const ampFound = searchNulls(input.dipoles, input.freqHz, input.obsPhaseRad, input.axes, input.radius, "light", "amplitude", input.settings.nullVerifier ?? "legacy");
   const scale = scaleReadout(input.dipoles, input.freqHz, input.axes.origin, input.radius, input.orbitRate);
   let probe: SurveyResult["probe"] = null;
   const first = liveDipoles(input.dipoles)[0];

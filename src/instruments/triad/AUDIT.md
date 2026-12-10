@@ -159,3 +159,38 @@ Nulls: `kind: "instantaneous"` minimises |Re(B̃ e^{jφ})| at one φ. `kind: "am
 Rotations are separate quantities: mechanical orbit rate Ω (`orbitRate`), carrier ω = 2πf (`freqHz`), and emitter phase ordering (`phaseA..C`, winding w). Material rotation and vorticity do not exist in this solver. Phase winding is not material rotation.
 
 Scale: λ = c/f. Triangle side √3R/λ (≈ 27.7 at 48 m, 100 MHz), ring diameter 2R/λ (≈ 32.0), kR (≈ 100.6), orbit-center k r to the nearest source, and array Fraunhofer distance 2(2R)²/λ (≈ 6.15 km).
+
+## CC-R1B angular harmonic spectroscopy and scale qualification (diagnostics only)
+
+Baseline R1A `b25b9373`. No change to `fields.ts`, `qed.ts`, `engine.ts`, `types.ts`, the energy ledger, the controller, or the hypothesis seam. Engine defaults are unchanged. The new bureau settings default to off, `aircraft`, and `legacy`.
+
+```
+sim/harmonics.ts     q-class projection P_q, ring spectra (FFT / masked LSQ), N vs 2N resolution, suggestN   (new, read-only)
+sim/qualify.ts       reflection (polar E, axial B), origin vs centroid, frozen-position heuristics,
+                     electrical-size sweep rows, Three Clocks, Field Bureau spectroscopy view            (new, read-only)
+sim/topology.ts      searchNulls(..., verifier = "legacy" | "scaled"); SurveySettings.nullVerifier (optional)
+sim/bureau.ts        settings spectro, spectroOrigin, nullVerifier; store.spectro
+ui/FieldBureau.tsx   Spectroscopy toggle, origin and verifier selectors, SpectroCard
+scripts/triad-cc-r1b-sweep.ts   reproducible sweep tables (npx tsx scripts/triad-cc-r1b-sweep.ts [--json])
+```
+
+Projection, with vector rotation (R acts on the vector, not only on the point):
+
+  P_q F̃(p) = (1/3) Σ_{m=0..2} e^{−j q m δ} R^{−m} F̃(R^m p),   δ = 2π/3,  q ∈ {0, +1, −1}.
+
+Σ_q P_q = 1, P_q² = P_q, and ⟨P_q F, P_q′ F⟩ = 0 under the norm summed over complete orbits {p, Rp, R²p}. Samples are generated orbit-closed. If any one point is inside the 7 m halo, the whole orbit is dropped. The weight w_q is the share of the sampled ‖F‖² in class q. It is a weight over the sample set, not an energy: there is no volume integral and no ε0 or μ0 factor. E and B are reported separately. A disagreement is flagged when the dominant class differs or when any weight differs by more than 0.05.
+
+Ring spectra are taken in the co-rotating basis: u1 = unit(e1 ⟂ n̂), u2 = n̂ × u1, ρ̂ = cos φ u1 + sin φ u2, φ̂ = n̂ × ρ̂. The coefficient is a_{c,m} = (1/N) Σ F_c(φ_k) e^{−jmφ_k}, and synthesis is Σ a_{c,m} e^{+jmφ}. Class q allows only m ≡ q (mod 3), and Cartesian components break that rule. Under e^{+jωt}, a harmonic with m > 0 moves in the −φ sense at ω/|m|.
+
+- Full rings use an FFT with |m| ≤ ⌊(N−1)/2⌋ (Nyquist).
+- Rings with excluded samples use least squares on the valid samples only, with M ≤ (valid − 1)/4, and are never zero-filled.
+- A line is reported only when N and 2N agree within 1e-6 of the peak. Convergence also requires power beyond the coarse M below 1e-9.
+- The off-sample residual is evaluated at midpoints not used in the fit.
+
+Source phase winding, angular field harmonics, sampled angular spectral weight, and electromagnetic OAM are four different quantities. No OAM flux is computed.
+
+Reflection uses M = I − 2ssᵀ with det M = −1. The transformed fields are E′(p) = M E(Mp) and B′(p) = −M B(Mp). The tests check that this equals the field of the mirrored sources, and that the polar rule for B fails.
+
+Null verifier `scaled`: local length L = max(0.02 m, min(λ/8, cell/4, clearance/2)). It polishes the minimum with steps down to L/64, nudges the second start by L instead of 1.2 m, and uses agreement radius min(2.5 m, L). The ratio thresholds (0.02 verified, 0.2 candidate) are unchanged. `legacy` remains the default and is byte-identical to R1A on the A/B fixtures.
+
+The frozen-position indicators (β, Ω/ω, source shift during light time, k·shift) are heuristics, not error bounds. Liénard–Wiechert is not implemented.

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { schedule, stopScheduled, useBureau, wavelengthTurns, type CompareView } from "../sim/bureau";
+import type { SpectroView } from "../sim/qualify";
 import { setUserIntentListener, withoutUserIntent } from "../sim/intent";
 import { MECHANISMS, researchFor, type MechanismId } from "../sim/research";
 import { useTriad } from "../sim/store";
@@ -125,6 +126,7 @@ export function FieldBureau() {
   const settings = useBureau((s) => s.settings);
   const result = useBureau((s) => s.result);
   const compare = useBureau((s) => s.compare);
+  const spectro = useBureau((s) => s.spectro);
   const ride = useBureau((s) => s.ride);
   const note = useBureau((s) => s.note);
   const shotA = useBureau((s) => s.shotA);
@@ -254,6 +256,32 @@ export function FieldBureau() {
           </li>
         </ul>
       ) : null}
+      <div className="bureau-actions">
+        <button className="btn" data-bureau="spectro" data-on={settings.spectro} onClick={() => setSettings({ spectro: !settings.spectro })}>
+          {settings.spectro ? "Spectroscopy on" : "Spectroscopy"}
+        </button>
+        {settings.spectro ? (
+          <>
+            <button
+              className="btn"
+              data-bureau="spectro-origin"
+              data-on={settings.spectroOrigin === "centroid"}
+              onClick={() => setSettings({ spectroOrigin: settings.spectroOrigin === "aircraft" ? "centroid" : "aircraft" })}
+            >
+              {settings.spectroOrigin === "aircraft" ? "Origin · aircraft" : "Origin · centroid"}
+            </button>
+            <button
+              className="btn"
+              data-bureau="null-verifier"
+              data-on={settings.nullVerifier === "scaled"}
+              onClick={() => setSettings({ nullVerifier: settings.nullVerifier === "scaled" ? "legacy" : "scaled" })}
+            >
+              {settings.nullVerifier === "scaled" ? "Null verifier · scaled" : "Null verifier · legacy"}
+            </button>
+          </>
+        ) : null}
+      </div>
+      {settings.spectro && spectro ? <SpectroCard view={spectro} /> : null}
       {settings.advanced ? (
         <div className="bureau-advanced">
         <div className="bureau-actions">
@@ -391,6 +419,64 @@ function CompareCard({ compare }: { compare: CompareView }) {
       <p>B · {compare.symmetryB}</p>
       <p>Nulls A · {compare.nullA}</p>
       <p>Nulls B · {compare.nullB}</p>
+    </div>
+  );
+}
+
+function weights(w: Record<"0" | "1" | "-1", number>) {
+  return `q0 ${w["0"].toFixed(3)} · q+1 ${w["1"].toFixed(3)} · q−1 ${w["-1"].toFixed(3)}`;
+}
+
+/** CC-R1B compact angular spectroscopy. Text and plain bars only; values are diagnostics, not energies. */
+function SpectroCard({ view }: { view: SpectroView }) {
+  const top = view.lines[0]?.fraction ?? 1;
+  return (
+    <div className="bureau-spectro" data-converged={view.ring.converged}>
+      <p className="kicker">Angular spectroscopy · E and B</p>
+      <ul className="bureau-list">
+        <li>{view.originText}</li>
+        <li>{view.sizeText}</li>
+        <li>{view.symmetryText}</li>
+        <li>
+          Sampled q weights · B {view.q.evaluated ? weights(view.q.B.weights) : "not evaluated"}
+        </li>
+        <li>
+          Sampled q weights · E {view.q.evaluated ? weights(view.q.E.weights) : "not evaluated"}
+        </li>
+        <li data-state={view.q.disagreement ? "disagree" : "agree"}>{view.q.disagreementText || "E/B comparison not evaluated."}</li>
+        <li>
+          Ring · {view.ring.method.toUpperCase()} N {view.ring.N / 2} checked at {view.ring.N} · |m| ≤ {view.ring.M} (Nyquist) · m95 {view.ring.m95} · excluded {view.ring.masked} · ring class power B{" "}
+          {weights(view.classPowerB)}
+        </li>
+      </ul>
+      {view.lines.length ? (
+        <table className="bureau-spectrum">
+          <thead>
+            <tr>
+              <th>m</th>
+              <th>q</th>
+              <th>B share</th>
+            </tr>
+          </thead>
+          <tbody>
+            {view.lines.map((l) => (
+              <tr key={l.m}>
+                <td>{l.m}</td>
+                <td>{l.q === 1 ? "+1" : l.q === -1 ? "−1" : "0"}</td>
+                <td>
+                  <span className="bureau-bar" style={{ width: `${Math.max(1, (l.fraction / top) * 70)}%` }} />
+                  {l.fraction.toFixed(3)}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      ) : (
+        <p className="bureau-note">No resolved harmonic lines.</p>
+      )}
+      <p className="bureau-note" data-state={view.ring.converged ? "converged" : "not-converged"}>
+        {view.validity} Weights are over the sample set, not field energies. Source winding, angular harmonics, spectral weight and OAM are different things; no OAM is computed. {view.elapsedMs.toFixed(0)} ms.
+      </p>
     </div>
   );
 }
