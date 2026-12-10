@@ -1,4 +1,4 @@
-# TRIAD research archive (CC-R0 to CC-R2-D0)
+# TRIAD research archive (CC-R0 to CC-R2-A)
 
 This folder holds the **historical evidence** behind the TRIAD continuum-coupling review checkpoints: reports, raw outputs, the scripts that produced them, and UI captures.
 
@@ -14,6 +14,7 @@ Files were copied byte-for-byte from the working scratch area of the Claude Code
 | CC-R1A | Static vs spatio-temporal C3 symmetry qualification | `6c4909d` | `b25b9373ec224ca6f2d17ec425f0002218926b9f` (tree `f1d0ab9f5bb14b47c0343abaeafd059e496cc393`) | `ccr-34f5446e-480y3b` | `cc-r1a/` |
 | CC-R1B | Angular harmonic spectroscopy and scale qualification | `b25b937` | `daf15854c2ff098a0605ae39d8de5351a5b4fd5f`, then `65a00e2c165bc50faa7c262dc2607a333d82ca62` (tree `af9e45063ecce563f4bcb87c333e33b8656f1318`) | `ccr-34f5446e-480y3b-r1b` | `cc-r1b/` |
 | CC-R2-D0 | Medium Gate design review (no code change) | `65a00e2` | none | none | `cc-r2-d0/` |
+| CC-R2-A | Medium Gate: read-only constitutive diagnostics | `65a00e2` | archive `c0a6e5f`, implementation `471fc63`, evidence commit adding `cc-r2-a/` | `ccr-34f5446e-480y3b-r2a` | `cc-r2-a/` |
 
 This archive was committed on `ccr-34f5446e-480y3b-r2a`, on top of `65a00e2`, *before* any CC-R2-A implementation commit. Later CC-R2-A evidence goes in `cc-r2-a/`, committed separately.
 
@@ -26,6 +27,10 @@ cc-r1a/     TRIAD-CC-R1A_report.md, beforeafter.md (legacy symmetry before/after
             replaced because sticky elements overlapped the panel), scripts/
 cc-r1b/     TRIAD-CC-R1B_report.md, captures/ (7 PNG + panel text), outputs/ (sweep.md, null A/B,
             centroid, reflection, performance, mobile check, h2.out), scripts/
+cc-r2-a/    TRIAD-CC-R2-A_report.md, outputs/ (operating-point.md, r1b-sweep-rerun.md, triad-tests.txt, perf-node.txt),
+            captures/ (ui-r2a-1..6 png/txt, browser-check.txt), scripts/ (shot-r2a.cjs, cost-r2a.ts).
+            shot-r2a.cjs must be run from a directory where require('playwright') resolves to the preinstalled
+            Playwright (the repo pins another version), against a freshly started dev server (HMR duplicates modules).
 cc-r2-d0/   TRIAD-CC-R2-D0_design_report.md, outputs/calc.out (benchmark and operating-point numbers),
             scripts/ (calc.ts, delivered.ts)
 ```

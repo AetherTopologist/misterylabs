@@ -1,0 +1,122 @@
+
+ RUN  v3.2.4 /home/user/misterylabs
+
+ ✓ src/instruments/triad/sim/qualify.test.ts > reflection with explicit planes (CC-R1B) > analytic single dipole: E is polar and B is axial under a mirror containing the moment 4ms
+ ✓ src/instruments/triad/sim/qualify.test.ts > reflection with explicit planes (CC-R1B) > the reflected field equals the field of the mirrored sources only with B' = det(M) M B 4ms
+ ✓ src/instruments/triad/sim/qualify.test.ts > reflection with explicit planes (CC-R1B) > equal-phase ring is σ_v symmetric; the winding ring is not, and its mirror image swaps q = ±1 39ms
+ ✓ src/instruments/triad/sim/qualify.test.ts > electrical-size sweep (CC-R1B) > normalized spectra are unchanged by amplitude normalization 66ms
+ ✓ src/instruments/triad/sim/qualify.test.ts > electrical-size sweep (CC-R1B) > fixed-power normalization radiates the reference power at every frequency 0ms
+ ✓ src/instruments/triad/sim/qualify.test.ts > electrical-size sweep (CC-R1B) > q class is invariant with kR for the symmetric ring while the resolved harmonic content broadens 98ms
+ ✓ src/instruments/triad/sim/qualify.test.ts > electrical-size sweep (CC-R1B) > symmetry breaking by a 1° bend grows with electrical size 37ms
+ ✓ src/instruments/triad/sim/medium.test.ts > CC-R2-A Medium Gate benchmarks > B1 vacuum: ε = 1 exactly, α = 0, p_abs = 0, no NaN 3ms
+ ✓ src/instruments/triad/sim/medium.test.ts > CC-R2-A Medium Gate benchmarks > B2 dry air at sea level: N, ε_bg − 1, α = 0, response nonzero 1ms
+ ✓ src/instruments/triad/sim/medium.test.ts > CC-R2-A Medium Gate benchmarks > B3 collisionless below critical density 0ms
+ ✓ src/instruments/triad/sim/medium.test.ts > CC-R2-A Medium Gate benchmarks > B4 collisionless above critical density is evanescent, not absorbing 0ms
+ ✓ src/instruments/triad/sim/medium.test.ts > CC-R2-A Medium Gate benchmarks > B5 collisional n_e = 1e15, ν = 1e12 at 100 MHz still transmits (n_c is not an opacity threshold) 0ms
+ ✓ src/instruments/triad/sim/medium.test.ts > CC-R2-A Medium Gate benchmarks > B6 n_e = 1e17: exact 1/α = 1.940 m and the good-conductor δ is refused 0ms
+ ✓ src/instruments/triad/sim/medium.test.ts > CC-R2-A Medium Gate benchmarks > B7 n_e = 1e19: δ valid at 100 MHz and 10 kHz 0ms
+ ✓ src/instruments/triad/sim/medium.test.ts > CC-R2-A Medium Gate benchmarks > B8 passivity (fuzzed) and p_abs for B5 at 100 V/m 20ms
+ ✓ src/instruments/triad/sim/medium.test.ts > CC-R2-A Medium Gate benchmarks > B9 magnetization: R/L from closed form equal the independent 3×3 solve; e_R is electron-resonant 1ms
+ ✓ src/instruments/triad/sim/medium.test.ts > CC-R2-A Medium Gate benchmarks > B10 edge cases: n = 0 → ε_bg exactly; ω = 0 → ε not defined with σ_DC; ν = 0 has no division by zero 0ms
+ ✓ src/instruments/triad/sim/medium.test.ts > CC-R2-A Medium Gate benchmarks > B11 units: f vs ω, ωp, Torr, eV, Td 0ms
+ ✓ src/instruments/triad/sim/medium.test.ts > CC-R2-A Medium Gate benchmarks > B12 gas consistency and ISA 0ms
+ ✓ src/instruments/triad/sim/medium.test.ts > CC-R2-A Medium Gate benchmarks > B13 independent attenuation checks 0ms
+ ✓ src/instruments/triad/sim/medium.test.ts > CC-R2-A Medium Gate benchmarks > B14 TRIAD operating point: delivered ratio equals the analytic budget scale 159ms
+ ✓ src/instruments/triad/sim/presets.test.ts > experiment presets > bends only node 2 and leaves emitter phase alone 62ms
+ ✓ src/instruments/triad/sim/presets.test.ts > experiment presets > does not let anchor range or bearing change the physical readouts 67ms
+ ✓ src/instruments/triad/sim/medium.test.ts > CC-R2-A Medium Gate benchmarks > B15 no write-back and no forbidden imports 124ms
+ ✓ src/instruments/triad/sim/qualify.test.ts > origin, motion and clock diagnostics (CC-R1B) > reports the centroid displacement and both origins without recentering 14ms
+ ✓ src/instruments/triad/sim/qualify.test.ts > origin, motion and clock diagnostics (CC-R1B) > frozen-position indicators are heuristic numbers, labelled as such 0ms
+ ✓ src/instruments/triad/sim/qualify.test.ts > origin, motion and clock diagnostics (CC-R1B) > three clocks: q follows emitter winding only; mechanical rotation obeys a_m(α) = a_m(0) e^{−jmα} 277ms
+ ✓ src/instruments/triad/sim/medium.test.ts > CC-R2-A coverage > commanded vs delivered amplitude: the engine state is distinguished from the R1B commanded fixture 80ms
+ ✓ src/instruments/triad/sim/medium.test.ts > CC-R2-A coverage > peak vs RMS and amplitude vs intensity attenuation 0ms
+ ✓ src/instruments/triad/sim/medium.test.ts > CC-R2-A coverage > complex square-root branch: Im k ≤ 0 everywhere, precise for tiny loss 0ms
+ ✓ src/instruments/triad/sim/medium.test.ts > CC-R2-A coverage > weakly ionized collisional air is described by coexisting descriptors, not one switch 0ms
+ ✓ src/instruments/triad/sim/medium.test.ts > CC-R2-A coverage > mobility-derived ν is the default; the patent scaling is provisional and labelled 3ms
+ ✓ src/instruments/triad/sim/medium.test.ts > CC-R2-A coverage > an invalid prescribed-field case is labelled REQUIRES SELF-CONSISTENT FIELD SOLUTION 0ms
+ ✓ src/instruments/triad/sim/medium.test.ts > CC-R2-A coverage > neutral-air phase accumulation over 96 m: adequate at 100 MHz, marginal at 1 GHz 0ms
+ ✓ src/instruments/triad/sim/medium.test.ts > CC-R2-A coverage > zero density with a background differs from vacuum 0ms
+ ✓ src/instruments/triad/sim/medium.test.ts > CC-R2-A coverage > missing ledger terms are null with a status, never zero; no closure is claimed 70ms
+ ✓ src/instruments/triad/sim/medium.test.ts > CC-R2-A coverage > independent of the optical-hypothesis namespace 53ms
+ ✓ src/instruments/triad/sim/medium.test.ts > CC-R2-A coverage > refuses classes C/D and inadmissible inputs; excluded samples evaluate no local quantity 0ms
+ ✓ src/instruments/triad/sim/medium.test.ts > CC-R2-A coverage > prescribed n_e is never presented as a TRIAD output 0ms
+ ✓ src/instruments/triad/sim/medium.test.ts > CC-R2-A coverage > ε_bg from ITU-R dry term and neutral contribution matches ε − 1 at zero density 0ms
+ ✓ src/instruments/triad/sim/medium.test.ts > CC-R2-A coverage > domain architecture: seven domains plus X and H; L-S and L-T are conceptual with no modules 0ms
+ ✓ src/instruments/triad/sim/qualify.test.ts > null verifier selector (CC-R1B) > keeps the R1A thresholds and leaves the legacy verifier as the default 5ms
+ ✓ src/instruments/triad/sim/qualify.test.ts > null verifier selector (CC-R1B) > revisits the equal-phase centre amplitude null: legacy under-resolved, scaled verified at the same depth 2ms
+ ✓ src/instruments/triad/sim/qualify.test.ts > frame helper > rebuilds a right-handed frame from left-handed caller axes 0ms
+ ✓ src/instruments/triad/sim/qualify.test.ts > Field Bureau spectroscopy wiring (CC-R1B) > is off by default, keeps the legacy verifier by default, and reports when switched on 242ms
+ ✓ src/instruments/triad/sim/harmonics.test.ts > q-class decomposition (CC-R1B) > recovers single synthetic modes in the class m mod 3, with exact projector algebra 46ms
+ ✓ src/instruments/triad/sim/harmonics.test.ts > q-class decomposition (CC-R1B) > projects a mixed field onto all three classes and reconstructs it 2ms
+ ✓ src/instruments/triad/sim/harmonics.test.ts > q-class decomposition (CC-R1B) > rotates the vector, not only the point: a uniform Cartesian field is q = ±1, not q = 0 7ms
+ ✓ src/instruments/triad/sim/harmonics.test.ts > q-class decomposition (CC-R1B) > reports nothing for a zero field instead of inventing a class 1ms
+ ✓ src/instruments/triad/sim/harmonics.test.ts > q-class decomposition (CC-R1B) > follows the emitter winding on the kernel: reversal swaps q = +1 and q = −1, E and B agree 11ms
+ ✓ src/instruments/triad/sim/harmonics.test.ts > q-class decomposition (CC-R1B) > flipping the axis direction relabels q → −q for the same sources (handedness is explicit) 10ms
+ ✓ src/instruments/triad/sim/harmonics.test.ts > q-class decomposition (CC-R1B) > makes E/B disagreement visible for in-plane polarization 7ms
+ ✓ src/instruments/triad/sim/harmonics.test.ts > angular harmonic spectra on rings (CC-R1B) > recovers single and mixed synthetic coefficients a_m in the co-rotating basis (e^{+jmφ} synthesis) 13ms
+ ✓ src/instruments/triad/sim/harmonics.test.ts > angular harmonic spectra on rings (CC-R1B) > puts every resolved kernel harmonic in class m ≡ q (mod 3), and Cartesian components do not obey it 27ms
+ ✓ src/instruments/triad/sim/harmonics.test.ts > angular harmonic spectra on rings (CC-R1B) > masked rings use least squares on valid samples only; zero filling would manufacture structure 17ms
+ ✓ src/instruments/triad/sim/harmonics.test.ts > angular harmonic spectra on rings (CC-R1B) > does not present unresolved lines as measured: an undersampled ring is not converged 51ms
+ ✓ src/instruments/triad/sim/harmonics.test.ts > angular harmonic spectra on rings (CC-R1B) > returns no spectrum when nearly the whole ring is excluded 3ms
+ ✓ src/instruments/triad/sim/harmonics.test.ts > angular harmonic spectra on rings (CC-R1B) > keeps every sample point that the spectra use outside the source halo 19ms
+ ✓ src/instruments/triad/sim/presets.test.ts > experiment presets > replays the control cliff as the same ω sequence and crosses saturation without arming the bore 1139ms
+ ✓ src/instruments/triad/ui/rideControl.test.ts > ride doorway > starts the default cliff script, pauses, resumes, and restarts on the same clock 71ms
+ ✓ src/instruments/triad/ui/rideControl.test.ts > ride doorway > pauses on a manual patch and does not let the next script tick overwrite it 16ms
+ ✓ src/instruments/triad/ui/rideControl.test.ts > ride doorway > loops only when asked 0ms
+ ✓ src/instruments/triad/sim/presets.test.ts > experiment presets > moves emitter phase without moving R or the seat 251ms
+ ✓ src/instruments/triad/sim/parity.test.ts > pages port parity > keeps commanded radius, clearance floor, and tracking as different numbers 43ms
+ ✓ src/instruments/triad/sim/parity.test.ts > pages port parity > flags control saturation from ω²R / amax and not from the airframe 2ms
+ ✓ src/instruments/triad/sim/parity.test.ts > pages port parity > lets the reservoir separate commanded amplitude from delivered field 11ms
+ ✓ src/instruments/triad/sim/parity.test.ts > pages port parity > does not open the vacuum bore when the sweep crosses E/Es = 1 23ms
+ ✓ src/instruments/triad/sim/parity.test.ts > pages port parity > exposes one control path for a future macro without a second solver 13ms
+ ✓ src/instruments/triad/sim/symmetry.test.ts > CC-R1A symmetry qualification > right-handed axes > radial dipoles, equal phase: static C3 exact, combined broken, cycle average exact 10ms
+ ✓ src/instruments/triad/sim/symmetry.test.ts > CC-R1A symmetry qualification > right-handed axes > orbit-normal dipoles, equal phase: static C3 exact 7ms
+ ✓ src/instruments/triad/sim/symmetry.test.ts > CC-R1A symmetry qualification > right-handed axes > orbit-normal dipoles, 0/120/240: static broken, combined q = +1 exact, q = −1 broken 3ms
+ ✓ src/instruments/triad/sim/symmetry.test.ts > CC-R1A symmetry qualification > right-handed axes > reversed order 0/240/120 flips the combined relation to q = −1 3ms
+ ✓ src/instruments/triad/sim/symmetry.test.ts > CC-R1A symmetry qualification > legacy left-handed axes > radial dipoles, equal phase: static C3 exact, combined broken, cycle average exact 5ms
+ ✓ src/instruments/triad/sim/symmetry.test.ts > CC-R1A symmetry qualification > legacy left-handed axes > orbit-normal dipoles, equal phase: static C3 exact 2ms
+ ✓ src/instruments/triad/sim/symmetry.test.ts > CC-R1A symmetry qualification > legacy left-handed axes > orbit-normal dipoles, 0/120/240: static broken, combined q = +1 exact, q = −1 broken 2ms
+ ✓ src/instruments/triad/sim/symmetry.test.ts > CC-R1A symmetry qualification > legacy left-handed axes > reversed order 0/240/120 flips the combined relation to q = −1 2ms
+ ✓ src/instruments/triad/sim/symmetry.test.ts > CC-R1A symmetry qualification > verifies the sign convention directly: B(Rp, φ) = R B(p, φ + 2π/3) for winding +1 0ms
+ ✓ src/instruments/triad/sim/symmetry.test.ts > CC-R1A symmetry qualification > does not call world-vertical in-plane polarization symmetric under any C3 relation 12ms
+ ✓ src/instruments/triad/sim/symmetry.test.ts > CC-R1A symmetry qualification > broken spacing gives a nonzero residual that grows with the bend, with no threshold 3ms
+ ✓ src/instruments/triad/sim/symmetry.test.ts > CC-R1A symmetry qualification > unequal amplitude and one inactive source break every C3 relation 3ms
+ ✓ src/instruments/triad/sim/symmetry.test.ts > CC-R1A symmetry qualification > handles zero and near-zero fields without NaN verdicts or false symmetry 4ms
+ ✓ src/instruments/triad/sim/symmetry.test.ts > CC-R1A symmetry qualification > F3: exact zeros on mirror lines are counted near-zero, not reported as asymmetry 3ms
+ ✓ src/instruments/triad/sim/symmetry.test.ts > CC-R1A symmetry qualification > near-zero masking does not hide an asymmetry where only one side is small 0ms
+ ✓ src/instruments/triad/sim/symmetry.test.ts > CC-R1A symmetry qualification > is sensitive to sample resolution for broken fixtures and stable for exact ones 11ms
+ ✓ src/instruments/triad/sim/symmetry.test.ts > CC-R1A symmetry qualification > does not mutate the dipoles it reads 2ms
+ ✓ src/instruments/triad/sim/symmetry.test.ts > CC-R1A symmetry qualification > phase winding is undefined for one source and ambiguous for a 180° pair 0ms
+ ✓ src/instruments/triad/sim/symmetry.test.ts > CC-R1A scale and null terminology > reproduces λ ≈ 3 m, side ≈ 27.7 λ, diameter ≈ 32 λ, kR ≈ 100.6 at the defaults 1ms
+ ✓ src/instruments/triad/sim/symmetry.test.ts > CC-R1A scale and null terminology > separates instantaneous nulls from cycle-persistent amplitude nulls 8ms
+ ✓ src/instruments/triad/sim/presets.test.ts > experiment presets > sweeps amplitude through E/Es = 1 without arming the vacuum bore or the anchor 539ms
+ ✓ src/instruments/triad/sim/presets.test.ts > experiment presets > compares null A/B on amplitude only and flags a geometry mismatch if one appears 244ms
+ ✓ src/instruments/triad/sim/topology.test.ts > field topology > matches the phasor real-part convention and withholds the exclusion ball 2ms
+ ✓ src/instruments/triad/sim/topology.test.ts > field topology > finds a verified center null for equal vertical dipoles and not inside r < 4 m 22ms
+ ✓ src/instruments/triad/sim/topology.test.ts > field topology > reports no proved absence, and a phase break raises the C3 residual 16ms
+ ✓ src/instruments/triad/sim/topology.test.ts > field topology > keeps streamline steps aligned with instantaneous B 6ms
+ ✓ src/instruments/triad/sim/topology.test.ts > field topology > classifies exclusion, motion, and an unevaluated ledger without inventing a pass 1ms
+ ✓ src/instruments/triad/sim/topology.test.ts > field topology > keeps div B inside the documented tolerance away from the sources 0ms
+ ✓ src/instruments/triad/sim/airframe.test.ts > 777-200ER schematic > locks length, span, and height to the published overall figures 2ms
+ ✓ src/instruments/triad/sim/airframe.test.ts > 777-200ER schematic > does not use half-span as a single Rmin 8ms
+ ✓ src/instruments/triad/sim/airframe.test.ts > 777-200ER schematic > does not call a tracking excursion clearance 1ms
+ ✓ src/instruments/triad/sim/sampling.test.ts > triad sample pitch > defines Δz120 = Lrev/3 and Csweep = 6R/Lrev 1ms
+ ✓ src/instruments/triad/sim/sampling.test.ts > Maxwell sweep versus geometric sampling > does not feed Lrev or Csweep into the Hertzian face 3ms
+ ✓ src/instruments/triad/sim/sampling.test.ts > Maxwell sweep versus geometric sampling > scales a symmetric partner and does not treat phase lock as a pitch change 2ms
+ ✓ src/instruments/triad/sim/sampling.test.ts > Maxwell sweep versus geometric sampling > cancels 120° phase lock when three dipoles are normal to the ring 6ms
+ ✓ src/instruments/triad/sim/qed.test.ts > strong-field telemetry > uses the Schwinger eigenvalues, not a geometry input 1ms
+ ✓ src/instruments/triad/sim/qed.test.ts > strong-field telemetry > reports a rate only when the exponent fits in double precision 0ms
+ ✓ src/instruments/triad/sim/qed.test.ts > strong-field telemetry > calls the pair estimate nonlinear and leaves geometry out of the regime 0ms
+ ✓ src/instruments/triad/sim/qed.test.ts > strong-field telemetry > sweeps only amplitude and stays linear through E/Es = 1 0ms
+ ✓ src/instruments/triad/sim/presets.test.ts > compressed range inset > moves the marker with range and stays off the metric scale 0ms
+ ✓ src/instruments/triad/sim/presets.test.ts > experiment result cards > builds the cliff card only from the recorded trace 1ms
+ ✓ src/instruments/triad/sim/presets.test.ts > experiment result cards > replays the cliff card identically, including at 0.25× 1303ms
+ ✓ src/instruments/triad/sim/presets.test.ts > experiment result cards > keeps phase fixed on the seat bend and seats fixed on the phase break 683ms
+ ✓ src/instruments/triad/sim/presets.test.ts > experiment result cards > reports Schwinger crossings without a transport transition 504ms
+ ✓ src/instruments/triad/sim/presets.test.ts > experiment result cards > flags only the selected null variable and copies a citation record 244ms
+
+ Test Files  11 passed (11)
+      Tests  113 passed (113)
+   Start at  05:08:52
+   Duration  6.06s (transform 553ms, setup 411ms, collect 1.21s, tests 6.92s, environment 2.89s, prepare 691ms)
+
