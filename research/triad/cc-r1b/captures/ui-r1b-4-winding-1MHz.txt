@@ -1,0 +1,55 @@
+FIELD DESIGN BUREAU
+
+CALCULATED B, NOT A DRAWN SNOWFLAKE
+
+Three Hertzian electric dipoles. Not plasma spheres. Curves are instantaneous B at the chosen ωt. A magnetic-null mark is an instantaneous |B| minimum at that phase. It is not the Null A/B experiment, not a cycle-persistent |B̃| null unless the list says so, and not reconnection.
+
+Field domain · APPROXIMATION CAUTION
+
+0 verified instantaneous (|B| at this observation phase) candidate(s), 1 under-resolved, 0 also persistent through the cycle. An X in a picture is not automatically one of these. Neither kind implies a topology change, confinement, or transport. No null detected at current resolution (amplitude |B̃|, 5³ plus the orbit center). Finite sampling does not prove that no null exists. Static C3 residual 43.9% at this phase (16 valid, 0 near-zero, 0 excluded). This |B| snapshot is not threefold symmetric under rotation alone. That is a calculated result, not a failure of the solver. Phasor test: rotation by 120° plus phase −120° holds (q = −1, exact to numerical precision, global 1.4e-15). The field pattern repeats in space-time, not in space alone. Source phase winding about +n̂ is -1.
+
+FIND THE SNOWFLAKE
+BREAK ONE SYMMETRY
+Ε VERSUS |E|
+LIMIT WALK
+RIDE 60 S
+TAKE CONTROL
+
+Triangle side √3R ≈ 0.28 λ, ring diameter 2R ≈ 0.32 λ (λ 300 m, kR 1.01). Array comparable to λ: mixed near and intermediate zones. Still not a plasma.
+
+Observation phase ωt
+0°
+
+ωt only chooses the snapshot. It is not an emitter phase and it does not enter the integrator.
+
+Static C3 residual 43.9% at this phase (16 valid, 0 near-zero, 0 excluded). This |B| snapshot is not threefold symmetric under rotation alone. That is a calculated result, not a failure of the solver. Phasor test: rotation by 120° plus phase −120° holds (q = −1, exact to numerical precision, global 1.4e-15). The field pattern repeats in space-time, not in space alone. Source phase winding about +n̂ is -1.
+Instantaneous (ωt 0°): Under-resolved candidate · this phase only
+Cycle-persistent |B̃|: no amplitude null detected at current resolution.
+Mechanical orbit rate Ω 0.000 rad/s and carrier ω 6.283e+6 rad/s are separate quantities (Ω/ω 0.00e+0). Emitter phase ordering is a third, independent control. Material rotation is not modeled. Phase winding is not material rotation.
+QED series · NOT EVALUATED. Peak |E| 4.82e+4 · ε 4.82e+4 · centroid ε 0.00e+0
+SPECTROSCOPY ON
+ORIGIN · AIRCRAFT
+NULL VERIFIER · LEGACY
+
+ANGULAR SPECTROSCOPY · E AND B
+
+Origin: aircraft. Centroid is 0.00 m from the aircraft origin.
+λ 300 m · kR 1.01 · diameter/λ 0.32 · ring ρ = 0.7R
+C3 residual (B phasor): static 1.7e+0 · combined best 1.4e-15 · class q -1 holds (1.4e-15) · source winding w -1.
+Sampled q weights · B q0 0.000 · q+1 0.000 · q−1 1.000
+Sampled q weights · E q0 0.000 · q+1 0.000 · q−1 1.000
+E and B agree to within 0.00 weight points.
+Ring · FFT N 256 checked at 512 · |m| ≤ 255 (Nyquist) · m95 5 · excluded 0 · ring class power B q0 0.000 · q+1 0.000 · q−1 1.000
+m	q	B share
+-1	−1	0.411
+2	−1	0.328
+-4	−1	0.133
+5	−1	0.080
+-7	−1	0.026
+8	−1	0.014
+-10	−1	0.004
+11	−1	0.002
+
+Spectrum converged (N and 2N agree; off-sample residual 7.1e-15). Angular field harmonics on one ring, not OAM and not energy. Weights are over the sample set, not field energies. Source winding, angular harmonics, spectral weight and OAM are different things; no OAM is computed. 9 ms.
+
+ADVANCED

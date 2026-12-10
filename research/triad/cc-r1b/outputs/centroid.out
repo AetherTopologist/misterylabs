@@ -1,0 +1,14 @@
+after 0 steps (24 ms): Active-node centroid is 0.000 m from the aircraft origin (0.000 m in plane, 0.000 m along n̂). Best combined residual about the aircraft 1.27e+0, about the centroid 1.27e+0. Both are reported; the aircraft origin is not replaced.
+  aircraft q B 0:0.4663 1:0.0000 -1:0.5337 | E 0:0.5037 1:0.0000 -1:0.4963 (E/B disagree) static 1.18e+0
+  centroid q B 0:0.4663 1:0.0000 -1:0.5337 | E 0:0.5037 1:0.0000 -1:0.4963 (E/B disagree) static 1.18e+0
+  ring N 1024 conv true top -67:0.041 68:0.036 66:0.036 -66:0.034 69:0.031
+after 120 steps (9 ms): Active-node centroid is 0.535 m from the aircraft origin (0.000 m in plane, 0.535 m along n̂). Best combined residual about the aircraft 1.18e+0, about the centroid 1.18e+0. Both are reported; the aircraft origin is not replaced.
+  aircraft q B 0:0.5184 1:0.0000 -1:0.4816 | E 0:0.4844 1:0.0000 -1:0.5156 (E/B disagree) static 1.27e+0
+  centroid q B 0:0.5191 1:0.0000 -1:0.4809 | E 0:0.4844 1:0.0000 -1:0.5156 (E/B disagree) static 1.27e+0
+  ring N 1024 conv true top -67:0.041 68:0.036 66:0.036 -66:0.035 69:0.031
+after 600 steps (5 ms): Active-node centroid is 0.533 m from the aircraft origin (0.000 m in plane, 0.533 m along n̂). Best combined residual about the aircraft 1.17e+0, about the centroid 1.17e+0. Both are reported; the aircraft origin is not replaced.
+  aircraft q B 0:0.5014 1:0.0000 -1:0.4986 | E 0:0.5164 1:0.0000 -1:0.4836  static 1.28e+0
+  centroid q B 0:0.5008 1:0.0000 -1:0.4992 | E 0:0.5166 1:0.0000 -1:0.4834  static 1.28e+0
+  ring N 1024 conv true top -67:0.041 66:0.036 68:0.036 -66:0.034 69:0.031
+params {"f":100000000,"R":48,"orbitRate":1.2}
+Heuristic only. Largest source speed 137.6 m/s (β 4.59e-7), Ω/ω 1.91e-9. During the light time across the aperture a source moves 4.41e-5 m (k·shift 9.23e-5 rad); to 6148 m it moves 2.82e-3 m (k·shift 5.91e-3 rad). These indicate the size of the frozen-position approximation. They are not proven error bounds.

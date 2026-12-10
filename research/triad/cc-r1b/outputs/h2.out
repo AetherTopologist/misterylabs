@@ -1,0 +1,33 @@
+power check 100094.54132305525 100094.54132305522
+== fixture {"pol":"normal","phasesDeg":[0,120,240]}
+1e+4 kR 0.010 N 256 conv true qB {"0":0,"1":1,"-1":0} qE {"0":0,"1":1,"-1":0} m95B 7 m95E 5 dom 1:0.370 -2:0.331 4:0.151 -5:0.092 7:0.030 sym 1.8e-15 q 1 off 6.1e-15 edge 1.5e-29
+1e+5 kR 0.101 N 256 conv true qB {"0":0,"1":1,"-1":0} qE {"0":0,"1":1,"-1":0} m95B 7 m95E 5 dom 1:0.371 -2:0.331 4:0.151 -5:0.091 7:0.030 sym 1.8e-15 q 1 off 6.2e-15 edge 1.5e-29
+1e+6 kR 1.006 N 256 conv true qB {"0":0,"1":1,"-1":0} qE {"0":0,"1":1,"-1":0} m95B 5 m95E 5 dom 1:0.411 -2:0.328 4:0.133 -5:0.080 7:0.026 sym 1.6e-15 q 1 off 6.1e-15 edge 1.4e-29
+1e+7 kR 10.060 N 256 conv true qB {"0":0,"1":1,"-1":0} qE {"0":0,"1":1,"-1":0} m95B 8 m95E 8 dom 1:0.219 7:0.214 4:0.190 -5:0.180 -8:0.115 sym 2.8e-15 q 1 off 5.8e-15 edge 1.2e-29
+1e+8 kR 100.601 N 1024 conv true qB {"0":0,"1":1,"-1":0} qE {"0":0,"1":1,"-1":0} m95B 70 m95E 70 dom 67:0.072 -68:0.070 -65:0.044 70:0.044 -59:0.031 sym 2.6e-14 q 1 off 2.2e-14 edge 8.4e-29
+1e+9 kR 1006.006 N 8192 conv true qB {"0":0,"1":1,"-1":0} qE {"0":0,"1":1,"-1":0} m95B 700 m95E 700 dom 697:0.017 -698:0.016 -695:0.015 700:0.014 694:0.013 sym 2.7e-13 q 1 off 2.5e-13 edge 1.6e-26
+== fixture {"pol":"inplane","phasesDeg":[0,120,240]}
+1e+4 kR 0.010 N 256 conv true qB {"0":0.5428,"1":0,"-1":0.4572} qE {"0":0.4925,"1":0,"-1":0.5075} m95B 6 m95E 10 dom 0:0.348 -1:0.323 3:0.150 -4:0.091 6:0.030 sym 1.2e+0 q 0 off 5.8e-15 edge 1.4e-29
+1e+5 kR 0.101 N 256 conv true qB {"0":0.5433,"1":0,"-1":0.4567} qE {"0":0.4924,"1":0,"-1":0.5076} m95B 6 m95E 10 dom 0:0.349 -1:0.323 3:0.150 -4:0.091 6:0.030 sym 1.2e+0 q 0 off 5.8e-15 edge 1.4e-29
+1e+6 kR 1.006 N 256 conv true qB {"0":0.5685,"1":0,"-1":0.4315} qE {"0":0.4891,"1":0,"-1":0.5109} m95B 4 m95E 10 dom 0:0.397 -1:0.323 3:0.133 -4:0.079 6:0.026 sym 1.1e+0 q 0 off 5.7e-15 edge 1.3e-29
+1e+7 kR 10.060 N 256 conv true qB {"0":0.5224,"1":0,"-1":0.4776} qE {"0":0.496,"1":0,"-1":0.504} m95B 7 m95E 9 dom 6:0.194 5:0.134 -6:0.126 0:0.112 -7:0.110 sym 1.2e+0 q 0 off 5.6e-15 edge 1.2e-29
+1e+8 kR 100.601 N 1024 conv true qB {"0":0.4663,"1":0,"-1":0.5337} qE {"0":0.5037,"1":0,"-1":0.4963} m95B 70 m95E 70 dom -67:0.041 68:0.036 66:0.036 -66:0.034 69:0.031 sym 1.2e+0 q 0 off 2.2e-14 edge 7.7e-29
+1e+9 kR 1006.006 N 8192 conv true qB {"0":0.5354,"1":0,"-1":0.4646} qE {"0":0.5113,"1":0,"-1":0.4887} m95B 700 m95E 700 dom -697:0.009 696:0.008 698:0.008 -696:0.008 699:0.008 sym 1.2e+0 q 0 off 2.8e-13 edge 1.6e-26
+== fixture {"pol":"normal","phasesDeg":[0,120,240],"bendDeg":1}
+1e+4 kR 0.010 N 256 conv true qB {"0":0.0003,"1":0.9994,"-1":0.0003} qE {"0":0.0004,"1":0.9992,"-1":0.0004} m95B 7 m95E 5 dom 1:0.370 -2:0.331 4:0.151 -5:0.091 7:0.030 sym 4.3e-2 q 1 off 6.0e-15 edge 1.5e-29
+1e+5 kR 0.101 N 256 conv true qB {"0":0.0003,"1":0.9994,"-1":0.0003} qE {"0":0.0004,"1":0.9992,"-1":0.0004} m95B 7 m95E 5 dom 1:0.370 -2:0.331 4:0.151 -5:0.091 7:0.030 sym 4.3e-2 q 1 off 6.2e-15 edge 1.4e-29
+1e+6 kR 1.006 N 256 conv true qB {"0":0.0003,"1":0.9995,"-1":0.0003} qE {"0":0.0004,"1":0.9992,"-1":0.0004} m95B 5 m95E 5 dom 1:0.410 -2:0.328 4:0.133 -5:0.079 7:0.026 sym 4.0e-2 q 1 off 6.1e-15 edge 1.4e-29
+1e+7 kR 10.060 N 256 conv true qB {"0":0.001,"1":0.998,"-1":0.001} qE {"0":0.0009,"1":0.9982,"-1":0.0009} m95B 8 m95E 8 dom 1:0.219 7:0.213 4:0.189 -5:0.179 -8:0.114 sym 7.1e-2 q 1 off 5.7e-15 edge 1.2e-29
+1e+8 kR 100.601 N 1024 conv true qB {"0":0.0811,"1":0.8402,"-1":0.0787} qE {"0":0.0676,"1":0.8413,"-1":0.0911} m95B 70 m95E 70 dom 67:0.053 -68:0.051 -65:0.033 70:0.031 -59:0.024 sym 6.3e-1 q 1 off 2.4e-14 edge 8.4e-29
+1e+9 kR 1006.006 N 8192 conv true qB {"0":0.1875,"1":0.5674,"-1":0.2451} qE {"0":0.2254,"1":0.5674,"-1":0.2072} m95B 700 m95E 700 dom 697:0.016 -698:0.016 -695:0.015 700:0.014 694:0.013 sym 9.0e-1 q 1 off 2.5e-13 edge 1.6e-26
+sweep ms 156955
+moment 7.600e-8 {"0":0.5223592909582301,"1":9.460157319052712e-31,"-1":0.4776407090417698} 6:0.193957 5:0.134224 -6:0.125621 0:0.111816 -7:0.110052 peakB 2.665e-18
+reference-field 7.695e-6 {"0":0.5223592909582302,"1":9.227682938484709e-31,"-1":0.4776407090417699} 6:0.193957 5:0.134224 -6:0.125621 0:0.111816 -7:0.110052 peakB 2.731e-14
+power 7.600e-6 {"0":0.522359290958231,"1":9.362817454460453e-31,"-1":0.4776407090417698} 6:0.193957 5:0.134224 -6:0.125621 0:0.111816 -7:0.110052 peakB 2.665e-14
+stationary w+: geometry rotated by α = 0.00e+0 rad; q = 1; dominant B harmonic m = 67; rigid-rotation law residual NaN; pattern rate of m = 67: Ω − ω/m = -9.378e+6 rad/s, of which Ω = 0.00 rad/s.
+stationary w-: geometry rotated by α = 0.00e+0 rad; q = -1; dominant B harmonic m = -67; rigid-rotation law residual NaN; pattern rate of m = -67: Ω − ω/m = 9.378e+6 rad/s, of which Ω = 0.00 rad/s.
+Ω+ w+: geometry rotated by α = 6.00e-1 rad; q = 1; dominant B harmonic m = 67; rigid-rotation law residual NaN; pattern rate of m = 67: Ω − ω/m = -9.378e+6 rad/s, of which Ω = 1.20 rad/s.
+Ω- w+: geometry rotated by α = -6.00e-1 rad; q = 1; dominant B harmonic m = 67; rigid-rotation law residual NaN; pattern rate of m = 67: Ω − ω/m = -9.378e+6 rad/s, of which Ω = -1.20 rad/s.
+Ω+ w-: geometry rotated by α = 6.00e-1 rad; q = -1; dominant B harmonic m = -67; rigid-rotation law residual NaN; pattern rate of m = -67: Ω − ω/m = 9.378e+6 rad/s, of which Ω = 1.20 rad/s.
+Ω- w-: geometry rotated by α = -6.00e-1 rad; q = -1; dominant B harmonic m = -67; rigid-rotation law residual NaN; pattern rate of m = -67: Ω − ω/m = 9.378e+6 rad/s, of which Ω = -1.20 rad/s.
+Heuristic only. Largest source speed 137.6 m/s (β 4.59e-7), Ω/ω 1.91e-9. During the light time across the aperture a source moves 4.41e-5 m (k·shift 9.23e-5 rad); to 6148 m it moves 2.82e-3 m (k·shift 5.91e-3 rad). These indicate the size of the frozen-position approximation. They are not proven error bounds.

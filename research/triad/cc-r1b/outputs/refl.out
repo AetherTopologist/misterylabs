@@ -1,0 +1,13 @@
+single z-dipole σ ⟂ x̂ (contains ẑ) mirror-symmetric (E polar 0.0e+0, B axial 0.0e+0; B treated as polar would give 2.0e+0)
+single z-dipole σ ⟂ ẑ (orbit plane) not mirror-symmetric (E 2.0e+0, B axial 2.0e+0)
+x-dipole: reflected field (axial) vs field of mirrored source E,B: 0.0e+0 0.0e+0 | polar rule: 0.0e+0 2.0e+0
+normal eq σ through n̂ and source 1 mirror-symmetric (E polar 3.2e-14, B axial 3.0e-14; B treated as polar would give 2.0e+0)
+normal eq σ through n̂ and source 2 mirror-symmetric (E polar 1.9e-14, B axial 1.6e-14; B treated as polar would give 2.0e+0)
+normal eq σ through n̂ and source 3 mirror-symmetric (E polar 3.3e-14, B axial 3.0e-14; B treated as polar would give 2.0e+0)
+ q weights B orig {"0":1.0000000000000007,"1":1.2444940473259228e-28,"-1":1.336683827096882e-28}  reflected-field {"0":1.0000000000000004,"1":1.3266148144998792e-28,"-1":1.5923150020623681e-28}  mirrored-sources {"0":1.0000000000000004,"1":1.3266148144998792e-28,"-1":1.5923150020623681e-28}
+ reflected field vs mirrored-source field 0.0e+0 0.0e+0
+normal tri σ through n̂ and source 1 not mirror-symmetric (E 1.4e+0, B axial 1.5e+0)
+normal tri σ through n̂ and source 2 not mirror-symmetric (E 1.4e+0, B axial 1.4e+0)
+normal tri σ through n̂ and source 3 not mirror-symmetric (E 1.3e+0, B axial 1.5e+0)
+ q weights B orig {"0":1.1423247680070416e-28,"1":1.0000000000000002,"-1":1.2495783404987725e-28}  reflected-field {"0":1.2124886917034117e-28,"1":1.2415569219305017e-28,"-1":1.0000000000000007}  mirrored-sources {"0":1.2124886917034117e-28,"1":1.2415569219305017e-28,"-1":1.0000000000000007}
+ reflected field vs mirrored-source field 0.0e+0 0.0e+0

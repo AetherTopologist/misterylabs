@@ -1,0 +1,25 @@
+const { chromium } = require('playwright');
+(async () => {
+  const b = await chromium.launch({ args: ['--use-gl=swiftshader','--enable-unsafe-swiftshader'] });
+  const pg = await b.newPage({ viewport: { width: 1200, height: 1400 }, deviceScaleFactor: 2 });
+  const errs=[]; pg.on('pageerror', e => errs.push(String(e)));
+  await pg.goto('http://127.0.0.1:5179/misterylabs/observatory/triad', { waitUntil: 'networkidle', timeout: 60000 });
+  await pg.waitForTimeout(2500);
+  await pg.locator('summary', { hasText: 'Field topology' }).click();
+  await pg.waitForSelector('aside.bureau[data-bureau-status="ready"]', { timeout: 20000 }).catch(()=>{});
+  const hide = () => pg.evaluate(() => { for (const el of document.querySelectorAll('body *')) { const p = getComputedStyle(el).position; if ((p==='fixed'||p==='sticky') && !el.querySelector('aside.bureau') && !el.closest('aside.bureau')) el.style.visibility='hidden'; } });
+  const shoot = async (name) => { await pg.evaluate(async () => { const m = await import('/misterylabs/src/instruments/triad/sim/bureau.ts'); m.useBureau.getState().recompute(); }); await pg.waitForTimeout(600); const a = pg.locator('aside.bureau'); require('fs').writeFileSync(name + '.txt', await a.innerText());
+  const html = await a.evaluate((el) => { const adv = el.cloneNode(true); return adv.outerHTML; });
+  const p2 = await b.newPage({ viewport: { width: 900, height: 600 }, deviceScaleFactor: 2 });
+  await p2.goto('http://127.0.0.1:5179/misterylabs/observatory/triad', { waitUntil: 'networkidle' });
+  await p2.evaluate((h) => { document.body.innerHTML = '<div id=clip style="padding:16px;max-width:880px;background:#0b111a">' + h + '</div>'; }, html);
+  await p2.waitForTimeout(300); await p2.locator('#clip').screenshot({ path: name + '.png' }); await p2.close(); };
+  await shoot('ui-1-default');
+  await pg.click('[data-bureau="snowflake"]'); await pg.waitForTimeout(2500);
+  await shoot('ui-2-equal-phase');
+  const setPh = (a,b2,c) => pg.evaluate(async ([a,b2,c]) => { const s = await import('/misterylabs/src/instruments/triad/sim/store.ts'); s.useTriad.getState().patch({ phasePreset: 'manual', phaseA: a, phaseB: b2, phaseC: c }); }, [a,b2,c]);
+  await setPh(0,120,240); await pg.waitForTimeout(1500); await shoot('ui-3-triad-0-120-240');
+  await setPh(0,240,120); await pg.waitForTimeout(1500); await shoot('ui-4-reversed-0-240-120');
+  console.log('errors', errs.length, errs.slice(0,3));
+  await b.close();
+})();

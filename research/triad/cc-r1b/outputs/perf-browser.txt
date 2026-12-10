@@ -1,0 +1,8 @@
+survey (default settings) · R1A 3.55 ms · R1B legacy 3.48 ms · R1B scaled verifier 3.63 ms
+survey (default settings) · R1A 3.19 ms · R1B legacy 2.95 ms · R1B scaled verifier 3.08 ms
+survey (default settings) · R1A 2.99 ms · R1B legacy 2.93 ms · R1B scaled verifier 3.35 ms
+R1B · bureau recompute, default settings (spectroscopy off) · 3.17 ms
+R1B · bureau recompute, default settings (spectroscopy off) · 3.97 ms
+R1B · 1e+6 Hz · bureau recompute spectroscopy off 3.99 ms · on 16.50 ms
+R1B · 1e+8 Hz · bureau recompute spectroscopy off 4.41 ms · on 39.52 ms
+R1B · 1e+9 Hz · bureau recompute spectroscopy off 3.57 ms · on 138.54 ms

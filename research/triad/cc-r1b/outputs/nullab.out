@@ -1,0 +1,85 @@
+normal eq 100MHz | instantaneous | light | legacy==R1A true | R1A 1 (19ms) | scaled 1 (3ms)
+   legacy: Verified numerical null candidate ratio=2.3e-16 amp=1.8e-16
+   scaled: Verified numerical null candidate ratio=2.3e-16 amp=1.8e-16 nudge=3.7e-1
+normal eq 100MHz | instantaneous | refine | legacy==R1A true | R1A 2 (8ms) | scaled 2 (3ms)
+   legacy: Verified numerical null candidate ratio=2.7e-16 amp=1.7e-16 ; Under-resolved candidate ratio=9.2e-2 amp=8.1e-1
+   scaled: Verified numerical null candidate ratio=2.7e-16 amp=1.7e-16 nudge=3.7e-1 ; Verified numerical null candidate ratio=4.2e-3 amp=7.9e-1 nudge=3.7e-1
+normal eq 100MHz | amplitude | light | legacy==R1A true | R1A 1 (1ms) | scaled 1 (1ms)
+   legacy: Under-resolved amplitude candidate ratio=1.8e-16 amp=1.8e-16
+   scaled: Verified cycle-persistent amplitude null candidate ratio=1.8e-16 amp=1.8e-16 nudge=3.7e-1
+normal eq 100MHz | amplitude | refine | legacy==R1A true | R1A 1 (2ms) | scaled 1 (2ms)
+   legacy: Under-resolved amplitude candidate ratio=1.7e-16 amp=1.7e-16
+   scaled: Verified cycle-persistent amplitude null candidate ratio=1.7e-16 amp=1.7e-16 nudge=3.7e-1
+normal tri 100MHz | instantaneous | light | legacy==R1A true | R1A 0 (1ms) | scaled 1 (1ms)
+   legacy: 
+   scaled: Verified numerical null candidate ratio=1.3e-2 amp=9.6e-1 nudge=3.7e-1
+normal tri 100MHz | instantaneous | refine | legacy==R1A true | R1A 1 (2ms) | scaled 2 (3ms)
+   legacy: Under-resolved candidate ratio=6.8e-2 amp=7.8e-1
+   scaled: Verified numerical null candidate ratio=1.3e-2 amp=9.0e-1 nudge=3.7e-1 ; Under-resolved candidate ratio=4.2e-2 amp=7.8e-1 nudge=3.7e-1
+normal tri 100MHz | amplitude | light | legacy==R1A true | R1A 0 (1ms) | scaled 1 (1ms)
+   legacy: 
+   scaled: Under-resolved amplitude candidate ratio=2.2e-2 amp=2.2e-2 nudge=3.7e-1
+normal tri 100MHz | amplitude | refine | legacy==R1A true | R1A 0 (2ms) | scaled 1 (1ms)
+   legacy: 
+   scaled: Under-resolved amplitude candidate ratio=2.1e-2 amp=2.1e-2 nudge=3.7e-1
+inplane eq 100MHz | instantaneous | light | legacy==R1A true | R1A 1 (1ms) | scaled 1 (0ms)
+   legacy: Verified numerical null candidate ratio=2.0e-16 amp=1.4e-16
+   scaled: Verified numerical null candidate ratio=2.0e-16 amp=1.4e-16 nudge=3.7e-1
+inplane eq 100MHz | instantaneous | refine | legacy==R1A true | R1A 4 (5ms) | scaled 4 (6ms)
+   legacy: Verified numerical null candidate ratio=2.0e-16 amp=1.3e-16 ; Verified numerical null candidate ratio=1.6e-2 amp=4.5e-1 ; Verified numerical null candidate ratio=1.6e-2 amp=4.5e-1 ; Under-resolved candidate ratio=9.9e-2 amp=8.7e-1
+   scaled: Verified numerical null candidate ratio=2.0e-16 amp=1.3e-16 nudge=3.7e-1 ; Verified numerical null candidate ratio=5.3e-4 amp=4.4e-1 nudge=3.7e-1 ; Verified numerical null candidate ratio=4.5e-3 amp=8.5e-1 nudge=3.7e-1 ; Verified numerical null candidate ratio=1.0e-2 amp=4.3e-1 nudge=3.7e-1
+inplane eq 100MHz | amplitude | light | legacy==R1A true | R1A 1 (0ms) | scaled 1 (0ms)
+   legacy: Under-resolved amplitude candidate ratio=1.4e-16 amp=1.4e-16
+   scaled: Verified cycle-persistent amplitude null candidate ratio=1.4e-16 amp=1.4e-16 nudge=3.7e-1
+inplane eq 100MHz | amplitude | refine | legacy==R1A true | R1A 1 (1ms) | scaled 1 (1ms)
+   legacy: Under-resolved amplitude candidate ratio=1.3e-16 amp=1.3e-16
+   scaled: Verified cycle-persistent amplitude null candidate ratio=1.3e-16 amp=1.3e-16 nudge=3.7e-1
+radial tri 100MHz | instantaneous | light | legacy==R1A true | R1A 2 (1ms) | scaled 2 (1ms)
+   legacy: Verified numerical null candidate ratio=0.0e+0 amp=0.0e+0 ; Under-resolved candidate ratio=1.4e-1 amp=2.3e+0
+   scaled: Verified numerical null candidate ratio=0.0e+0 amp=0.0e+0 nudge=3.7e-1 ; Under-resolved candidate ratio=3.9e-2 amp=2.3e+0 nudge=3.7e-1
+radial tri 100MHz | instantaneous | refine | legacy==R1A true | R1A 4 (1ms) | scaled 4 (2ms)
+   legacy: Verified numerical null candidate ratio=0.0e+0 amp=0.0e+0 ; Under-resolved candidate ratio=3.5e-2 amp=4.2e-1 ; Under-resolved candidate ratio=1.4e-1 amp=8.2e-1 ; Under-resolved candidate ratio=1.6e-1 amp=4.2e-1
+   scaled: Verified numerical null candidate ratio=0.0e+0 amp=0.0e+0 nudge=3.7e-1 ; Verified numerical null candidate ratio=1.3e-3 amp=8.7e-1 nudge=3.7e-1 ; Verified numerical null candidate ratio=2.2e-3 amp=4.5e-1 nudge=3.7e-1 ; Verified numerical null candidate ratio=9.4e-3 amp=4.1e-1 nudge=3.7e-1
+radial tri 100MHz | amplitude | light | legacy==R1A true | R1A 1 (0ms) | scaled 1 (1ms)
+   legacy: Verified cycle-persistent amplitude null candidate ratio=0.0e+0 amp=0.0e+0
+   scaled: Verified cycle-persistent amplitude null candidate ratio=0.0e+0 amp=0.0e+0 nudge=3.7e-1
+radial tri 100MHz | amplitude | refine | legacy==R1A true | R1A 1 (1ms) | scaled 1 (3ms)
+   legacy: Verified cycle-persistent amplitude null candidate ratio=0.0e+0 amp=0.0e+0
+   scaled: Verified cycle-persistent amplitude null candidate ratio=0.0e+0 amp=0.0e+0 nudge=3.7e-1
+normal eq 1MHz | instantaneous | light | legacy==R1A true | R1A 1 (0ms) | scaled 1 (1ms)
+   legacy: Verified numerical null candidate ratio=7.7e-17 amp=2.4e-16
+   scaled: Verified numerical null candidate ratio=7.7e-17 amp=2.4e-16 nudge=7.2e+0
+normal eq 1MHz | instantaneous | refine | legacy==R1A true | R1A 1 (1ms) | scaled 1 (1ms)
+   legacy: Verified numerical null candidate ratio=8.0e-17 amp=2.2e-16
+   scaled: Verified numerical null candidate ratio=8.0e-17 amp=2.2e-16 nudge=4.8e+0
+normal eq 1MHz | amplitude | light | legacy==R1A true | R1A 1 (0ms) | scaled 1 (0ms)
+   legacy: Verified cycle-persistent amplitude null candidate ratio=2.4e-16 amp=2.4e-16
+   scaled: Verified cycle-persistent amplitude null candidate ratio=2.4e-16 amp=2.4e-16 nudge=7.2e+0
+normal eq 1MHz | amplitude | refine | legacy==R1A true | R1A 1 (1ms) | scaled 1 (1ms)
+   legacy: Verified cycle-persistent amplitude null candidate ratio=2.2e-16 amp=2.2e-16
+   scaled: Verified cycle-persistent amplitude null candidate ratio=2.2e-16 amp=2.2e-16 nudge=4.8e+0
+normal tri 1MHz | instantaneous | light | legacy==R1A true | R1A 1 (0ms) | scaled 1 (1ms)
+   legacy: Under-resolved candidate ratio=1.7e-1 amp=2.0e+0
+   scaled: Verified numerical null candidate ratio=1.4e-3 amp=9.5e-1 nudge=7.2e+0
+normal tri 1MHz | instantaneous | refine | legacy==R1A true | R1A 1 (2ms) | scaled 1 (1ms)
+   legacy: Under-resolved candidate ratio=1.6e-1 amp=1.8e+0
+   scaled: Verified numerical null candidate ratio=8.8e-4 amp=8.8e-1 nudge=4.8e+0
+normal tri 1MHz | amplitude | light | legacy==R1A true | R1A 0 (0ms) | scaled 0 (0ms)
+   legacy: 
+   scaled: 
+normal tri 1MHz | amplitude | refine | legacy==R1A true | R1A 0 (1ms) | scaled 0 (1ms)
+   legacy: 
+   scaled: 
+normal tri bend10 100MHz | instantaneous | light | legacy==R1A true | R1A 0 (1ms) | scaled 1 (0ms)
+   legacy: 
+   scaled: Verified numerical null candidate ratio=7.7e-3 amp=5.9e-1 nudge=3.7e-1
+normal tri bend10 100MHz | instantaneous | refine | legacy==R1A true | R1A 1 (1ms) | scaled 1 (1ms)
+   legacy: Under-resolved candidate ratio=1.8e-1 amp=3.5e-1
+   scaled: Verified numerical null candidate ratio=6.6e-3 amp=5.7e-1 nudge=3.7e-1
+normal tri bend10 100MHz | amplitude | light | legacy==R1A true | R1A 0 (0ms) | scaled 1 (1ms)
+   legacy: 
+   scaled: Under-resolved amplitude candidate ratio=1.2e-1 amp=1.2e-1 nudge=3.7e-1
+normal tri bend10 100MHz | amplitude | refine | legacy==R1A true | R1A 0 (1ms) | scaled 1 (1ms)
+   legacy: 
+   scaled: Under-resolved amplitude candidate ratio=1.2e-1 amp=1.2e-1 nudge=3.7e-1
+ALL LEGACY IDENTICAL TO R1A: true

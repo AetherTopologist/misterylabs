@@ -1,0 +1,10 @@
+import { engine } from "/home/user/misterylabs/src/instruments/triad/sim/engine";
+import { symmetryReport } from "/home/user/misterylabs/src/instruments/triad/sim/symmetry";
+import { scaleReadout } from "/home/user/misterylabs/src/instruments/triad/sim/topology";
+for (let i=0;i<120;i++) engine.step(1/60);
+const form=engine.formation(); const d=engine.sources();
+const r=symmetryReport(d,form.freqHz,0,{origin:form.origin,e1:form.e1,e2:form.e2,n:form.n},form.radius);
+console.log("defaults frame",engine.params.frame,"orient",engine.params.orient,"phases",engine.params.phaseA,engine.params.phaseB,engine.params.phaseC);
+console.log("dipole axes",d.map(x=>[x.ux.toFixed(2),x.uy.toFixed(2),x.uz.toFixed(2)].join(",")).join(" | "));
+console.log(r.classes.map(c=>`q=${c.q} ${c.b.verdict} ${c.b.globalRel.toExponential(2)}`).join("; "), "| cyc", r.cycleAverage.verdict, r.cycleAverage.globalRel.toExponential(2), "| w", r.winding.w);
+console.log(scaleReadout(d,form.freqHz,form.origin,form.radius,form.orbitRate).text);

@@ -1,0 +1,9 @@
+run 0: survey default — base 6c4909d 3.47 ms · R1A 5.29 ms · R1B legacy 5.30 ms · R1B scaled verifier 4.30 ms
+  refine: R1A 5.35 · R1B legacy 4.98 · scaled 5.96 ms
+run 1: survey default — base 6c4909d 2.85 ms · R1A 4.02 ms · R1B legacy 3.79 ms · R1B scaled verifier 3.98 ms
+  refine: R1A 4.78 · R1B legacy 5.15 · scaled 5.38 ms
+spectroscopy 1e+4 Hz: 12.5 ms · N 512 conv true capped false
+spectroscopy 1e+6 Hz: 9.8 ms · N 512 conv true capped false
+spectroscopy 1e+7 Hz: 8.5 ms · N 512 conv true capped false
+spectroscopy 1e+8 Hz: 29.7 ms · N 2048 conv true capped false
+spectroscopy 1e+9 Hz: 109.2 ms · N 8192 conv true capped true
