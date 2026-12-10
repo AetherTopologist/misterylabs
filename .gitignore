@@ -46,3 +46,6 @@ assets/xprimeray_outputs/**/.capture-venv/**
 
 # Windows Mark-of-the-Web NTFS Alternate Data Stream artifacts
 *:Zone.Identifier
+
+# CC-R2-B: user-downloaded LXCat files (redistribution not permitted)
+research/triad/cc-r2-b/data-cache/

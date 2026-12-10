@@ -286,10 +286,11 @@ describe("CC-R2-A Medium Gate benchmarks", () => {
     assert.equal(JSON.stringify(e.snapshot()), before.snap);
     assert.equal(JSON.stringify(e.params), before.params);
     assert.equal(JSON.stringify(e.sources()), before.src);
-    for (const f of ["medium.ts", "ledger.ts", "domains.ts"]) {
+    // CC-R2-B: collisions.ts and phys.ts are pure (no engine/store); they join the allowed set.
+    for (const f of ["medium.ts", "ledger.ts", "domains.ts", "collisions.ts", "phys.ts"]) {
       const text = readFileSync(resolve(process.cwd(), "src/instruments/triad/sim", f), "utf8");
       const imports = [...text.matchAll(/from\s+"([^"]+)"/g)].map((m) => m[1]);
-      for (const i of imports) assert.ok(["./fields.ts", "./medium.ts"].includes(i), `${f} imports ${i}`);
+      for (const i of imports) assert.ok(["./fields.ts", "./medium.ts", "./collisions.ts", "./phys.ts"].includes(i), `${f} imports ${i}`);
     }
   });
 });

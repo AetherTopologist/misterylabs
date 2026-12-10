@@ -786,6 +786,10 @@
 }
 .triad-root .bureau-medium[data-verdict="MARGINAL"] { border-color: #e0a100; }
 .triad-root .bureau-medium[data-verdict="REQUIRES SELF-CONSISTENT FIELD SOLUTION"] { border-color: #d05050; }
+.triad-root .bureau-medium[data-verdict="INSUFFICIENT INFORMATION"] { border-color: #8a8fa0; border-style: dashed; }
+.triad-root .medium-badges { display: inline-flex; gap: 0.2rem; flex-wrap: wrap; justify-content: flex-end; }
+.triad-root .medium-prov[data-status="PROVISIONAL"] { color: #e0a100; border-color: #e0a100; }
+.triad-root .medium-prov[data-level="not applicable"] { color: var(--color-muted); }
 .triad-root .bureau-medium details { margin: 0.25rem 0; }
 .triad-root .bureau-medium summary { cursor: pointer; font-size: 0.85rem; padding: 0.2rem 0; }
 .triad-root .medium-controls { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.3rem 0; }
@@ -818,6 +822,7 @@
 .triad-root .medium-legend { font-size: 0.7rem; }
 @media (max-width: 480px) {
   .triad-root .medium-row { grid-template-columns: minmax(0, 1fr); }
-  .triad-root .medium-row .medium-prov { grid-column: 1 / -1; justify-self: start; }
+  .triad-root .medium-row .medium-prov,
+  .triad-root .medium-row .medium-badges { grid-column: 1 / -1; justify-self: start; }
   .triad-root .medium-value { grid-column: 1 / -1; text-align: left; }
 }

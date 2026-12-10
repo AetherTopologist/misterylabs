@@ -13,19 +13,28 @@
  * E_rms = √(½ Ẽ·Ẽ*). Passive medium: Im ε ≤ 0, Re σ ≥ 0. Propagation e^{j(ωt − kz)}, k = β − jα, α ≥ 0.
  */
 
+import { deltaElasticMin, gasHeatingTimePerK, heatingUpper, tauEnergyUpper, w5Status } from "./collisions.ts";
 import { C, EPS0, MU0, R_MIN, fieldAt, solveDipoleMoment, type Dipole, type Vec } from "./fields.ts";
 
 // ---------------------------------------------------------------- constants (CODATA 2018 exact / recommended)
-export const QE = 1.602176634e-19;
-export const ME = 9.1093837015e-31;
-export const KB = 1.380649e-23;
+import { KB, ME, QE } from "./phys.ts";
+export { KB, ME, QE };
 export const K_PER_EV = QE / KB; // 11604.518 K/eV
 export const PA_PER_TORR = 101325 / 760;
 export const TD = 1e-21; // 1 Townsend in V m²
 /** Exclusion halo used by the field bureau (topology.ts EXCLUSION_HALO = R_MIN · 1.75). Duplicated so this module imports no topology. */
 export const MEDIUM_HALO = R_MIN * 1.75;
 
-/** Zero-field electron mobility in dry air, N·μ = (4.7 ± 0.2)e6 cm s⁻¹ Td⁻¹ = 4.7e25 (V m s)⁻¹ (thermal electrons). */
+/**
+ * Zero-field electron mobility in dry air, N·μ = (4.7 ± 0.2)e6 cm s⁻¹ Td⁻¹ = 4.7e25 (V m s)⁻¹.
+ * Primary: H.B. Milloy, I.D. Reid, R.W. Crompton, Aust. J. Phys. 28, 231 (1975), doi:10.1071/PH750231.
+ * Drift tube, 294 K; the dry-air value was DEDUCED from measurements with small CO2 additions (abstract).
+ * Verified at abstract/metadata level only (full text not accessible): PROVISIONAL.
+ * Humid air (1.5 % H2O) has 8.4e5 cm s⁻¹ Td⁻¹, 5.6× LOWER (same paper).
+ */
+export const N_MU_SOURCE = "Milloy, Reid & Crompton, Aust. J. Phys. 28, 231 (1975), doi:10.1071/PH750231";
+export const N_MU_T_REF = 294;
+export const N_MU_HUMID_1P5 = 8.4e24;
 export const N_MU_DRY_AIR = 4.7e25;
 export const N_MU_DRY_AIR_UNC = 0.2e25;
 /** Hard-sphere effective molecular diameter of air used for the mean free path. */
@@ -57,6 +66,8 @@ export const PROVENANCE_LABEL: Record<Provenance, string> = {
 
 export type Quantity = {
   key: string;
+  /** PROVISIONAL marks a literature value whose primary source is not fully verified or is applied outside its conditions. */
+  status?: "PROVISIONAL";
   label: string;
   /** null means not computed: the reason is in note. Never a silent 0. */
   value: number | null;
@@ -345,7 +356,7 @@ export type MediumSpec = {
     nu?: number;
   };
   B0: null | { tesla: number; dir: Vec; frame: string; provenance: Provenance };
-  /** Declared homogeneous region size. null: assumed to cover the sample path. */
+  /** Declared homogeneous region size (m). Infinity: declared unbounded. null: not declared (validity then INSUFFICIENT INFORMATION for a medium). */
   regionM: number | null;
   /** Characteristic body length for Knudsen. */
   bodyM: number | null;
@@ -380,7 +391,7 @@ export const MEDIUM_PRESETS: MediumSpec[] = [
     epsBg: "itu-dry",
     electrons: null,
     B0: { tesla: 50e-6, dir: { x: 0, y: 1, z: 0 }, frame: "world, +y up", provenance: "ILLUSTRATIVE" },
-    regionM: null,
+    regionM: Infinity,
     bodyM: 1,
     note: "Neutral gas only. Not an engine default: TRIAD has no atmospheric state.",
   },
@@ -392,7 +403,7 @@ export const MEDIUM_PRESETS: MediumSpec[] = [
     epsBg: "itu-dry",
     electrons: null,
     B0: { tesla: 50e-6, dir: { x: 0, y: 1, z: 0 }, frame: "world, +y up", provenance: "ILLUSTRATIVE" },
-    regionM: null,
+    regionM: Infinity,
     bodyM: 1,
     note: "Neutral gas only. Not an engine default.",
   },
@@ -404,7 +415,7 @@ export const MEDIUM_PRESETS: MediumSpec[] = [
     epsBg: "itu-dry",
     electrons: { ne: 1e15, neProvenance: "ILLUSTRATIVE", collision: "mobility-thermal" },
     B0: { tesla: 50e-6, dir: { x: 0, y: 1, z: 0 }, frame: "world, +y up", provenance: "ILLUSTRATIVE" },
-    regionM: null,
+    regionM: Infinity,
     bodyM: 1,
     note: "Class B: no ionization source, delivery mechanism or power is modelled.",
   },
@@ -472,12 +483,18 @@ export type SourceState = {
 export type Sample = { label: string; p: Vec; origin: Vec };
 
 // ---------------------------------------------------------------- report
-export type Level = "adequate" | "marginal" | "requires self-consistent field solution" | "not modelled" | "not evaluable";
+export type Level = "adequate" | "marginal" | "requires self-consistent field solution" | "not modelled" | "not evaluable" | "not applicable";
+/** Heuristic bands for the quantitative prescribed-field factors (CC-R2-A). Not derived error bounds. */
+export const VALIDITY_BANDS = { adequateBelow: 0.1, requiresAtOrAbove: 1, magnetizedAdequateBelow: 0.01, magnetizedRequiresAtOrAbove: 0.1 } as const;
 export const REQUIRES = "REQUIRES SELF-CONSISTENT FIELD SOLUTION";
 
 export type ValidityFactor = { key: string; label: string; value: number | null; level: Level; note: string };
 export type ConstitutiveVerdict = "VALID" | "VALID WITH WARNINGS" | "OUTSIDE MODEL DOMAIN";
-export type FieldVerdict = "ADEQUATE" | "MARGINAL" | typeof REQUIRES;
+export type Adequacy = "ADEQUATE" | "MARGINAL" | typeof REQUIRES;
+export const INSUFFICIENT = "INSUFFICIENT INFORMATION";
+export type FieldVerdict = Adequacy | typeof INSUFFICIENT;
+export type Completeness = "COMPLETE" | typeof INSUFFICIENT;
+export type MediumFieldNeed = "NOT INDICATED" | "INDICATED" | "UNDETERMINED";
 
 export type Descriptor = Quantity & { band: string; criterion?: { name: string; met: boolean | null } };
 
@@ -495,7 +512,15 @@ export type MediumReport = {
   times: Quantity[];
   validity: {
     factors: ValidityFactor[];
+    /** Headline: REQUIRES if any evaluated factor requires it; otherwise INSUFFICIENT INFORMATION if any applicable factor is unevaluated; otherwise the adequacy. */
     field: FieldVerdict;
+    /** Worst level over evaluated factors only. */
+    adequacy: Adequacy;
+    completeness: Completeness;
+    missing: string[];
+    /** Structural omissions that no CC-R2 phase evaluates (always listed). */
+    scopeOmissions: string[];
+    mediumFieldNeed: MediumFieldNeed;
     constitutive: ConstitutiveVerdict;
     constitutiveNotes: string[];
     statement: string;
@@ -589,7 +614,7 @@ export function evaluateMedium(spec: MediumSpec, src: SourceState, sample: Sampl
     description: "",
     lengths: [],
     times: [],
-    validity: { factors: [], field: "ADEQUATE", constitutive: "VALID", constitutiveNotes: [], statement: "" },
+    validity: { factors: [], field: "ADEQUATE", adequacy: "ADEQUATE", completeness: "COMPLETE", missing: [], scopeOmissions: [], mediumFieldNeed: "NOT INDICATED", constitutive: "VALID", constitutiveNotes: [], statement: "" },
     warnings,
     raw: { omega, eSq, eRms, excluded, minDist, pathM, eps: null, sigma: null, alpha: null, pAbs: null, commandedMoment, deliveredMoment, ratio, N: null, nu: null, ne: 0 },
   });
@@ -660,6 +685,7 @@ export function evaluateMedium(spec: MediumSpec, src: SourceState, sample: Sampl
   let nuProv: Provenance = "UNAVAILABLE";
   let nuSrc = "";
   let nuUnc: number | undefined;
+  let nuStatus: "PROVISIONAL" | undefined;
   if (spec.electrons) {
     const c = spec.electrons.collision;
     if (c === "prescribed") {
@@ -676,7 +702,9 @@ export function evaluateMedium(spec: MediumSpec, src: SourceState, sample: Sampl
       nu = nuFromMobility(gas.N);
       nuProv = "LITERATURE";
       nuUnc = N_MU_DRY_AIR_UNC / N_MU_DRY_AIR;
-      nuSrc = "ν = eN/(m_e·Nμ), Nμ = (4.7 ± 0.2)e6 cm s⁻¹ Td⁻¹ (zero-field dry-air mobility; secondary listing, primary paper not read). Thermal electrons only; T dependence of Nμ not modelled; humidity raises μ.";
+      nuSrc = `ν = eN/(m_e·Nμ), Nμ = (4.7 ± 0.2)e6 cm s⁻¹ Td⁻¹, ${N_MU_SOURCE}: drift tube at ${N_MU_T_REF} K, dry-air value deduced from CO₂-admixture measurements. Abstract-level verification only: PROVISIONAL. Thermal (zero-field) electrons; dry air only — 1.5 % H₂O lowers μ 5.6×.`;
+      nuStatus = "PROVISIONAL";
+      if (Math.abs(gas.T - N_MU_T_REF) > 10) warnings.push(`Mobility measured at ${N_MU_T_REF} K, applied at ${gas.T.toFixed(1)} K: temperature extrapolation uncertainty is not quantified (separate from the ±4 % measurement uncertainty).`);
     } else {
       nu = nuPatentProvisional(gas.p);
       nuProv = "ILLUSTRATIVE";
@@ -701,7 +729,7 @@ export function evaluateMedium(spec: MediumSpec, src: SourceState, sample: Sampl
     q("epsBg", "Background permittivity ε_bg", epsBg, "–", epsBgProv, "Neutral (bound-charge) response. Neutral absorption not modelled.", { source: epsBgSrc }),
     q("ne", "Electron density n_e", ne, "m⁻³", spec.electrons ? spec.electrons.neProvenance : "USER_PRESCRIBED", "DECLARED condition. Never an output of the TRIAD field.", { note: spec.ionization === "B" ? "Prescribed external ionization; no source, delivery mechanism or power is modelled." : "" }),
     q("Te", "Electron temperature T_e", ne > 0 ? Te : null, "K", ne > 0 ? TeProv : "UNAVAILABLE", "Thermal electrons assumed (T_e = T_g) unless prescribed. No heating model.", { note: ne > 0 && spec.electrons?.Te === undefined ? "T_e = T_g by assumption." : "" }),
-    q("nu", "Electron momentum-transfer frequency ν", ne > 0 ? nu : null, "s⁻¹", ne > 0 ? nuProv : "UNAVAILABLE", "Constant-ν model; energy dependence of ν(ε) not modelled.", { source: nuSrc, uncertainty: nuUnc }),
+    q("nu", "Electron momentum-transfer frequency ν", ne > 0 ? nu : null, "s⁻¹", ne > 0 ? nuProv : "UNAVAILABLE", "Constant-ν model; energy dependence of ν(ε) not modelled.", { source: nuSrc, uncertainty: nuUnc, status: nuStatus }),
     q("B0", "Static magnetic field |B₀|", spec.B0?.tesla ?? null, "T", spec.B0?.provenance ?? "UNAVAILABLE", "Used only for the magnetization validity assessment.", { note: spec.B0 ? `frame: ${spec.B0.frame}` : "not declared" }),
   );
   if (gas && ne > gas.N) warnings.push("n_e exceeds the neutral density N.");
@@ -735,6 +763,18 @@ export function evaluateMedium(spec: MediumSpec, src: SourceState, sample: Sampl
     q("pAbs", "Absorbed power density ½ Re σ |Ẽ|²", pAbs, "W/m³", respProv, "Cycle-averaged, local, prescribed field. ESTIMATE: the field is not self-consistent.", { note: pAbs === null ? (excluded ? "Excluded sample." : eSq === null ? "No field." : d.note) : "Neutral absorption not modelled." }),
     q("EN", "E_rms/N", eRms !== null && gas ? eRms / gas.N / TD : null, "Td", respProv, "Reduced field (heating similarity parameter only; no ionization verdict).", { note: gas ? "" : "No neutral density." }),
     q("EeffN", "E_eff/N = E_rms ν/√(ν² + ω²)/N", eRms !== null && gas && nu !== null && ne > 0 ? (eRms * nu) / Math.hypot(nu, omega) / gas.N / TD : null, "Td", respProv, "Effective reduced field for an RF-driven electron.", { note: ne > 0 && nu !== null ? "" : "Needs ν (free electrons)." }),
+  );
+
+  // ---- 3b. energy-loss bounds (CC-R2-B): elastic recoil 2m/M is a strict lower bound on δ
+  const dMin = gas ? deltaElasticMin(["N2", "O2", "Ar", "CO2"]) : null;
+  const dTe = fe0(ne) && nu !== null && eRms !== null && dMin ? heatingUpper(eRms, nu, omega, dMin.delta) : null;
+  const tauEpsUp = fe0(ne) && nu !== null && dMin ? tauEnergyUpper(nu, dMin.delta) : null;
+  const w5 = w5Status(omega, tauEpsUp);
+  const tGas = gas && pAbs !== null ? gasHeatingTimePerK(gas.N, pAbs) : null;
+  R.response.push(
+    q("dTe", "Electron heating bound T_e − T_g ≤", dTe, "K", "ANALYTIC_DERIVED", "Raizer steady balance with δ ≥ 2m/M_max (elastic recoil only); real δ is larger, so real heating is smaller.", {
+      note: dTe === null ? (fe0(ne) ? (eRms === null ? "No field at the sample." : "Needs ν and a gas composition.") : "No free electrons.") : `δ_min = ${dMin!.delta.toExponential(3)} (${dMin!.species}); constant ν assumed`,
+    }),
   );
 
   // ---- 4. regime descriptors (coexisting)
@@ -789,7 +829,10 @@ export function evaluateMedium(spec: MediumSpec, src: SourceState, sample: Sampl
     L("rL", "Electron Larmor radius v_th/|Ω_ce|", vth !== null && OmCe ? vth / OmCe : null, "ANALYTIC_DERIVED", "v_th = √(k_B T_e/m_e)."),
     L("Lgrad", "Field gradient length L_∇", Lgrad, "ANALYTIC_DERIVED", "|Ẽ|/|∇|Ẽ|| at the sample (central differences, h = 0.25 m)."),
     L("Lpath", "Path length L_path", pathM, "ANALYTIC_DERIVED", "Max source → sample distance."),
-    L("Lregion", "Homogeneous region", spec.regionM, spec.regionM === null ? "UNAVAILABLE" : "USER_PRESCRIBED", "Declared extent of the homogeneous medium.", { note: spec.regionM === null ? "Not declared: assumed to cover the path." : "" }),
+    L("Lregion", "Homogeneous region", spec.regionM, spec.regionM === null ? "UNAVAILABLE" : spec.regionM === Infinity ? "ILLUSTRATIVE" : "USER_PRESCRIBED", "Declared extent of the homogeneous medium.", {
+      note: spec.regionM === null ? "Not declared." : "",
+      text: spec.regionM === Infinity ? "unbounded (declared assumption)" : undefined,
+    }),
   );
   const T = (k: string, label: string, v: number | null, prov: Provenance, meaning: string, extra: Partial<Quantity> = {}) => q(k, label, v, "s", prov, meaning, extra);
   R.times.push(
@@ -797,8 +840,16 @@ export function evaluateMedium(spec: MediumSpec, src: SourceState, sample: Sampl
     T("tnu", "Collision time 1/ν", fe && nu ? 1 / nu : null, nuProv, "Mean time between momentum-transfer collisions."),
     T("Tp", "Plasma period 2π/ωp", fe ? TAU / wp : null, "ANALYTIC_DERIVED", "Collective oscillation period."),
     T("Tce", "Gyro-period 2π/|Ω_ce|", OmCe ? TAU / OmCe : null, "ANALYTIC_DERIVED", "Electron gyration period."),
-    T("teps", "Energy relaxation τ_ε = 1/(δν)", null, "UNAVAILABLE", "Needs the energy-loss fraction δ (BOLSIG+-class data). Not fabricated."),
-    T("ta", "Attachment time τ_a", null, "UNAVAILABLE", "Needs a literature attachment rate. Not fabricated."),
+    T("tm", "Momentum relaxation τ_m = 1/ν", fe && nu ? 1 / nu : null, nuProv, "Time to randomize electron momentum (sets the Drude response)."),
+    T("teps", "Energy relaxation τ_ε ≤ 1/(δ_min ν)", tauEpsUp, "ANALYTIC_DERIVED", "UPPER bound from elastic recoil alone; rotational and vibrational losses shorten it. Distinct from τ_m.", {
+      note: tauEpsUp === null ? "Needs free electrons, ν and a gas composition." : `W5: ωτ_ε ≤ ${w5.value!.toPrecision(3)} → ${w5.status}`,
+    }),
+    T("ta", "Attachment time τ_a", null, "UNAVAILABLE", "Needs a qualified attachment rate (three-body O₂ at thermal energies). Not fabricated."),
+    T("trec", "Recombination time", null, "UNAVAILABLE", "Needs ion densities and a recombination coefficient. Not fabricated."),
+    T("tion", "Ionization time", null, "UNAVAILABLE", "Field-generated ionization is class C (not implemented)."),
+    T("tgas", "Local gas heating time per kelvin (7/2)k N/p_abs", tGas, "ANALYTIC_DERIVED", "Neutral-gas heating if all local absorbed power stayed in the gas, with no conduction, convection or radiation. ESTIMATE on the prescribed field.", {
+      note: tGas === null ? "Needs a gas and p_abs > 0." : "",
+    }),
   );
 
   // ---- 6. prescribed-field validity
@@ -813,18 +864,30 @@ export function evaluateMedium(spec: MediumSpec, src: SourceState, sample: Sampl
   factors.push({ key: "atten", label: "Attenuation α L_path", value: aL, level: levelOf(aL), note: prop?.kind ?? "" });
   const loading = sigma ? cabs(sigma) / (omega * EPS0) : null;
   factors.push({ key: "loading", label: "Conductive loading |σ|/(ωε0)", value: loading, level: levelOf(loading), note: "free-carrier current relative to displacement current; sources see a loaded medium" });
-  factors.push({ key: "mag", label: "Magnetized validity |Ω_ce|/|ω − jν|", value: magRatio, level: magRatio === null ? "not evaluable" : magRatio < 0.01 ? "adequate" : magRatio < 0.1 ? "marginal" : "requires self-consistent field solution", note: rlp ? `R = ${rlp.R.re.toPrecision(4)}${fmtIm(rlp.R.im)}, L = ${rlp.L.re.toPrecision(4)}${fmtIm(rlp.L.im)}, P = ${rlp.P.re.toPrecision(4)}${fmtIm(rlp.P.im)} (validity assessment only)` : spec.B0 ? "no free electrons" : "B₀ not declared" });
+  factors.push({ key: "mag", label: "Magnetized validity |Ω_ce|/|ω − jν|", value: magRatio, level: !fe ? "not applicable" : magRatio === null ? "not evaluable" : magRatio < 0.01 ? "adequate" : magRatio < 0.1 ? "marginal" : "requires self-consistent field solution", note: rlp ? `R = ${rlp.R.re.toPrecision(4)}${fmtIm(rlp.R.im)}, L = ${rlp.L.re.toPrecision(4)}${fmtIm(rlp.L.im)}, P = ${rlp.P.re.toPrecision(4)}${fmtIm(rlp.P.im)} (validity assessment only)` : spec.B0 ? "no free electrons" : "B₀ not declared" });
+  const isVacuum = !fe && !gas && epsBg === 1;
   const inhom = spec.regionM !== null && spec.regionM < pathM;
-  factors.push({ key: "inhom", label: "Inhomogeneity (region vs path)", value: spec.regionM !== null && pathM > 0 ? spec.regionM / pathM : null, level: spec.regionM === null ? "not evaluable" : inhom ? "marginal" : "adequate", note: spec.regionM === null ? "region not declared; homogeneity over the path assumed" : inhom ? "medium boundary lies inside the path: interface not modelled" : "region covers the path" });
-  factors.push({ key: "boundary", label: "Boundary / material (L-B)", value: null, level: "not modelled", note: "No boundary conditions enter the field. Always missing in CC-R2-A." });
-  factors.push({ key: "backreaction", label: "Field back-reaction", value: null, level: "not modelled", note: "The medium never modifies the field. Always missing in CC-R2-A." });
+  factors.push({
+    key: "inhom",
+    label: "Inhomogeneity (region vs path)",
+    value: spec.regionM !== null && Number.isFinite(spec.regionM) && pathM > 0 ? spec.regionM / pathM : null,
+    level: isVacuum ? "not applicable" : spec.regionM === null ? "not evaluable" : inhom ? "marginal" : "adequate",
+    note: isVacuum ? "no medium" : spec.regionM === null ? "region not declared: homogeneity over the path is unknown" : spec.regionM === Infinity ? "declared unbounded homogeneous medium (illustrative assumption)" : inhom ? "medium boundary lies inside the path: interface not modelled" : "region covers the path",
+  });
+  factors.push({ key: "boundary", label: "Boundary / material (L-B)", value: null, level: "not modelled", note: "No boundary conditions enter the field. Structural omission in every CC-R2 phase so far." });
+  factors.push({ key: "backreaction", label: "Field back-reaction", value: null, level: "not modelled", note: "The medium never modifies the field. Structural omission in every CC-R2 phase so far." });
   const order: Level[] = ["adequate", "marginal", "requires self-consistent field solution"];
   let worst = 0;
   for (const f of factors) {
     const i = order.indexOf(f.level);
     if (i > worst) worst = i;
   }
-  const fieldVerdict: FieldVerdict = worst === 0 ? "ADEQUATE" : worst === 1 ? "MARGINAL" : REQUIRES;
+  const adequacy: Adequacy = worst === 0 ? "ADEQUATE" : worst === 1 ? "MARGINAL" : REQUIRES;
+  const missing = factors.filter((f) => f.level === "not evaluable").map((f) => f.label);
+  const completeness: Completeness = missing.length ? INSUFFICIENT : "COMPLETE";
+  const fieldVerdict: FieldVerdict = adequacy === REQUIRES ? REQUIRES : completeness === INSUFFICIENT ? INSUFFICIENT : adequacy;
+  const mediumFieldNeed: MediumFieldNeed = adequacy === REQUIRES ? "INDICATED" : completeness === INSUFFICIENT ? "UNDETERMINED" : "NOT INDICATED";
+  const scopeOmissions = factors.filter((f) => f.level === "not modelled").map((f) => f.label);
 
   const cNotes: string[] = ["Constant-ν model: the energy dependence of ν is not modelled and its error is not quantified."];
   let cv = "VALID" as ConstitutiveVerdict;
@@ -852,18 +915,29 @@ export function evaluateMedium(spec: MediumSpec, src: SourceState, sample: Sampl
     if (w1 >= 0.1) warn(`W1 thermal correction k·v_th/|ω − jν| = ${w1.toPrecision(3)}.`);
   }
   if (fe && mfp !== null && Lgrad !== null && mfp / Lgrad >= 0.1) warn("W2 λ_mfp/L_∇ ≥ 0.1: nonlocal transport.");
-  if (fe) cNotes.push("W4 field heating and W5 energy relaxation: NOT EVALUABLE (no energy-loss data).");
+  if (fe) {
+    if (dTe === null) cNotes.push("W4 field heating: NOT EVALUABLE here (needs a field, ν and a gas composition).");
+    else if (Tg !== null && dTe < 0.1 * Tg) cNotes.push(`W4 field heating negligible: T_e − T_g ≤ ${dTe.toPrecision(3)} K (upper bound, elastic-only loss).`);
+    else warn(`W4 field heating not excluded: upper bound T_e − T_g ≤ ${dTe.toPrecision(3)} K; the T_e = T_g and constant-ν assumptions are unverified here.`);
+    cNotes.push(tauEpsUp === null ? "W5 energy relaxation: NOT EVALUABLE." : `W5 energy relaxation: ωτ_ε ≤ ${w5.value!.toPrecision(3)} → ${w5.status}.`);
+  }
   if (fe && nuProv === "ILLUSTRATIVE") warn("ν from the provisional patent scaling (heated electrons) while T_e = T_g is assumed.");
 
   const statement =
-    fieldVerdict === REQUIRES
+    fieldVerdict === INSUFFICIENT
+      ? `The evaluated factors are ${adequacy}, but the assessment is incomplete (${missing.join("; ")}): INSUFFICIENT INFORMATION to call the prescribed field adequate.`
+      : fieldVerdict === REQUIRES
       ? `The constitutive calculation is ${cv === "OUTSIDE MODEL DOMAIN" ? "outside its domain" : "evaluable"}, but the vacuum field is NOT a valid prescribed input here: ${REQUIRES}.`
       : fieldVerdict === "MARGINAL"
         ? "The vacuum field is a marginal prescribed input: corrections of order 10–100 % are possible."
         : "The vacuum field is an adequate prescribed input for the evaluated factors. Boundary and back-reaction are absent regardless.";
-  R.validity = { factors, field: fieldVerdict, constitutive: cv, constitutiveNotes: cNotes, statement };
+  R.validity = { factors, field: fieldVerdict, adequacy, completeness, missing, scopeOmissions, mediumFieldNeed, constitutive: cv, constitutiveNotes: cNotes, statement };
   if (excluded) warnings.push(`Sample is ${minDist.toFixed(2)} m from a live source (inside the ${MEDIUM_HALO} m halo): local quantities are not evaluated.`);
   return R;
+}
+
+function fe0(ne: number) {
+  return ne > 0;
 }
 
 function fmtIm(v: number) {

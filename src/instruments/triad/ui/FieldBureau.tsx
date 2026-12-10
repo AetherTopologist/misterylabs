@@ -468,7 +468,14 @@ function QRow({ q }: { q: Quantity }) {
     <li className="medium-row" data-key={q.key} data-null={q.value === null && q.text === undefined}>
       <span className="medium-label">{q.label}</span>
       <span className="medium-value">{value}</span>
-      <ProvBadge p={q.provenance} />
+      <span className="medium-badges">
+        <ProvBadge p={q.provenance} />
+        {q.status ? (
+          <span className="medium-prov" data-status="PROVISIONAL">
+            PROVISIONAL
+          </span>
+        ) : null}
+      </span>
       <span className="medium-meaning">
         {q.meaning}
         {extra ? ` — ${extra}` : ""}
@@ -602,8 +609,24 @@ function MediumCard({ view }: { view: MediumView | null }) {
             <summary>
               6 · Prescribed-field validity · <span data-verdict={r.validity.field}>{r.validity.field}</span>
             </summary>
+            <ul className="bureau-list" data-state="validity-split">
+              <li>
+                Adequacy of evaluated factors: <b>{r.validity.adequacy}</b>
+              </li>
+              <li data-completeness={r.validity.completeness}>
+                Completeness: <b>{r.validity.completeness}</b>
+                {r.validity.missing.length ? ` — not evaluable: ${r.validity.missing.join("; ")}` : ""}
+              </li>
+              <li>
+                Constitutive model: <b>{r.validity.constitutive}</b>
+              </li>
+              <li>
+                Medium-modified field solution: <b>{r.validity.mediumFieldNeed}</b>
+              </li>
+              <li>Outside every CC-R2 assessment: {r.validity.scopeOmissions.join("; ")}</li>
+            </ul>
             <p className="bureau-note">
-              Constitutive model: <b>{r.validity.constitutive}</b>. Prescribed (vacuum) field: <b>{r.validity.field}</b>. {r.validity.statement}
+              {r.validity.statement} Bands are heuristic: &lt; 0.1 adequate, 0.1–1 marginal, ≥ 1 requires (magnetization: 0.01 / 0.1).
             </p>
             <ul className="medium-list">
               {r.validity.factors.map((f) => (

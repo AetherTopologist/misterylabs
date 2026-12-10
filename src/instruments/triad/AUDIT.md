@@ -224,3 +224,25 @@ Ionization classes: A neutral, B prescribed external (declared n_e, never a TRIA
 Prescribed-field validity factors: |ε − 1|, |n′ − 1| k0 L_path, α L_path, |σ|/(ωε0), |Ω_ce|/|ω − jν|, region vs path. Each < 0.1 is adequate, 0.1 to 1 marginal, ≥ 1 "REQUIRES SELF-CONSISTENT FIELD SOLUTION". Boundary (L-B) and back-reaction are always "not modelled". The constitutive verdict (VALID / VALID WITH WARNINGS / OUTSIDE MODEL DOMAIN) is reported separately.
 
 Not changed: engine, kernel, controller, defaults, Params.constitutive / dnAlpha / rayMode / plasmaCosmetic. The card is off by default and is not evaluated when off. No visual effect is added to the scene. L-S and L-T are conceptual only.
+
+## CC-R2-B material-data qualification (diagnostics only)
+
+```
+sim/phys.ts          QE, ME, KB (shared constants; breaks a medium ↔ collisions import cycle)          (new, pure)
+sim/collisions.ts    cross-section tables (elastic | effective | rotational | vibrational | electronic | attachment |
+                     ionization), mixture validation (elastic and effective never mixed: double counting), two-term
+                     EEDF averages ⟨ν⟩, ν_DC, σ(ω) for thermal / prescribed-T_e Maxwellian / external tabulated EEDF;
+                     "unsolved non-equilibrium" returns nothing; no extrapolation outside a table; elastic-recoil
+                     energy-loss bounds (τ_ε upper bound, ΔT_e upper bound, W5 status, gas heating time); LXCat text
+                     parser for user-downloaded files. No cross-section data are bundled.         (new, imports phys.ts only)
+sim/medium.ts        ν from mobility marked PROVISIONAL with the Milloy, Reid & Crompton (1975) citation; temperature-
+                     extrapolation warning separate from the ±4 % measurement uncertainty; W4/W5 notes from the bounds;
+                     new time rows τ_m, τ_ε (upper bound), attachment / recombination / ionization (UNAVAILABLE), gas
+                     heating; validity now reports adequacy, completeness (COMPLETE | INSUFFICIENT INFORMATION), missing
+                     factors, scope omissions and medium-modified-field need (NOT INDICATED | INDICATED | UNDETERMINED)
+ui/FieldBureau.tsx   PROVISIONAL badge; validity section lists adequacy, completeness, constitutive model, field need
+```
+
+Headline verdict: REQUIRES if any evaluated factor requires it; otherwise INSUFFICIENT INFORMATION if any applicable factor is not evaluable (magnetization without B₀, region extent undeclared); otherwise the adequacy. "Not applicable" factors (magnetization with no free electrons, inhomogeneity in vacuum) do not block completeness. Boundary and back-reaction are scope omissions of every CC-R2 phase and are listed, not scored. The air presets declare an unbounded homogeneous region (illustrative); the lab and ionosphere references leave it undeclared and are therefore INSUFFICIENT by design.
+
+Not changed: engine, kernel, controller, defaults, ride presets, fields.ts. Nothing evolves (no species densities or temperatures). No visual effect added.
