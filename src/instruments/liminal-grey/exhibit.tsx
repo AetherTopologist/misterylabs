@@ -206,18 +206,14 @@ export function CenotaphApp({ exitHref }: { exitHref?: string }) {
       {phase === "talk" && (
         <div className="absolute inset-x-0 bottom-0 p-4">
           <button type="button" className="w-full border border-[#3a342c] bg-[#12110e]/92 p-4 text-left" onClick={advanceTalk}>
-            <div className="flex gap-4">
-              <img
-                src={`${import.meta.env.BASE_URL}babel/guardian.jpg`}
-                alt="Fictional guardian. Not a historical portrait."
-                className="h-24 w-24 shrink-0 object-cover"
-              />
-              <div className="min-w-0">
-                <p className="text-xs text-[#8ea4b8]">Fictional guardian · not a historical simulation</p>
-                <p className="mt-2 min-h-16 font-display text-2xl text-[#e8e0d2]">{shown}</p>
-                <p className="mt-2 text-xs text-[#9a9184]">Tap to continue</p>
-              </div>
-            </div>
+            <img
+              src={`${import.meta.env.BASE_URL}babel/pauli-exclusioner.jpg`}
+              alt="Fictional guardian titled Pauli the Exclusioner. Not a historical portrait."
+              className="mb-3 max-h-52 w-full object-contain sm:max-h-64"
+            />
+            <p className="text-xs text-[#8ea4b8]">Fictional guardian · Pauli the Exclusioner · not a historical portrait</p>
+            <p className="mt-2 min-h-16 font-display text-2xl text-[#e8e0d2]">{shown}</p>
+            <p className="mt-2 text-xs text-[#9a9184]">Tap to continue</p>
           </button>
         </div>
       )}
