@@ -1,0 +1,428 @@
+MEDIUM GATE · READ-ONLY CONSTITUTIVE DIAGNOSTICS (L-M)
+
+Prescribed medium
+Vacuum
+Dry air, sea level (ISA)
+Dry air, FL350 (ISA, 10 668 m)
+Externally ionized air, sea level
+Collisionless reference (lab)
+Magnetized reference (ionosphere-like)
+Sample
+ring interior, 0.7R along e₁
+halo edge, 7.01 m radially outward of source 1
+outside the ring, R + 30 m along e₁
+
+Identity reference. Matches the field kernel's own assumption. A prescribed electron density is a declared condition, never an output of the TRIAD field. Nothing here changes the field, the engine or the optical hypothesis index. Parting, ionization, transport, ponderomotive and metric effects: NOT COMPUTED.
+
+USER = User prescribed · DERIVED = Analytically derived · LIT = Literature sourced · EST = Empirical estimate · ILLUS = Illustrative assumption · N/A = Unavailable · ENGINE = Engine state
+
+1 · DELIVERED FIELD
+
+Source: engine.sources() after the energy budget (delivered, not E_ref). Convention: F = Re(F̃ e^{+jωt}), F̃ peak; E_rms = √(½ Ẽ·Ẽ*); sample “ring interior, 0.7R along e₁”
+
+Commanded moment
+7.60e-8 C·m
+DERIVED
+Moment that would give E_ref at r_ref on the equator (solveDipoleMoment). — E_ref 100 V/m at r_ref 30 m
+Delivered moment
+3.91e-8 C·m
+ENGINE
+Moment of each live source as the field kernel receives it. — engine.sources() after the energy budget (delivered moments)
+Delivered / commanded
+0.515
+DERIVED
+Energy-budget amplitude scale √(P_budget/P_draw,cmd) when limited.
+Carrier frequency f
+1.00e+8 Hz
+ENGINE
+Engine carrier frequency.
+Angular frequency ω = 2πf
+6.28e+8 rad/s
+DERIVED
+Every formula below takes ω, not f.
+Source electrical size k₀R (L-F metadata)
+101
+DERIVED
+Array descriptor, not a medium regime number. — R = 48 m
+Distance to nearest live source
+21.4 m
+DERIVED
+Inside 7 m the point-dipole field is excluded.
+Path length L_path (max source → sample)
+79 m
+DERIVED
+Longest straight path from a live source to the sample.
+|Ẽ| phasor norm √(Ẽ·Ẽ*)
+43.5 V/m
+ENGINE
+Peak amplitude for linear polarization (peak phasor convention).
+E_rms = √(½ Ẽ·Ẽ*)
+30.8 V/m
+DERIVED
+Root-mean-square field over a carrier cycle.
+|H̃| phasor norm
+0.142 A/m
+ENGINE
+Peak magnetic field strength.
+2 · PRESCRIBED MEDIUM
+Ionization class
+A — neutral (no free electrons)
+USER
+A neutral; B prescribed external. C and D are not implemented.
+Neutral composition
+none (no neutral gas)
+USER
+Background gas.
+Gas temperature T
+not computed
+N/A
+Neutral temperature.
+Pressure p
+not computed
+N/A
+Neutral pressure.
+Neutral density N
+not computed
+N/A
+Ideal gas p = N k_B T.
+Background permittivity ε_bg
+1
+USER
+Neutral (bound-charge) response. Neutral absorption not modelled. — prescribed
+Electron density n_e
+0 m⁻³
+USER
+DECLARED condition. Never an output of the TRIAD field.
+Electron temperature T_e
+not computed
+N/A
+Thermal electrons assumed (T_e = T_g) unless prescribed. No heating model.
+Electron momentum-transfer frequency ν
+not computed
+N/A
+Constant-ν model; energy dependence of ν(ε) not modelled.
+Static magnetic field |B₀|
+not computed
+N/A
+Used only for the magnetization validity assessment. — not declared
+3 · CONSTITUTIVE RESPONSE
+Model
+M0 vacuum
+DERIVED
+Cold-electron scalar Drude + neutral ε_bg, e^{+jωt}.
+Re ε_r
+1
+DERIVED
+ε_bg − ωp²/(ω² + ν²).
+Im ε_r
+0
+DERIVED
+−ωp²ν/[ω(ω² + ν²)] ≤ 0 (passive).
+Neutral contribution ε_bg − 1
+0
+USER
+Bound-charge part of ε_r − 1.
+Free-electron contribution ε_r − ε_bg
+0
+DERIVED
+Magnitude of the free-carrier susceptibility.
+Re σ
+0 S/m
+DERIVED
+Dissipative conductivity ε0ωp²ν/(ν² + ω²) ≥ 0.
+Im σ
+0 S/m
+DERIVED
+Reactive (inertial) conductivity.
+σ_DC = n_e e²/(m_e ν)
+not computed
+DERIVED
+Zero-frequency limit. — No free electrons.
+Re n
+1
+DERIVED
+Phase index; branch Im k ≤ 0.
+β = Re k
+2.10 rad/m
+DERIVED
+Phase constant.
+α = −Im k
+0 m⁻¹
+DERIVED
+Field attenuation constant. — transparent
+Attenuation 8.686 α
+0 dB/m
+DERIVED
+Power attenuation per metre.
+Absorbed power density ½ Re σ |Ẽ|²
+0 W/m³
+DERIVED
+Cycle-averaged, local, prescribed field. ESTIMATE: the field is not self-consistent. — Neutral absorption not modelled.
+E_rms/N
+not computed
+DERIVED
+Reduced field (heating similarity parameter only; no ionization verdict). — No neutral density.
+E_eff/N = E_rms ν/√(ν² + ω²)/N
+not computed
+DERIVED
+Effective reduced field for an RF-driven electron. — Needs ν (free electrons).
+Electron heating bound T_e − T_g ≤
+not computed
+DERIVED
+Raizer steady balance with δ ≥ 2m/M_max (elastic recoil only); real δ is larger, so real heating is smaller. — No free electrons.
+4 · DIMENSIONLESS REGIME INDICATORS
+
+Vacuum: no bound or free charge response.
+
+Collisionality ν/ω
+not computed
+N/A
+Collisions per radian of carrier phase. — no free electrons
+Collective damping ωp/ν
+not computed
+N/A
+Plasma oscillations are overdamped when ν > 2ωp. — –
+Debye screening λ_D/L
+not computed
+N/A
+Screening length vs L = 25.2 m (min of region and field-gradient length). — no free electrons
+Plasma parameter N_D
+not computed
+N/A
+Electrons per Debye sphere. — –
+Quasineutrality
+no charges
+N/A
+Ion densities are not modelled; n_i = n_e is ASSUMED, not computed. — –
+Magnetization |Ω_ce|/|ω − jν|
+not computed
+N/A
+Scalar model needs < 0.01; 0.01–0.1 warning band. — B₀ not declared
+|Ω_ce|/ν
+not computed
+N/A
+Gyrations per collision. — –
+Continuum Kn = λ_mfp/L
+not computed
+EST
+Hard-sphere d = 3.7e-10 m (±20 %). L = –. — no gas / no body length
+Driving-frequency response ω/ωp
+not computed
+DERIVED
+Carrier vs plasma frequency. Not a transparency or opacity threshold. — no free electrons
+Ionization fraction n_e/N
+not computed
+DERIVED
+> 1e-3: electron–ion collisions would be needed (not modelled). — –
+n_e / n_c
+not computed
+DERIVED
+Relative to the collisionless critical density ε0 m ω² ε_bg/e². Reference only. — –
+5 · CHARACTERISTIC LENGTHS AND TIMES
+Free-space wavelength λ₀
+3 m
+DERIVED
+c/f.
+Medium wavelength 2π/β
+3 m
+DERIVED
+Wavelength in the medium.
+Amplitude attenuation length 1/α
+not computed
+DERIVED
+Field falls by e. — α = 0: no attenuation in this model.
+Intensity attenuation length 1/(2α)
+not computed
+DERIVED
+Power falls by e.
+Good-conductor skin depth δ
+not computed
+DERIVED
+√(2/(ωμ0σ_DC)), only inside its domain. — No finite σ_DC.
+Debye length λ_D
+not computed
+N/A
+√(ε0 k_B T_e/(n_e e²)).
+Mean free path λ_mfp
+not computed
+EST
+k_B T/(√2 π d² p), hard sphere.
+Electron Larmor radius v_th/|Ω_ce|
+not computed
+DERIVED
+v_th = √(k_B T_e/m_e).
+Field gradient length L_∇
+25.2 m
+DERIVED
+|Ẽ|/|∇|Ẽ|| at the sample (central differences, h = 0.25 m).
+Path length L_path
+79 m
+DERIVED
+Max source → sample distance.
+Homogeneous region
+not computed
+N/A
+Declared extent of the homogeneous medium. — Not declared.
+Carrier period 1/f
+1.00e-8 s
+DERIVED
+One RF cycle.
+Collision time 1/ν
+not computed
+N/A
+Mean time between momentum-transfer collisions.
+Plasma period 2π/ωp
+not computed
+DERIVED
+Collective oscillation period.
+Gyro-period 2π/|Ω_ce|
+not computed
+DERIVED
+Electron gyration period.
+Momentum relaxation τ_m = 1/ν
+not computed
+N/A
+Time to randomize electron momentum (sets the Drude response).
+Energy relaxation τ_ε ≤ 1/(δ_min ν)
+not computed
+DERIVED
+UPPER bound from elastic recoil alone; rotational and vibrational losses shorten it. Distinct from τ_m. — Needs free electrons, ν and a gas composition.
+Attachment time τ_a
+not computed
+N/A
+Needs a qualified attachment rate (three-body O₂ at thermal energies). Not fabricated.
+Recombination time
+not computed
+N/A
+Needs ion densities and a recombination coefficient. Not fabricated.
+Ionization time
+not computed
+N/A
+Field-generated ionization is class C (not implemented).
+Local gas heating time per kelvin (7/2)k N/p_abs
+not computed
+DERIVED
+Neutral-gas heating if all local absorbed power stayed in the gas, with no conduction, convection or radiation. ESTIMATE on the prescribed field. — Needs a gas and p_abs > 0.
+6 · PRESCRIBED-FIELD VALIDITY · ADEQUATE
+Adequacy of evaluated factors: ADEQUATE
+Completeness: COMPLETE
+Constitutive model: VALID
+Medium-modified field solution: NOT INDICATED
+Outside every CC-R2 assessment: Boundary / material (L-B); Field back-reaction
+
+The vacuum field is an adequate prescribed input for the evaluated factors. Boundary and back-reaction are absent regardless. Bands are heuristic: < 0.1 adequate, 0.1–1 marginal, ≥ 1 requires (magnetization: 0.01 / 0.1).
+
+Dielectric contrast |ε − 1|
+0
+adequate
+normal-incidence reflection |r| = 0.00
+Accumulated phase |n′ − 1| k₀ L_path
+0
+adequate
+rad over the path; a uniform k rescale leaves R1B q classes unchanged but not absolute phase
+Attenuation α L_path
+0
+adequate
+transparent
+Conductive loading |σ|/(ωε0)
+0
+adequate
+free-carrier current relative to displacement current; sources see a loaded medium
+Magnetized validity |Ω_ce|/|ω − jν|
+—
+not applicable
+B₀ not declared
+Inhomogeneity (region vs path)
+—
+not applicable
+no medium
+Boundary / material (L-B)
+—
+not modelled
+No boundary conditions enter the field. Structural omission in every CC-R2 phase so far.
+Field back-reaction
+—
+not modelled
+The medium never modifies the field. Structural omission in every CC-R2 phase so far.
+Constant-ν model: the energy dependence of ν is not modelled and its error is not quantified.
+7 · EXCHANGE LEDGER AVAILABILITY
+Stored chemical energy (remaining / initial)
+1.58e+8 J
+COMPUTED
+source energy — initial 1.591e+8 J (mass × specific energy)
+Power budget E₀/duration
+2.65e+5 W
+COMPUTED
+source energy — engine energy model
+Electrical draw
+2.65e+5 W
+COMPUTED
+source energy — budget-limited
+Conversion efficiency η
+0.300
+COMPUTED
+source energy — engine parameter
+Radiated power (engine) = draw × η
+7.96e+4 W
+COMPUTED
+source energy — engine snapshot
+Σ radiated power of delivered dipoles (isolated, no mutual impedance)
+7.96e+4 W
+COMPUTED
+source energy — cross-check of the engine value; mutual coupling between emitters is not modelled
+Local absorbed power density at the sample
+0 W/m³
+ESTIMATED
+EM absorption estimate — ½ Re σ |Ẽ|² with the vacuum (prescribed) field; not self-consistent
+Volume-integrated absorbed power
+UNIMPLEMENTED
+UNIMPLEMENTED
+EM absorption estimate — requires a field-volume integration with a self-consistent field
+Energy to produce or sustain the prescribed n_e
+UNIMPLEMENTED
+UNIMPLEMENTED
+external ionization energy — no ionization source, rate model or attachment rate; the D0 sustaining-power figure is an illustrative calculation only
+Gas heating
+UNIMPLEMENTED
+UNIMPLEMENTED
+thermal deposition — no electron energy balance or gas energy equation
+Radiated momentum flux bound P_rad/c
+2.65e-4 N
+COMPUTED
+momentum — far-field upper bound on recoil; implies no medium force
+Local absorbed momentum density rate p_abs/c
+0 N/m³
+ESTIMATED
+momentum — upper bound for a plane wave fully absorbed; direction not resolved
+Ponderomotive force density
+UNIMPLEMENTED
+UNIMPLEMENTED
+momentum — requires field gradients with a self-consistent medium response
+Reaction on the sources / airframe
+NOT EVALUABLE
+NOT EVALUABLE
+momentum — no boundary (L-B) and no back-reaction
+Field or medium angular momentum transfer
+UNIMPLEMENTED
+UNIMPLEMENTED
+angular momentum — R1B angular harmonics are not OAM flux; no torque model
+Bulk gas or charge transport
+NOT MODELLED
+NOT MODELLED
+material transport — no fluid, drift or diffusion model
+Energy residual (source − radiated − absorbed − deposited)
+NOT EVALUABLE
+NOT EVALUABLE
+source energy — absorbed, ionization and thermal terms are unavailable
+Momentum residual
+NOT EVALUABLE
+NOT EVALUABLE
+momentum — ponderomotive and reaction terms are unavailable
+Angular momentum residual
+NOT EVALUABLE
+NOT EVALUABLE
+angular momentum — no angular momentum terms are computed
+
+Closure: NOT CLAIMED. Unimplemented terms are unavailable, not zero.
+
+0.3 ms.

@@ -1,0 +1,7 @@
+vacuum: 35.5 µs per evaluate+ledger
+dry-air-sl: 35.9 µs per evaluate+ledger
+dry-air-fl350: 32.9 µs per evaluate+ledger
+ionized-air-sl: 42.0 µs per evaluate+ledger
+collisionless-lab: 38.5 µs per evaluate+ledger
+ionosphere-like: 36.0 µs per evaluate+ledger
+eedfAverages (4000-point grid, research scripts only; not called per frame): 450.0 µs

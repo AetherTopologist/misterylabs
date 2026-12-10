@@ -1,0 +1,28 @@
+
+ RUN  v3.2.4 /home/user/misterylabs
+
+ ✓ src/instruments/triad/sim/medium.test.ts (29 tests) 535ms
+ ✓ src/instruments/triad/sim/qualify.test.ts (14 tests) 839ms
+   ✓ origin, motion and clock diagnostics (CC-R1B) > three clocks: q follows emitter winding only; mechanical rotation obeys a_m(α) = a_m(0) e^{−jmα}  305ms
+ ✓ src/instruments/triad/sim/harmonics.test.ts (13 tests) 218ms
+ ✓ src/instruments/triad/sim/symmetry.test.ts (20 tests) 102ms
+ ✓ src/instruments/triad/sim/parity.test.ts (5 tests) 83ms
+ ✓ src/instruments/triad/ui/rideControl.test.ts (3 tests) 82ms
+ ✓ src/instruments/triad/sim/collisions.test.ts (16 tests) 57ms
+ ✓ src/instruments/triad/sim/topology.test.ts (6 tests) 48ms
+ ✓ src/instruments/triad/sim/sampling.test.ts (4 tests) 8ms
+ ✓ src/instruments/triad/sim/airframe.test.ts (3 tests) 11ms
+ ✓ src/instruments/triad/sim/qed.test.ts (4 tests) 3ms
+ ✓ src/instruments/triad/sim/presets.test.ts (12 tests) 5695ms
+   ✓ experiment presets > replays the control cliff as the same ω sequence and crosses saturation without arming the bore  1287ms
+   ✓ experiment presets > sweeps amplitude through E/Es = 1 without arming the vacuum bore or the anchor  687ms
+   ✓ experiment presets > compares null A/B on amplitude only and flags a geometry mismatch if one appears  309ms
+   ✓ experiment result cards > replays the cliff card identically, including at 0.25×  1371ms
+   ✓ experiment result cards > keeps phase fixed on the seat bend and seats fixed on the phase break  781ms
+   ✓ experiment result cards > reports Schwinger crossings without a transport transition  610ms
+
+ Test Files  12 passed (12)
+      Tests  129 passed (129)
+   Start at  05:52:26
+   Duration  6.77s (transform 551ms, setup 477ms, collect 1.27s, tests 7.68s, environment 3.31s, prepare 1.06s)
+
