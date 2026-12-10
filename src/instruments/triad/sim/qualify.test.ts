@@ -222,6 +222,13 @@ describe("Field Bureau spectroscopy wiring (CC-R1B)", () => {
     useBureau.getState().setSettings({ spectroOrigin: "centroid" });
     useBureau.getState().recompute();
     expect(useBureau.getState().spectro!.origin).toBe("centroid");
+    const { spectroscopy } = await import("./qualify");
+    const eqv = spectroscopy(ringDipoles(RH, R, EQ, momentFor(1e6, "reference-field")), 1e6, RH, R, "aircraft");
+    expect(eqv.symmetryText).toMatch(/class q 0 holds/);
+    const triv = spectroscopy(ringDipoles(RH, R, TRI, momentFor(1e6, "reference-field")), 1e6, RH, R, "aircraft");
+    expect(triv.symmetryText).toMatch(/class q 1 holds/);
+    const brk = spectroscopy(ringDipoles(RH, R, { pol: "inplane", phasesDeg: [0, 120, 240] }, momentFor(1e6, "reference-field")), 1e6, RH, R, "aircraft");
+    expect(brk.symmetryText).toMatch(/no C3 class holds/);
     useBureau.getState().setSettings({ ...DEFAULT_BUREAU });
   });
 });

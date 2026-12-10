@@ -436,6 +436,8 @@ export function spectroscopy(dipoles: Dipole[], freqHz: number, axes: Axes, radi
   const kR = (TAU / lambda) * radius;
   const conv = spec.converged.B && spec.converged.E;
   const best = Math.min(rep.combinedPlus.globalRel, rep.combinedMinus.globalRel);
+  // Holds-test over all three classes (q = 0 is the static relation), not only the combined ones.
+  const bestRel = rep.bestQ == null ? Number.NaN : rep.classes.find((c) => c.q === rep.bestQ)!.b.globalRel;
   const fmt = (x: number) => (Number.isFinite(x) ? x.toExponential(1) : "not evaluated");
   const elapsedMs = (typeof performance !== "undefined" ? performance.now() : Date.now()) - t0;
   return {
@@ -444,7 +446,7 @@ export function spectroscopy(dipoles: Dipole[], freqHz: number, axes: Axes, radi
       ? `Origin: ${origin === "centroid" ? "active-node centroid" : "aircraft"}. Centroid is ${disp.toFixed(2)} m from the aircraft origin.`
       : "Origin: aircraft. No live source, so no centroid.",
     sizeText: `λ ${lambda < 10 ? lambda.toFixed(2) : lambda.toFixed(0)} m · kR ${kR < 10 ? kR.toFixed(2) : kR.toFixed(0)} · diameter/λ ${((2 * radius) / lambda).toPrecision(2)} · ring ρ = 0.7R`,
-    symmetryText: `C3 residual (B phasor): static ${fmt(rep.staticPhasor.globalRel)} · combined best ${fmt(best)} · ${best < 0.03 ? `class q ${rep.bestQ ?? "—"}` : `no C3 class holds (smallest residual at q ${rep.bestQ ?? "—"})`} · source winding w ${Number.isFinite(rep.winding.w) ? rep.winding.w : "—"}.`,
+    symmetryText: `C3 residual (B phasor): static ${fmt(rep.staticPhasor.globalRel)} · combined best ${fmt(best)} · ${bestRel < 0.03 ? `class q ${rep.bestQ} holds (${fmt(bestRel)})` : `no C3 class holds (smallest residual ${fmt(bestRel)} at q ${rep.bestQ ?? "—"})`} · source winding w ${Number.isFinite(rep.winding.w) ? rep.winding.w : "—"}.`,
     q,
     ring: { N: spec.fine.N, M: spec.fine.M, method: spec.fine.method, converged: conv, capped: want > N, offSample: spec.fine.offSample.B, m95: spec.m95.B, masked: spec.fine.masked },
     lines: dominantHarmonics(spec.B, 8).map((l) => ({ m: l.m, q: l.q, fraction: l.fraction })),
