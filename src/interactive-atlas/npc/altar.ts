@@ -1,17 +1,11 @@
 import * as THREE from "three";
 
-/** Human-scale altar for the native observation disc. Emissive materials only. No extra real lights. */
+/** Human-scale altar for the native observation disc. Unlit materials. No extra real lights. */
 export function buildPauliAltar() {
   const group = new THREE.Group();
   group.name = "pauli-exclusion-altar";
-  const stone = new THREE.MeshStandardMaterial({ color: 0x3e3a34, roughness: 0.9, metalness: 0.04 });
-  const brass = new THREE.MeshStandardMaterial({
-    color: 0xc4a46a,
-    roughness: 0.42,
-    metalness: 0.55,
-    emissive: 0x5a4630,
-    emissiveIntensity: 0.35,
-  });
+  const stone = new THREE.MeshBasicMaterial({ color: 0x6a6258 });
+  const brass = new THREE.MeshBasicMaterial({ color: 0xc4a46a });
   const page = new THREE.MeshBasicMaterial({ color: 0xf0e2c4 });
   const cool = new THREE.MeshBasicMaterial({ color: 0x8ea4b8 });
 
@@ -115,7 +109,7 @@ export function buildBabelSign() {
   board.position.y = 1.35;
   const post = new THREE.Mesh(
     new THREE.CylinderGeometry(0.055, 0.07, 0.95, 6),
-    new THREE.MeshStandardMaterial({ color: 0x3c362f, roughness: 0.9, metalness: 0.04 }),
+    new THREE.MeshBasicMaterial({ color: 0x6a6258 }),
   );
   post.position.y = 0.48;
   group.add(post, board);

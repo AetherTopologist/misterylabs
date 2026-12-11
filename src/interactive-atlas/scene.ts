@@ -22,8 +22,8 @@ import { buildFairGarden } from "./garden";
 import { buildPrometheusFlame } from "./prometheus-flame";
 import { buildPrimeHand } from "./prime-hand";
 import { buildHalpatine, buildPauli } from "./npc/figure";
-import { buildPauliAltar } from "./npc/altar";
-import { HALPATINE, PAULI, PAULI_ALTAR } from "./npc/place";
+import { buildBabelSign, buildPauliAltar } from "./npc/altar";
+import { BABEL_SIGN, HALPATINE, PAULI, PAULI_ALTAR } from "./npc/place";
 import { WALK_BACK, WALK_LOOK } from "./framing";
 import { createWalker } from "./mister-why";
 import { captureAtlasResume, takeAtlasResume } from "./resume";
@@ -928,6 +928,9 @@ export function mountObservatory(canvas: HTMLCanvasElement, onChange: (ui: Atlas
   const pauliAltar = buildPauliAltar();
   pauliAltar.group.position.set(PAULI_ALTAR.x, PAULI_ALTAR.y, PAULI_ALTAR.z);
   scene.add(pauliAltar.group);
+  const babelSign = buildBabelSign();
+  babelSign.position.set(BABEL_SIGN.x, BABEL_SIGN.y, BABEL_SIGN.z);
+  scene.add(babelSign);
   seatPauli = (y: number) => {
     pauli.group.position.y = y;
     pauliAltar.group.position.y = y;
