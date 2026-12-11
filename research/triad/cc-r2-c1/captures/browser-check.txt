@@ -1,0 +1,10 @@
+default settings.immersed = false; .bureau-immersed elements = 0
+recompute, Immersed Field OFF, run 1: 3.25 ms
+recompute, Immersed Field OFF, run 2: 2.86 ms
+recompute, Immersed Field ON (drude-dry), run 1: 29.23 ms
+recompute, Immersed Field ON (drude-dry), run 2: 34.95 ms
+immersedView alone (last): 32.60 ms, 2 × 150² grid, cell 1.00 m
+after toggling off: store.immersed = null; .bureau-immersed elements = 0
+desktop page errors: 0 
+mobile geometry {"vw":390,"left":22.59375,"right":367.40625,"cardScroll":343,"cardClient":343,"docScroll":390,"overflowingDescendants":0}
+mobile page errors: 0

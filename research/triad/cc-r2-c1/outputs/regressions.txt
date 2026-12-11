@@ -1,0 +1,17 @@
+CC-R2-C1 regression record (branch ccr-34f5446e-480y3b-r2c1, uncommitted tree on baseline fc43453)
+
+TRIAD vitest            : 13 files, 154 tests passed (see triad-tests.txt). R2-B baseline 129 + 25 new (20 immersed, 5 collisions).
+Full vitest             : 66 files, 419 passed, 2 failed. Both failures are the pre-existing
+                          higher-dimensional/mask-geometry.test.ts cases that read /workspace/attachments/TeslaMask_Decimate010.glb
+                          (ENOENT in this container); unchanged from every earlier checkpoint. Baseline 394 + 25.
+tsc -p tsconfig.app.json: 24 output lines, identical to baseline (only TRIAD line: ui/Viewport.tsx(602), pre-existing).
+eslint (repo)           : 38 problems, identical to baseline.
+eslint (TRIAD)          : 7 problems, all pre-existing prefer-const in sim/engine.ts and sim/topology.ts; 0 in new or edited files.
+vite build              : success (chunk-size warning only, pre-existing).
+Default kernel          : git diff fc43453 -- sim/fields.ts sim/engine.ts -> empty (unchanged).
+R1B sweep               : npx tsx scripts/triad-cc-r1b-sweep.ts re-run; output identical to research/triad/cc-r1b/outputs/sweep.md
+                          after removing timing lines.
+Isolation               : immersed.test.ts asserts engine/fields/topology/symmetry/harmonics/medium do not reference "immersed";
+                          immersed.ts imports only fields.ts and medium.ts.
+Browser                 : captures/browser-check.txt — view off by default, 0 page errors, store null after toggle-off,
+                          mobile 390 px without horizontal overflow.

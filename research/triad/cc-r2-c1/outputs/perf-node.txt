@@ -1,0 +1,12 @@
+# CC-R2-C1 Node performance (Node v22.23.5, engine fixture C, f = 1.000e+8 Hz, dry Drude)
+
+| operation | reps | mean |
+|---|---|---|
+| fieldAt (vacuum, fields.ts), 1 point, 3 sources | 200000 | 1.754 µs |
+| fieldInMedium, 1 point, 3 sources | 200000 | 1.307 µs |
+| immersedSlice 150², medium | 20 | 31.359 ms |
+| sphereFlux 192×384 | 10 | 95.838 ms |
+| shellAbsorption 4×8 panels × 96×192 | 3 | 595.043 ms |
+| nullSearchC1 (B, phase 0) | 5 | 7.021 ms |
+| symmetryAndHarmonics | 5 | 24.772 ms |
+| bureau immersedView (vacuum + medium slices, adaptive grid) | 10 | 54.730 ms |

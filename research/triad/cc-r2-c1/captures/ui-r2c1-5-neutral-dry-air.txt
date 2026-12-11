@@ -1,0 +1,72 @@
+THE IMMERSED FIELD · SUPPORTING ELECTROMAGNETIC–MATERIAL EXPERIMENT (CC-R2-C1)
+
+INFINITE HOMOGENEOUS MEDIUM.
+NO FINITE BUBBLE OR INTERFACE.
+NO MATERIAL MOTION COMPUTED.
+
+Homogeneous medium
+Neutral dry air, sea level (ITU-R P.453, lossless)
+Prescribed lossless dielectric ε_r = 4
+Prescribed absorbing medium ε_r = 2.25 − 0.25j
+Provisional dry-air Drude (prescribed n_e)
+Provisional humid-air Drude (1.5 % H₂O, prescribed n_e)
+
+C · Engine-delivered VACUUM moments (engine.sources() after the vacuum energy budget) reused unchanged as a prescribed fixture. NOT a power-qualified operating point in the medium: the budget was computed for vacuum radiation, and source impedance, mutual loading and the power the sources would actually deliver into the medium are NOT COMPUTED.
+
+Neutral dry air (SL): ε_r = 1.00055 + 0.00e+0j, μ_r = 1 (assumed), k = 2.0964 − 0.00e+0j m⁻¹, η = 376.6 + 0.0j Ω, field e-fold ∞, intensity e-fold ∞ (lossless propagating). ITU-R P.453 dry term at 288.15 K, 101 325 Pa: ε_r = 1.000546. Neutral absorption not modelled.
+
+VACUUM
+HOMOGENEOUS MEDIUM
+DIFFERENCE
+
+|Ẽ| electric field magnitude (peak phasor)
+
+10^1.1
+10^2.4
+V/m · shared by vacuum and medium
+−2 decades
++2 decades
+log10(|Ẽ_medium|/|Ẽ_vacuum|)
+
+|H̃| magnetic field magnitude (peak phasor)
+
+10^-1.9
+10^-0.2
+A/m · shared by vacuum and medium
+−2 decades
++2 decades
+log10(|H̃_medium|/|H̃_vacuum|)
+
+Phase arg(Ẽ·n̂), n̂ = orbit normal
+
+−180°
++180°
+rad (−π…π) · shared by vacuum and medium
+−180°
++180°
+phase(medium) − phase(vacuum), wrapped to ±180° (bar ends = ±180°)
+
+Energy flux ⟨S⟩ = ½Re(Ẽ×H̃*): colour |⟨S⟩|, arrows = in-plane direction
+
+10^-1.1
+10^1.8
+W/m² · shared by vacuum and medium
+−2 decades
++2 decades
+log10(|⟨S⟩_medium|/|⟨S⟩_vacuum|)
+
+Dissipation p_abs = ½ωε0ε″|Ẽ|²
+
+0 everywhere (lossless)
+0 everywhere (lossless)
+0 everywhere (lossless)
+—
+—
+W/m³ · shared by vacuum and medium
+—
+—
+medium − vacuum = medium (vacuum dissipates nothing), W/m³
+
+Slice: orbit plane, 149 m square about the formation origin, 150² cells of 1.00 m (λ vacuum 3.00 m, λ medium 3.00 m), e₁ to the right, e₂ up; black dots are the live sources; dark red cells are inside the 4 m exclusion radius (fields withheld). Arrows show the direction of the time-averaged electromagnetic energy flux ⟨S⟩, not moving air, not material displacement and not spacetime.
+
+At the ring interior, 0.7R along e₁: |Ẽ| 9.00e+1 → 8.97e+1 V/m, |H̃| 1.88e-1 → 1.89e-1 A/m, p_abs 0.00e+0 W/m³. The medium fills all space, including around the sources: there is no bubble edge and no interface. Source impedance, mutual loading and the power the sources would deliver into this medium are not computed. 29 ms.
