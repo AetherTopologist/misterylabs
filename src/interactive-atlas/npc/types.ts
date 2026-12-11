@@ -40,4 +40,8 @@ export type NpcDef = {
   sequences: DialogueSequence[];
   realityUnlock: RealityUnlock;
   attribution: string;
+  /** World billboard. Dialogue keeps idlePortrait when this is set. */
+  billboard?: string;
+  billboardAspect?: number;
+  billboardHeight?: number;
 };

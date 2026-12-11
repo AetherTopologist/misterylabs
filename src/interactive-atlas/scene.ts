@@ -6,7 +6,7 @@ import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js"
 import type { AtlasApi, AtlasUi, CenotaphGlb, CenotaphVariant, DestinationId, ExhibitId, WalkCamera } from "./destinations";
 import { COLLECTIONS, HIDDEN_DESTINATIONS } from "./destinations";
 import { buildCenotaph } from "./cenotaph";
-import { buildObservationFloor } from "./dome-floor";
+import { buildObservationFloor, DOME_FLOOR_Y } from "./dome-floor";
 import { archLightVisible, initialLightTier, resolveLightTier, type LightCensus, type LightTier } from "./cenotaph-budget";
 import { getDiagnostics, patchDiagnostics } from "./cenotaph-diagnostics";
 import { fallbackInsideMonument } from "./ascent";
@@ -21,8 +21,9 @@ import { buildSquareThroat } from "./square-throat-pavilion";
 import { buildFairGarden } from "./garden";
 import { buildPrometheusFlame } from "./prometheus-flame";
 import { buildPrimeHand } from "./prime-hand";
-import { buildHalpatine } from "./npc/figure";
-import { HALPATINE } from "./npc/place";
+import { buildHalpatine, buildPauli } from "./npc/figure";
+import { buildBabelSign, buildPauliAltar } from "./npc/altar";
+import { BABEL_SIGN, HALPATINE, PAULI, PAULI_ALTAR } from "./npc/place";
 import { WALK_BACK, WALK_LOOK } from "./framing";
 import { createWalker } from "./mister-why";
 import { captureAtlasResume, takeAtlasResume } from "./resume";
@@ -550,11 +551,13 @@ export function mountObservatory(canvas: HTMLCanvasElement, onChange: (ui: Atlas
       if (hook) hook.fit = reg;
     }
   };
+  let seatPauli = (_y: number) => {};
   void cenotaph.ready.then((reg) => {
     publishFit(reg);
     setObservationDisc(reg.discY);
     setMonumentCap(reg.discY != null ? flatDiscCap(reg.discY) : null);
     showProceduralFloor(reg.discY == null);
+    seatPauli(reg.discY ?? DOME_FLOOR_Y);
   });
 
   const glowTex = glowTexture();
@@ -919,6 +922,21 @@ export function mountObservatory(canvas: HTMLCanvasElement, onChange: (ui: Atlas
   halpatine.group.position.set(HALPATINE.x, HALPATINE.y, HALPATINE.z);
   scene.add(halpatine.group);
 
+  const pauli = buildPauli();
+  pauli.group.position.set(PAULI.x, PAULI.y, PAULI.z);
+  scene.add(pauli.group);
+  const pauliAltar = buildPauliAltar();
+  pauliAltar.group.position.set(PAULI_ALTAR.x, PAULI_ALTAR.y, PAULI_ALTAR.z);
+  scene.add(pauliAltar.group);
+  const babelSign = buildBabelSign();
+  babelSign.position.set(BABEL_SIGN.x, BABEL_SIGN.y, BABEL_SIGN.z);
+  scene.add(babelSign);
+  seatPauli = (y: number) => {
+    pauli.group.position.y = y;
+    pauliAltar.group.position.y = y;
+    babelSign.position.y = y;
+  };
+
   const garden = buildFairGarden();
   scene.add(garden.group);
 
@@ -1137,6 +1155,7 @@ export function mountObservatory(canvas: HTMLCanvasElement, onChange: (ui: Atlas
   let walkProx = 0;
   let glbToken = 0;
   let holdCam: { px: number; py: number; pz: number; tx: number; ty: number; tz: number } | null = null;
+  let locomotionHeld = false;
   const held = new Set<string>();
   let stickX = 0;
   let stickY = 0;
@@ -1343,6 +1362,7 @@ export function mountObservatory(canvas: HTMLCanvasElement, onChange: (ui: Atlas
     const dy = e.clientY - p.y;
     p.x = e.clientX;
     p.y = e.clientY;
+    if (locomotionHeld) return;
     if (gesture === "multi" && ptrs.size >= 2) {
       const span = pinchSpan();
       if (lastSpan > 8 && Math.abs(span - lastSpan) > 0.6) {
@@ -1435,7 +1455,8 @@ export function mountObservatory(canvas: HTMLCanvasElement, onChange: (ui: Atlas
 
   const onWheel = (e: WheelEvent) => {
     const target = e.target;
-    if (target instanceof Element && target.closest("[data-ia-scroll]")) return;
+    if (target instanceof Element && (target.closest("[data-ia-scroll]") || target.closest("[data-grimoire]"))) return;
+    if (locomotionHeld) return;
     e.preventDefault();
     const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 480 : 1;
     const dy = e.deltaY * unit;
@@ -1447,7 +1468,9 @@ export function mountObservatory(canvas: HTMLCanvasElement, onChange: (ui: Atlas
   };
 
   const onKeyDown = (e: KeyboardEvent) => {
-    if (!walking) return;
+    if (!walking || locomotionHeld) return;
+    const target = e.target as HTMLElement | null;
+    if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT" || target.isContentEditable)) return;
     const k = e.key.toLowerCase();
     if (k === "w" || k === "a" || k === "s" || k === "d" || k.startsWith("arrow")) {
       e.preventDefault();
@@ -1555,6 +1578,7 @@ export function mountObservatory(canvas: HTMLCanvasElement, onChange: (ui: Atlas
       setObservationDisc(reg.discY);
       setMonumentCap(reg.discY != null ? flatDiscCap(reg.discY) : null);
       showProceduralFloor(reg.discY == null);
+      seatPauli(reg.discY ?? DOME_FLOOR_Y);
       publishFit(reg);
       if (pose && walking) {
         const moved = fallbackInsideMonument(pose.x, pose.z);
@@ -1577,6 +1601,16 @@ export function mountObservatory(canvas: HTMLCanvasElement, onChange: (ui: Atlas
     setMove: (x, y) => {
       stickX = x;
       stickY = y;
+    },
+    setHeld: (next) => {
+      locomotionHeld = next;
+      if (!next) return;
+      stickX = 0;
+      stickY = 0;
+      held.clear();
+      gesture = "none";
+      ptrs.clear();
+      walker.hold();
     },
     setLightTier: (tier: LightTier) => {
       publishTier(tier);
@@ -1971,6 +2005,30 @@ export function mountObservatory(canvas: HTMLCanvasElement, onChange: (ui: Atlas
   cenotaph.noteRealLights(countVisibleLights());
   renderer.render(scene, camera);
 
+  if (new URLSearchParams(window.location.search).get("qa") === "1") {
+    const hook = window as Window & {
+      __atlasTest?: {
+        walkTo: (x: number, z: number, heading: number, view?: "eyes" | "follow" | "overhead" | "vista") => void;
+        pose: () => { x: number; z: number; heading: number };
+      };
+    };
+    hook.__atlasTest = {
+      walkTo(x: number, z: number, heading: number, view?: "eyes" | "follow" | "overhead" | "vista") {
+        walking = true;
+        inside = false;
+        selected = null;
+        walker.restore({ x, z, heading, camYaw: heading, back: 3.2, lookLift: 1.4 });
+        walker.setView(view ?? "eyes");
+        walker.applyCamera(camera, 1, true);
+        emit(true);
+      },
+      pose() {
+        const body = walker.pose();
+        return { x: body.x, z: body.z, heading: body.heading };
+      },
+    };
+  }
+
   renderer.setAnimationLoop((now) => {
     const tNow = typeof now === "number" ? now : performance.now();
     const raw = Math.min(1.2, (tNow - lastTime) / 1000);
@@ -1981,11 +2039,15 @@ export function mountObservatory(canvas: HTMLCanvasElement, onChange: (ui: Atlas
 
     if (walking) {
       cavity.visible = false;
-      walker.update(dt, time, walkInput(), reduced);
-      const near = walker.nearest();
-      selected = near.id;
-      walkProx = near.proximity;
-      if (!holdCam) walker.applyCamera(camera, raw, reduced);
+      if (locomotionHeld) {
+        walker.hold();
+      } else {
+        walker.update(dt, time, walkInput(), reduced);
+        const near = walker.nearest();
+        selected = near.id;
+        walkProx = near.proximity;
+        if (!holdCam) walker.applyCamera(camera, raw, reduced);
+      }
     } else {
       cavity.visible = true;
       radiusT = clamp(radiusT, snapAnchor ? R_MIN : minRadius(), maxRadius());
@@ -2019,6 +2081,8 @@ export function mountObservatory(canvas: HTMLCanvasElement, onChange: (ui: Atlas
     prometheus.tick(time, reduced);
     prime.tick(time, reduced);
     halpatine.tick(time, reduced);
+    pauli.tick(time, reduced);
+    pauliAltar.tick(time, reduced);
     garden.cull(camera.position);
 
     for (const h of highlights) {

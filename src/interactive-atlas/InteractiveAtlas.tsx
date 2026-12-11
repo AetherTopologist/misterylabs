@@ -1,11 +1,11 @@
 import { Link, useSearchParams } from "react-router-dom";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, useCallback } from "react";
 import { CENOTAPH, EXHIBITS, type AtlasApi, type AtlasMode, type AtlasUi, type CenotaphVariant, type WalkCamera, type WalkerPose } from "./destinations";
 import { atCenotaphDoor } from "./ascent";
 import { diagnosticsReport, getDiagnostics, subscribeDiagnostics } from "./cenotaph-diagnostics";
 import type { LightTier } from "./cenotaph-budget";
 import { FairMap, WalkStick } from "./walk-ui";
-import { HalpatineEncounter } from "./npc/encounter";
+import { AtlasPresence } from "./npc/encounter";
 import { FLAT_MOON_GATE } from "./npc/place";
 import "./interactive-atlas.css";
 
@@ -61,6 +61,9 @@ function canWebGL() {
 export default function InteractiveAtlas() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const apiRef = useRef<AtlasApi | null>(null);
+  const holdLocomotion = useCallback((held: boolean) => {
+    apiRef.current?.setHeld(held);
+  }, []);
   const [ui, setUi] = useState<AtlasUi>(INITIAL);
   const [failed, setFailed] = useState(() => (typeof document === "undefined" ? false : !canWebGL()));
   const [mapOpen, setMapOpen] = useState(false);
@@ -233,9 +236,9 @@ export default function InteractiveAtlas() {
 
       {ui.mode === "walk" ? (
         <>
-          <p className="ia-sr">Walk with the keys W A S D or the arrows. Drag the ground to look around. E or Enter speaks. The stick on a touch screen moves Mister Why.</p>
+          <p className="ia-sr">Walk with the keys W A S D or the arrows. Drag the ground to look around. E or Enter speaks, and opens the grimoire at the altar. The stick on a touch screen moves Mister Why.</p>
           <WalkStick onChange={(x, y) => apiRef.current?.setMove(x, y)} />
-          <HalpatineEncounter walker={ui.walker} walking={ui.mode === "walk"} />
+          <AtlasPresence walker={ui.walker} walking={ui.mode === "walk"} hold={holdLocomotion} />
         </>
       ) : null}
 

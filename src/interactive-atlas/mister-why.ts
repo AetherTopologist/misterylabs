@@ -49,6 +49,8 @@ export type Walker = {
   active: boolean;
   enter: (focus: THREE.Vector3, camera: THREE.Camera) => void;
   stop: () => void;
+  /** Drop residual velocity without leaving the current stance. */
+  hold: () => void;
   update: (dt: number, time: number, input: WalkInput, reduced: boolean) => void;
   applyCamera: (camera: THREE.PerspectiveCamera, dt: number, reduced: boolean) => void;
   orbit: (dx: number, dy: number) => void;
@@ -262,6 +264,11 @@ export function createWalker(scene: THREE.Scene): Walker {
       armR.rotation.x = 0;
       torso.position.y = 1.18;
       group.visible = true;
+    },
+    hold() {
+      vx = 0;
+      vz = 0;
+      basisHeld = false;
     },
     update(dt, _time, input, reduced) {
       if (!active) return;
