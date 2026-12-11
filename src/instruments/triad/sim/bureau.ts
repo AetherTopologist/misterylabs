@@ -12,6 +12,8 @@ import { spectroscopy, type SpectroOrigin, type SpectroView } from "./qualify";
 import { buildLedger, type LedgerReport } from "./ledger";
 import { evaluateMedium, mediumPreset, mediumSamplePoint, withElectronDensity, type MediumReport, type SampleId, type SourceState } from "./medium";
 import type { QedReadout } from "./types";
+import { fieldInMedium, wave, type HomogeneousMedium, type Wave } from "./immersed";
+import { DEFAULT_IMMERSED_NE, immersedMedium, immersedSlice, pointMetrics, type ImmersedMediumId, type PointMetrics, type SliceSet } from "./immersedCompare";
 import {
   instantOf,
   searchNulls,
@@ -41,6 +43,11 @@ export type BureauSettings = SurveySettings & {
   /** User n_e override for class-B presets (m⁻³). null keeps the preset value. */
   mediumNe: number | null;
   mediumSample: SampleId;
+  /** CC-R2-C1 The Immersed Field. Off by default; separate homogeneous-medium kernel; never touches the engine kernel. */
+  immersed: boolean;
+  immersedMedium: ImmersedMediumId;
+  /** Prescribed n_e for the Drude media (m⁻³). null keeps DEFAULT_IMMERSED_NE. */
+  immersedNe: number | null;
 };
 
 export type FieldShot = {
@@ -115,6 +122,9 @@ export const DEFAULT_BUREAU: BureauSettings = {
   mediumPreset: "vacuum",
   mediumNe: null,
   mediumSample: "ring",
+  immersed: false,
+  immersedMedium: "drude-dry",
+  immersedNe: null,
 };
 
 export type MediumView = { report: MediumReport; ledger: LedgerReport; elapsedMs: number };
@@ -156,6 +166,67 @@ export function mediumView(settings: Pick<BureauSettings, "mediumPreset" | "medi
   return { report, ledger: buildLedger(src, report), elapsedMs: performance.now() - t0 };
 }
 
+export type ImmersedView = {
+  medium: HomogeneousMedium;
+  vacuum: HomogeneousMedium;
+  wave: Wave;
+  vac: SliceSet;
+  med: SliceSet;
+  freqHz: number;
+  span: number;
+  ne: number;
+  point: { label: string; vac: PointMetrics; med: PointMetrics };
+  /** Slice cell size and the vacuum / medium wavelengths (m). Phase is under-sampled when cell > λ/2. */
+  cellM: number;
+  lambdaVacM: number;
+  lambdaMedM: number;
+  /** Live source positions in slice coordinates (u along e1, v along e2, metres from the formation origin). */
+  sources: { u: number; v: number }[];
+  elapsedMs: number;
+};
+
+/** The Immersed Field: identical engine-delivered vacuum moments (fixture C) evaluated in vacuum and in the chosen medium. */
+export function immersedView(settings: Pick<BureauSettings, "immersedMedium" | "immersedNe">, dipoles: Dipole[], nOverride?: number): ImmersedView {
+  const t0 = performance.now();
+  const form = engine.formation();
+  const axes = { origin: form.origin, e1: form.e1, e2: form.e2, n: form.n };
+  const ne = settings.immersedNe ?? DEFAULT_IMMERSED_NE;
+  const vacuum = immersedMedium("vacuum", form.freqHz);
+  const medium = immersedMedium(settings.immersedMedium, form.freqHz, ne);
+  const span = Math.max(80, form.radius * 3.1);
+  const w = wave(form.freqHz, medium);
+  const lambdaVacM = 299792458 / form.freqHz;
+  const lambdaMedM = w.k.re > 0 ? (2 * Math.PI) / w.k.re : Infinity;
+  // cell ≤ λ/3 of the shorter wavelength where affordable (56 … 192 cells per side)
+  const n = nOverride ?? Math.max(56, Math.min(192, Math.ceil(span / (Math.min(lambdaVacM, lambdaMedM) / 3)) + 1));
+  const sample = mediumSamplePoint("ring", { origin: form.origin, e1: form.e1 }, form.radius, dipoles);
+  return {
+    medium,
+    vacuum,
+    wave: w,
+    vac: immersedSlice(dipoles, form.freqHz, vacuum, axes, span, n),
+    med: immersedSlice(dipoles, form.freqHz, medium, axes, span, n, w),
+    freqHz: form.freqHz,
+    span,
+    ne,
+    point: {
+      label: sample.label,
+      vac: pointMetrics(fieldInMedium(dipoles, sample.p, form.freqHz, vacuum), form.freqHz, vacuum, form.n),
+      med: pointMetrics(fieldInMedium(dipoles, sample.p, form.freqHz, medium, { wave: w }), form.freqHz, medium, form.n),
+    },
+    cellM: span / (n - 1),
+    lambdaVacM,
+    lambdaMedM,
+    sources: dipoles
+      .filter((d) => !d.dark && d.pAmp > 0)
+      .map((d) => {
+        const r = { x: d.x - form.origin.x, y: d.y - form.origin.y, z: d.z - form.origin.z };
+        return { u: r.x * form.e1.x + r.y * form.e1.y + r.z * form.e1.z, v: r.x * form.e2.x + r.y * form.e2.y + r.z * form.e2.z };
+      }),
+    elapsedMs: performance.now() - t0,
+  };
+}
+
 type BureauStore = {
   settings: BureauSettings;
   probeM: number | null;
@@ -164,6 +235,7 @@ type BureauStore = {
   result: SurveyResult | null;
   spectro: SpectroView | null;
   medium: MediumView | null;
+  immersed: ImmersedView | null;
   view: ViewGeom | null;
   shotA: FieldShot | null;
   shotB: FieldShot | null;
@@ -257,6 +329,7 @@ export const useBureau = create<BureauStore>((set, get) => ({
   result: null,
   spectro: null,
   medium: null,
+  immersed: null,
   view: null,
   shotA: null,
   shotB: null,
@@ -286,12 +359,14 @@ export const useBureau = create<BureauStore>((set, get) => ({
       ? spectroscopy(dipoles, form.freqHz, { origin: form.origin, e1: form.e1, e2: form.e2, n: form.n }, form.radius, settings.spectroOrigin)
       : null;
     const medium = settings.medium ? mediumView(settings, dipoles) : null;
+    const immersed = settings.immersed ? immersedView(settings, dipoles) : null;
     const slow = result.elapsedMs > 90 ? " Sampling ran long. Lower seed density if the frame stutters." : "";
     set({
       settings,
       result,
       spectro,
       medium,
+      immersed,
       view: toViewGeom(result),
       rev: get().rev + 1,
       computing: false,

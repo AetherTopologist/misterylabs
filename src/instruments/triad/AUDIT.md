@@ -246,3 +246,36 @@ ui/FieldBureau.tsx   PROVISIONAL badge; validity section lists adequacy, complet
 Headline verdict: REQUIRES if any evaluated factor requires it; otherwise INSUFFICIENT INFORMATION if any applicable factor is not evaluable (magnetization without B₀, region extent undeclared); otherwise the adequacy. "Not applicable" factors (magnetization with no free electrons, inhomogeneity in vacuum) do not block completeness. Boundary and back-reaction are scope omissions of every CC-R2 phase and are listed, not scored. The air presets declare an unbounded homogeneous region (illustrative); the lab and ionosphere references leave it undeclared and are therefore INSUFFICIENT by design.
 
 Not changed: engine, kernel, controller, defaults, ride presets, fields.ts. Nothing evolves (no species densities or temperatures). No visual effect added.
+
+## CC-R2-C1 The Immersed Field: homogeneous-medium dipole kernel (separate, supporting experiment)
+
+```
+sim/immersed.ts         separate electromagnetic kernel for an INFINITE HOMOGENEOUS ISOTROPIC medium. exp(+jωt) peak
+                        phasors; ε_r = ε′ − jε″ (passive, ε″ ≥ 0), μ_r real > 0 (μ_r = 1 for every shipped medium);
+                        k = k0 √μ_r √ε_r on the passive branch Im k ≤ 0; η = ωμ/k. Full near (1/r³, screened by ε),
+                        induction (1/r²) and radiation (1/r) terms of Ẽ and H̃ from the Lorenz-gauge vector potential;
+                        not a vacuum field multiplied by exp(−αr). ⟨S⟩ = ½Re(Ẽ×H̃*), p_abs = ½ωε0ε″|Ẽ|². Closed-form
+                        single-dipole flux P(r), Gauss–Legendre sphere flux and radial-panel shell absorption.
+                        Refuses active media (ε″ < 0), μ_r ≤ 0 and ε_r = 0. Exclusion radius R_MIN = 4 m (as fields.ts).
+                        Imports fields.ts and medium.ts only.                                        (new)
+sim/immersedCompare.ts  media (vacuum, ITU dry air, lossless ε 4, absorbing 2.25 − 0.25j, provisional dry / humid Drude
+                        with PRESCRIBED n_e), point metrics, slices, a confined null search with a cancellation ratio
+                        |ΣB_i|/Σ|B_i|, q-class and ring-harmonic diagnostics reused from harmonics.ts.      (new)
+sim/collisions.ts       ν_ε (energy-relaxation average) added to EEDF averages; BOUND_LABEL "conditional constant-ν model
+                        bound"; ω-free heating bound. Maxwellian EEDF: ν_ε ≥ ν_DC for any σ_m (AM–HM); Druyvesteyn
+                        counterexample 2√2/3 < 1 tested.
+sim/medium.ts           W4/W5 rows and notes relabelled as conditional constant-ν model bounds; W4 "negligible" only if
+                        the ω-free bound is below 0.1 T_g.
+sim/bureau.ts           settings immersed (default false), immersedMedium, immersedNe; immersedView computed only when on.
+sim/domains.ts          rides: parting-the-continuum = flagship; immersed-field = supporting experiment;
+                        molecular-choir = future conceptual (depends on qualified cross sections and a solved EEDF).
+ui/ImmersedCard.tsx     vacuum | medium | difference for |E|, |H|, phase, ⟨S⟩ (arrows = energy-flux direction), p_abs;
+                        shared scales; under-sampled phase flagged; banner verbatim.                 (new)
+ui/FieldBureau.tsx      off-by-default toggle "The Immersed Field".
+```
+
+Source models: A fixed moment and C engine-delivered VACUUM moment as a fixture are implemented. B (fixed outward power through a declared surface) is investigated only: in a lossy medium the moment it implies depends on the reference radius and the near-zone dissipation diverges as 1/r³ at the source, so B is undefined without a finite source model. C is never a power-qualified operating point in a medium: source impedance, mutual loading and delivered power are not computed.
+
+Mandatory banner: INFINITE HOMOGENEOUS MEDIUM. NO FINITE BUBBLE OR INTERFACE. NO MATERIAL MOTION COMPUTED.
+
+Not changed: engine.ts, fields.ts (the default kernel), controller, defaults, topology, symmetry, harmonics. No finite regions, interfaces, material motion, ionization kinetics, confinement, metric deformation or temporal-crystal dynamics. L-S and L-T remain independent and unconnected. Constants note: μ0 ε0 c² − 1 = 4.7e-10 in fields.ts (CODATA 2018 μ0 with the pre-2019 ε0), which limits vacuum identity checks to ~1e-9; fields.ts was deliberately left unchanged.

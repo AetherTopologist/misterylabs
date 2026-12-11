@@ -7,6 +7,7 @@ import { MEDIUM_PRESETS, PROVENANCE_LABEL, SAMPLE_LABEL, fmtQ, type Provenance, 
 import { setUserIntentListener, withoutUserIntent } from "../sim/intent";
 import { MECHANISMS, researchFor, type MechanismId } from "../sim/research";
 import { useTriad } from "../sim/store";
+import { ImmersedCard } from "./ImmersedCard";
 import type { Params } from "../sim/types";
 
 function still(extra: Partial<Params>) {
@@ -131,6 +132,7 @@ export function FieldBureau() {
   const compare = useBureau((s) => s.compare);
   const spectro = useBureau((s) => s.spectro);
   const medium = useBureau((s) => s.medium);
+  const immersed = useBureau((s) => s.immersed);
   const ride = useBureau((s) => s.ride);
   const note = useBureau((s) => s.note);
   const shotA = useBureau((s) => s.shotA);
@@ -292,6 +294,12 @@ export function FieldBureau() {
         </button>
       </div>
       {settings.medium ? <MediumCard view={medium} /> : null}
+      <div className="bureau-actions">
+        <button className="btn" data-bureau="immersed" data-on={settings.immersed} onClick={() => setMedium({ immersed: !settings.immersed })}>
+          {settings.immersed ? "The Immersed Field on" : "The Immersed Field"}
+        </button>
+      </div>
+      {settings.immersed ? <ImmersedCard view={immersed} /> : null}
       {settings.advanced ? (
         <div className="bureau-advanced">
         <div className="bureau-actions">

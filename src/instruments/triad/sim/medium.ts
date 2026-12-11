@@ -13,7 +13,7 @@
  * E_rms = √(½ Ẽ·Ẽ*). Passive medium: Im ε ≤ 0, Re σ ≥ 0. Propagation e^{j(ωt − kz)}, k = β − jα, α ≥ 0.
  */
 
-import { deltaElasticMin, gasHeatingTimePerK, heatingUpper, tauEnergyUpper, w5Status } from "./collisions.ts";
+import { deltaElasticMin, gasHeatingTimePerK, heatingUpper, tauEnergyUpper, w5Status, BOUND_LABEL, heatingUpperOmegaFree } from "./collisions.ts";
 import { C, EPS0, MU0, R_MIN, fieldAt, solveDipoleMoment, type Dipole, type Vec } from "./fields.ts";
 
 // ---------------------------------------------------------------- constants (CODATA 2018 exact / recommended)
@@ -768,12 +768,13 @@ export function evaluateMedium(spec: MediumSpec, src: SourceState, sample: Sampl
   // ---- 3b. energy-loss bounds (CC-R2-B): elastic recoil 2m/M is a strict lower bound on δ
   const dMin = gas ? deltaElasticMin(["N2", "O2", "Ar", "CO2"]) : null;
   const dTe = fe0(ne) && nu !== null && eRms !== null && dMin ? heatingUpper(eRms, nu, omega, dMin.delta) : null;
+  const dTe0 = fe0(ne) && nu !== null && eRms !== null && dMin ? heatingUpperOmegaFree(eRms, nu, dMin.delta) : null;
   const tauEpsUp = fe0(ne) && nu !== null && dMin ? tauEnergyUpper(nu, dMin.delta) : null;
   const w5 = w5Status(omega, tauEpsUp);
   const tGas = gas && pAbs !== null ? gasHeatingTimePerK(gas.N, pAbs) : null;
   R.response.push(
-    q("dTe", "Electron heating bound T_e − T_g ≤", dTe, "K", "ANALYTIC_DERIVED", "Raizer steady balance with δ ≥ 2m/M_max (elastic recoil only); real δ is larger, so real heating is smaller.", {
-      note: dTe === null ? (fe0(ne) ? (eRms === null ? "No field at the sample." : "Needs ν and a gas composition.") : "No free electrons.") : `δ_min = ${dMin!.delta.toExponential(3)} (${dMin!.species}); constant ν assumed`,
+    q("dTe", "Electron heating bound T_e − T_g ≤ (conditional)", dTe, "K", "ANALYTIC_DERIVED", `Raizer steady balance with δ ≥ 2m/M_min (elastic recoil only): a ${BOUND_LABEL}. It uses the mobility-equivalent ν measured at T_g; the balance needs ν_DC and the energy-relaxation average ν_ε at T_e, which are not available.`, {
+      note: dTe === null ? (fe0(ne) ? (eRms === null ? "No field at the sample." : "Needs ν and a gas composition.") : "No free electrons.") : `δ_min = ${dMin!.delta.toExponential(3)} (${dMin!.species}); constant ν. ω-free form e²E²/((3/2)k m δ_min ν²) = ${dTe0!.toPrecision(3)} K (rigorous for a Maxwellian EEDF only if ν = ν_DC(T_e))`,
     }),
   );
 
@@ -841,7 +842,7 @@ export function evaluateMedium(spec: MediumSpec, src: SourceState, sample: Sampl
     T("Tp", "Plasma period 2π/ωp", fe ? TAU / wp : null, "ANALYTIC_DERIVED", "Collective oscillation period."),
     T("Tce", "Gyro-period 2π/|Ω_ce|", OmCe ? TAU / OmCe : null, "ANALYTIC_DERIVED", "Electron gyration period."),
     T("tm", "Momentum relaxation τ_m = 1/ν", fe && nu ? 1 / nu : null, nuProv, "Time to randomize electron momentum (sets the Drude response)."),
-    T("teps", "Energy relaxation τ_ε ≤ 1/(δ_min ν)", tauEpsUp, "ANALYTIC_DERIVED", "UPPER bound from elastic recoil alone; rotational and vibrational losses shorten it. Distinct from τ_m.", {
+    T("teps", "Energy relaxation τ_ε ≤ 1/(δ_min ν) (conditional)", tauEpsUp, "ANALYTIC_DERIVED", `UPPER bound from elastic recoil alone (${BOUND_LABEL}): ν is the mobility-equivalent ν at T_g, not ν_DC(T_e). Distinct from τ_m.`, {
       note: tauEpsUp === null ? "Needs free electrons, ν and a gas composition." : `W5: ωτ_ε ≤ ${w5.value!.toPrecision(3)} → ${w5.status}`,
     }),
     T("ta", "Attachment time τ_a", null, "UNAVAILABLE", "Needs a qualified attachment rate (three-body O₂ at thermal energies). Not fabricated."),
@@ -917,9 +918,9 @@ export function evaluateMedium(spec: MediumSpec, src: SourceState, sample: Sampl
   if (fe && mfp !== null && Lgrad !== null && mfp / Lgrad >= 0.1) warn("W2 λ_mfp/L_∇ ≥ 0.1: nonlocal transport.");
   if (fe) {
     if (dTe === null) cNotes.push("W4 field heating: NOT EVALUABLE here (needs a field, ν and a gas composition).");
-    else if (Tg !== null && dTe < 0.1 * Tg) cNotes.push(`W4 field heating negligible: T_e − T_g ≤ ${dTe.toPrecision(3)} K (upper bound, elastic-only loss).`);
-    else warn(`W4 field heating not excluded: upper bound T_e − T_g ≤ ${dTe.toPrecision(3)} K; the T_e = T_g and constant-ν assumptions are unverified here.`);
-    cNotes.push(tauEpsUp === null ? "W5 energy relaxation: NOT EVALUABLE." : `W5 energy relaxation: ωτ_ε ≤ ${w5.value!.toPrecision(3)} → ${w5.status}.`);
+    else if (Tg !== null && dTe0 !== null && dTe0 < 0.1 * Tg) cNotes.push(`W4 field heating negligible under the constant-ν model (conditional): T_e − T_g ≤ ${dTe.toPrecision(3)} K (ω-free form ${dTe0.toPrecision(3)} K), elastic-only loss.`);
+    else warn(`W4 field heating not excluded: ${BOUND_LABEL} T_e − T_g ≤ ${dTe.toPrecision(3)} K (ω-free form ${dTe0 === null ? "—" : dTe0.toPrecision(3)} K); the T_e = T_g and constant-ν assumptions are unverified here.`);
+    cNotes.push(tauEpsUp === null ? "W5 energy relaxation: NOT EVALUABLE." : `W5 energy relaxation (${BOUND_LABEL}): ωτ_ε ≤ ${w5.value!.toPrecision(3)} → ${w5.status}.`);
   }
   if (fe && nuProv === "ILLUSTRATIVE") warn("ν from the provisional patent scaling (heated electrons) while T_e = T_g is assumed.");
 

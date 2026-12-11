@@ -16,7 +16,7 @@ export type Domain = { id: DomainId; name: string; status: DomainStatus; modules
 export const DOMAINS: Domain[] = [
   { id: "L-G", name: "Geometry", status: "computed", modules: ["engine.ts (kinematics, frames)", "airframe.ts"], note: "Positions, frames, orbit. The airframe model is used for node clearance only." },
   { id: "L-Φ", name: "Source phase", status: "prescribed", modules: ["engine.ts (phaseA..C, controller)"], note: "Emitter phases and winding. Phase ordering is not material rotation." },
-  { id: "L-F", name: "Fields", status: "computed", modules: ["fields.ts", "topology.ts", "symmetry.ts", "harmonics.ts", "qed.ts"], note: "Frozen-position Hertzian-dipole phasors in vacuum. No mutual impedance or back-reaction." },
+  { id: "L-F", name: "Fields", status: "computed", modules: ["fields.ts", "topology.ts", "symmetry.ts", "harmonics.ts", "qed.ts", "immersed.ts (CC-R2-C1, separate kernel)", "immersedCompare.ts"], note: "Frozen-position Hertzian-dipole phasors. Default kernel: vacuum. CC-R2-C1 adds a separate kernel for an infinite homogeneous isotropic medium with prescribed ε_r (no finite region, no interface). No mutual impedance or back-reaction." },
   { id: "L-M", name: "Medium", status: "prescribed + diagnostic", modules: ["medium.ts (Medium Gate)"], note: "Prescribed medium state; read-only constitutive diagnostics. No evolving state, no generated ionization, no write-back." },
   { id: "L-B", name: "Boundary / material", status: "empty", modules: [], note: "No boundary conditions or material surfaces enter any field calculation. The airframe does not scatter." },
   { id: "L-S", name: "Spacetime", status: "conceptual", modules: [], note: "Future prescribed-geometry lane (e.g. Natário zero-expansion metric). Not derived from L-F or L-M. Not implemented." },
@@ -53,11 +53,15 @@ export type RideId =
   | "schwinger-threshold"
   | "destination"
   | "parting-the-waters"
-  | "temporal-crystal";
+  | "temporal-crystal"
+  | "immersed-field"
+  | "molecular-choir";
 
-/** Ride-to-domain map (design data from CC-R2-D0 §11). No ride is implemented by this table. */
-export const RIDE_DOMAINS: { id: RideId; title: string; reads: DomainId[]; mustLabel: string }[] = [
-  { id: "parting-the-continuum", title: "Parting the Continuum", reads: ["L-G", "L-Φ", "L-F", "L-M", "L-B", "X"], mustLabel: "ionization, transport, ponderomotive motion, back-reaction and metric effects are NOT COMPUTED; any parting visual shows a calculated magnitude or NOT COMPUTED" },
+export type RideRole = "flagship" | "ride" | "supporting experiment" | "future conceptual";
+
+/** Ride-to-domain map (design data from CC-R2-D0 §11, extended in CC-R2-C1). No ride is implemented by this table. */
+export const RIDE_DOMAINS: { id: RideId; title: string; reads: DomainId[]; mustLabel: string; role?: RideRole; dependsOn?: string }[] = [
+  { id: "parting-the-continuum", role: "flagship", title: "Parting the Continuum", reads: ["L-G", "L-Φ", "L-F", "L-M", "L-B", "X"], mustLabel: "ionization, transport, ponderomotive motion, back-reaction and metric effects are NOT COMPUTED; any parting visual shows a calculated magnitude or NOT COMPUTED" },
   { id: "three-clocks", title: "The Three Clocks", reads: ["L-G", "L-Φ", "L-F"], mustLabel: "no torque or material rotation" },
   { id: "broken-triangle", title: "The Broken Triangle", reads: ["L-G", "L-Φ", "L-F"], mustLabel: "geometric symmetry breaking only" },
   { id: "harmonic-cathedral", title: "The Harmonic Cathedral", reads: ["L-G", "L-F"], mustLabel: "angular harmonics are not OAM flux" },
@@ -66,4 +70,19 @@ export const RIDE_DOMAINS: { id: RideId; title: string; reads: DomainId[]; mustL
   { id: "destination", title: "The Destination", reads: ["L-G"], mustLabel: "alignment is not a transport law" },
   { id: "parting-the-waters", title: "Parting the Waters", reads: ["L-S"], mustLabel: "prescribed metric; no link to L-F or L-M" },
   { id: "temporal-crystal", title: "The Temporal Crystal", reads: ["L-T"], mustLabel: "imposed phase relationships are not a time crystal" },
+  {
+    id: "immersed-field",
+    role: "supporting experiment",
+    title: "The Immersed Field",
+    reads: ["L-G", "L-Φ", "L-F", "L-M"],
+    mustLabel: "INFINITE HOMOGENEOUS MEDIUM; NO FINITE BUBBLE OR INTERFACE; NO MATERIAL MOTION COMPUTED; flux arrows are electromagnetic energy flux, not moving air or spacetime",
+  },
+  {
+    id: "molecular-choir",
+    role: "future conceptual",
+    title: "The Molecular Choir",
+    reads: ["L-M"],
+    mustLabel: "conceptual microscopic-to-macroscopic ride; NOT IMPLEMENTED; no collision-resolved response is shown until qualified cross-section data exist",
+    dependsOn: "qualified electron–molecule cross-section data (none retrieved in CC-R2-B) and a solved EEDF",
+  },
 ];

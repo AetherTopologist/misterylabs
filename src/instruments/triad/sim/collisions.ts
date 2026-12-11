@@ -103,6 +103,13 @@ export type Averages = {
   /** null when the EEDF is unsolved or the coverage is insufficient. */
   nuRate: number | null;
   nuDC: number | null;
+  /**
+   * Energy-relaxation collision average ν_ε = ∫ ν_m ε^{3/2} f dε / ∫ ε^{3/2} f dε (elastic energy-loss weighting,
+   * two-term theory). For a Maxwellian EEDF, ν_DC is the HARMONIC mean and ν_ε the ARITHMETIC mean of ν_m
+   * under the same weight ε^{3/2} f, so ν_ε ≥ ν_DC for any σ_m(ε) (AM ≥ HM). Not true in general for
+   * non-Maxwellian EEDFs, whose two weights differ.
+   */
+  nuEps: number | null;
   /** σ(ω)/(n e²/m) = 1/(ν_AC + jω) form, as a complex number (s). */
   kAC: { re: number; im: number } | null;
   /** Fraction of electrons (∫ f √ε) at energies outside every table's range. */
@@ -125,8 +132,8 @@ function maxwellian(TeK: number) {
 export function eedfAverages(m: Mixture, N: number, eedf: EEDF, omega = 0, n = 4000): Averages {
   const notes: string[] = [];
   const errs = validateMixture(m);
-  if (errs.length) return { eedf: eedf.cls, nuRate: null, nuDC: null, kAC: null, outside: 1, mean: null, notes: errs };
-  if (eedf.cls === "unsolved-nonequilibrium") return { eedf: eedf.cls, nuRate: null, nuDC: null, kAC: null, outside: 1, mean: null, notes: [eedf.reason] };
+  if (errs.length) return { eedf: eedf.cls, nuRate: null, nuDC: null, nuEps: null, kAC: null, outside: 1, mean: null, notes: errs };
+  if (eedf.cls === "unsolved-nonequilibrium") return { eedf: eedf.cls, nuRate: null, nuDC: null, nuEps: null, kAC: null, outside: 1, mean: null, notes: [eedf.reason] };
   let f: (e: number) => number;
   let df: (e: number) => number;
   let eMax: number;
@@ -155,6 +162,8 @@ export function eedfAverages(m: Mixture, N: number, eedf: EEDF, omega = 0, n = 4
   let acRe = 0;
   let acIm = 0;
   let mean = 0;
+  let epsW = 0;
+  let epsNu = 0;
   const umax = Math.sqrt(eMax);
   const du = umax / n;
   for (let i = 0; i <= n; i++) {
@@ -170,6 +179,8 @@ export function eedfAverages(m: Mixture, N: number, eedf: EEDF, omega = 0, n = 4
     if (!Number.isFinite(nu)) continue;
     inside += fe * se * w;
     rate += nu * fe * se * w;
+    epsW += fe * e * se * w;
+    epsNu += nu * fe * e * se * w;
     const g = -(2 / 3) * Math.pow(e, 1.5) * df(e) * w;
     if (nu > 0) dc += g / nu;
     const den = nu * nu + omega * omega;
@@ -182,9 +193,9 @@ export function eedfAverages(m: Mixture, N: number, eedf: EEDF, omega = 0, n = 4
   if (Math.abs(norm - 1) > 1e-3) notes.push(`EEDF normalization ∫f√ε = ${norm.toFixed(5)} (expected 1).`);
   if (outside > 1e-3) {
     notes.push(`${(outside * 100).toFixed(2)} % of electrons lie outside the tables (${lo}–${hi} eV): averages withheld, not extrapolated.`);
-    return { eedf: eedf.cls, nuRate: null, nuDC: null, kAC: null, outside, mean: mean / norm, notes };
+    return { eedf: eedf.cls, nuRate: null, nuDC: null, nuEps: null, kAC: null, outside, mean: mean / norm, notes };
   }
-  return { eedf: eedf.cls, nuRate: rate / norm, nuDC: dc > 0 ? 1 / dc : null, kAC: { re: acRe, im: acIm }, outside, mean: mean / norm, notes };
+  return { eedf: eedf.cls, nuRate: rate / norm, nuDC: dc > 0 ? 1 / dc : null, nuEps: epsW > 0 ? epsNu / epsW : null, kAC: { re: acRe, im: acIm }, outside, mean: mean / norm, notes };
 }
 
 // ---------------------------------------------------------------- analytic reference cross sections (not data)
@@ -232,19 +243,43 @@ export function deltaElasticMin(species: string[]): { delta: number; species: st
   return best;
 }
 
-/** τ_ε ≤ 1/(δ_min ν): an UPPER bound on the electron energy relaxation time. */
+/**
+ * CONDITIONAL BOUND CONVENTION (CC-R2-C1 reconciliation of CC-R2-B).
+ *
+ * The ν entering these bounds is the MOBILITY-EQUIVALENT ν_DC measured at the GAS temperature. The energy
+ * balance needs ν_DC and the energy-relaxation average ν_ε at the ELECTRON temperature. What is established:
+ *  - Maxwellian EEDF at T_e, elastic + inelastic loss: energy loss ≥ δ_min ν_ε (3/2) k (T_e − T_g) and
+ *    ν_ε ≥ ν_DC (AM ≥ HM, see Averages.nuEps), so loss ≥ δ_min ν_DC(T_e) (3/2) k ΔT.
+ *  - Absorbed power per electron ≤ e² E_rms² / (m ν_DC(T_e)) at any ω, because ν/(ν² + ω²) ≤ 1/ν.
+ *  Hence ΔT_e ≤ e² E_rms² / ((3/2) k m δ_min ν_DC(T_e)²)  and  τ_ε ≤ 1/(δ_min ν_DC(T_e))  — RIGOROUS for a
+ *  Maxwellian EEDF at T_e, but only with ν_DC at T_e, which is not measured.
+ * What is NOT established: ν_DC(T_e) ≥ ν_DC(T_g) (needs σ_m(ε), not retrieved), that the heated EEDF is
+ * Maxwellian, and the ω-dependent constant-ν form below. Every bound computed from the measured ν is
+ * therefore a CONDITIONAL CONSTANT-ν MODEL BOUND.
+ */
+export const BOUND_LABEL = "conditional constant-ν model bound";
+
+/** τ_ε ≤ 1/(δ_min ν). Conditional constant-ν model bound on the electron energy relaxation time (see BOUND_LABEL). */
 export function tauEnergyUpper(nu: number, deltaMin: number): number | null {
   return nu > 0 && deltaMin > 0 ? 1 / (deltaMin * nu) : null;
 }
 
 /**
  * Steady electron heating (Raizer energy balance, constant ν): (3/2) k (T_e − T) = e² E_rms² / (m δ (ω² + ν²)).
- * With δ ≥ δ_min this is an UPPER bound on T_e − T.
+ * With δ ≥ δ_min this is an upper bound on T_e − T UNDER THE CONSTANT-ν MODEL (conditional; see BOUND_LABEL).
  */
 export function heatingUpper(eRms: number, nu: number, omega: number, deltaMin: number): number | null {
   if (!(eRms >= 0) || !(nu > 0) || !(deltaMin > 0)) return null;
   const e = (QE * QE * eRms * eRms) / (ME * deltaMin * (omega * omega + nu * nu));
   return e / (1.5 * KB);
+}
+
+/**
+ * ω-free heating bound ΔT_e ≤ e² E_rms² / ((3/2) k m δ_min ν²). Rigorous for a Maxwellian EEDF at T_e when ν is
+ * ν_DC(T_e); conditional when ν is the gas-temperature measurement (see BOUND_LABEL).
+ */
+export function heatingUpperOmegaFree(eRms: number, nu: number, deltaMin: number): number | null {
+  return heatingUpper(eRms, nu, 0, deltaMin);
 }
 
 /**

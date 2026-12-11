@@ -826,3 +826,40 @@
   .triad-root .medium-row .medium-badges { grid-column: 1 / -1; justify-self: start; }
   .triad-root .medium-value { grid-column: 1 / -1; text-align: left; }
 }
+
+/* CC-R2-C1 The Immersed Field (comparison view, off by default) */
+.triad-root .bureau-immersed {
+  border: 1px solid #3a6f8f;
+  border-radius: 6px;
+  padding: 0.6rem 0.7rem;
+  margin: 0.5rem 0;
+  background: rgba(10, 22, 34, 0.6);
+}
+.triad-root .immersed-banner {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  font-size: 0.78rem;
+  color: #ffd27a;
+  border: 1px dashed #ffd27a;
+  border-radius: 4px;
+  padding: 0.35rem 0.5rem;
+  margin: 0.35rem 0 0.5rem;
+}
+.triad-root .immersed-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.3rem 0.4rem; }
+.triad-root .immersed-col { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; opacity: 0.8; text-align: center; }
+.triad-root .immersed-row { display: contents; }
+.triad-root .immersed-title { grid-column: 1 / -1; margin: 0.45rem 0 0.1rem; font-size: 0.8rem; }
+.triad-root .immersed-canvas { width: 100%; height: auto; aspect-ratio: 1; border: 1px solid #263040; border-radius: 3px; background: #0b111a; }
+.triad-root .immersed-zero { display: flex; align-items: center; justify-content: center; aspect-ratio: 1; border: 1px dashed #263040; border-radius: 3px; font-size: 0.72rem; opacity: 0.75; text-align: center; padding: 0.3rem; }
+.triad-root .immersed-legend { grid-column: span 2; display: flex; align-items: center; gap: 0.35rem; font-size: 0.7rem; flex-wrap: wrap; }
+.triad-root .immersed-legend + .immersed-legend { grid-column: span 1; }
+.triad-root .immersed-bar { flex: 1 1 60px; height: 8px; border-radius: 2px; min-width: 40px; }
+.triad-root .immersed-unit { flex-basis: 100%; opacity: 0.75; }
+@media (max-width: 640px) {
+  .triad-root .immersed-grid { gap: 0.2rem; }
+  .triad-root .immersed-legend, .triad-root .immersed-legend + .immersed-legend { grid-column: 1 / -1; }
+  .triad-root .immersed-banner { font-size: 0.72rem; }
+}

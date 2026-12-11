@@ -19,6 +19,9 @@ import {
   tauEnergyUpper,
   validateMixture,
   w5Status,
+  BOUND_LABEL,
+  heatingUpperOmegaFree,
+  type CrossSectionTable,
   type Mixture,
 } from "./collisions";
 import { INSUFFICIENT, KB, ME, N_MU_DRY_AIR, QE, REQUIRES, drude, evaluateMedium, mediumPreset, nuFromMobility, withElectronDensity, type MediumSpec, type SourceState } from "./medium";
@@ -249,5 +252,58 @@ describe("CC-R2-B LXCat text parser (synthetic file, not LXCat data)", () => {
     assert.deepEqual(t[0].s, [1e-20, 2e-20]);
     assert.equal(t[1].kind, "rotational");
     assert.match(t[0].source, /Effective/);
+  });
+});
+
+describe("CC-R2-C1 reconciliation: energy-relaxation average and conditional bounds", () => {
+  const one = (t: CrossSectionTable): Mixture => ({ components: [{ x: 1, table: t }] });
+  const mw = (TeK: number) => ({ cls: "prescribed-Te-maxwellian" as const, TeK });
+  it("constant ν: ν_ε = ν_DC = ν (1e-5)", () => {
+    const nu = nuFromMobility(N0);
+    const a = eedfAverages(one(constantNuTable(nu, N0)), N0, mw(3000));
+    close(a.nuEps!, nu, 1e-5);
+    close(a.nuDC!, nu, 1e-5);
+  });
+  it("constant σ, Maxwellian: ν_ε/ν_DC = 32/(9π) exactly (closed form, 1e-6)", () => {
+    const a = eedfAverages(one(constantSigmaTable(3e-20)), N0, mw(3000));
+    close(a.nuEps! / a.nuDC!, 32 / (9 * Math.PI), 1e-6);
+  });
+  it("Maxwellian: ν_ε ≥ ν_DC for non-monotone σ_m(ε) (AM ≥ HM under the common weight ε^{3/2} f)", () => {
+    const e: number[] = [];
+    const sg: number[] = [];
+    for (let i = 0; i <= 3000; i++) {
+      const x = (i / 3000) * 40;
+      e.push(x);
+      sg.push(1e-20 * (0.2 + 3 * Math.exp(-(((x - 1.5) / 0.4) ** 2)) + 0.3 * Math.exp(-x / 0.05) + 0.02 * x)); // dip, resonance, rise: synthetic
+    }
+    for (const T of [294, 3000, 11604, 30000]) {
+      const a = eedfAverages(one({ species: "synthetic", kind: "effective", e, s: sg, source: "synthetic test shape, not data" }), N0, mw(T));
+      assert.ok(a.nuEps! >= a.nuDC! * (1 - 1e-9), `T=${T}: ν_ε ${a.nuEps} < ν_DC ${a.nuDC}`);
+    }
+  });
+  it("non-Maxwellian EEDF breaks it: Druyvesteyn + constant σ gives ν_ε/ν_DC = 2√2/3 < 1 (closed form, 1e-4)", () => {
+    const u = 0.5;
+    const ee: number[] = [];
+    const ff: number[] = [];
+    for (let i = 0; i <= 20000; i++) {
+      const x = (i / 20000) * 6;
+      ee.push(x);
+      ff.push(Math.exp(-((x / u) ** 2)));
+    }
+    let norm = 0;
+    for (let i = 1; i < ee.length; i++) norm += 0.5 * (ff[i] * Math.sqrt(ee[i]) + ff[i - 1] * Math.sqrt(ee[i - 1])) * (ee[i] - ee[i - 1]);
+    const a = eedfAverages(one(constantSigmaTable(3e-20)), N0, { cls: "external", e: ee, f: ff.map((v) => v / norm), source: "analytic Druyvesteyn test EEDF" });
+    close(a.nuEps! / a.nuDC!, (2 * Math.SQRT2) / 3, 1e-4);
+  });
+  it("ω-free bound ≥ constant-ν bound; Medium Gate labels both as conditional", () => {
+    const nu = nuFromMobility(N0);
+    const d = deltaElasticMin(["N2", "O2", "Ar", "CO2"]).delta;
+    assert.ok(heatingUpperOmegaFree(60, nu, d)! >= heatingUpper(60, nu, W100, d)!);
+    const { src, sample } = fixture(1e8, 30);
+    const r = evaluateMedium(mediumPreset("ionized-air-sl"), src, sample);
+    assert.match(r.response.find((x) => x.key === "dTe")!.meaning, new RegExp(BOUND_LABEL));
+    assert.match(r.times.find((x) => x.key === "teps")!.meaning, new RegExp(BOUND_LABEL));
+    assert.ok(r.validity.constitutiveNotes.concat(r.warnings).some((n) => /^W4.*conditional|^W4 field heating not excluded: conditional/.test(n)));
+    assert.ok(r.validity.constitutiveNotes.some((n) => /^W5 energy relaxation \(conditional/.test(n)));
   });
 });
