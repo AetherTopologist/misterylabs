@@ -97,7 +97,7 @@ export function GrimoirePanel({
   const selected = selectedId ? conceptById.get(selectedId) ?? null : null;
 
   return (
-    <div className="fixed inset-0 z-30 flex flex-col bg-[#12110e]/95 text-[#e8e0d2] backdrop-blur-sm">
+    <div data-grimoire="" className="fixed inset-0 z-[70] flex touch-pan-y select-text flex-col bg-[#12110e]/95 text-[#e8e0d2] backdrop-blur-sm">
       <header className="flex items-start justify-between gap-3 border-b border-[#3a342c] px-4 py-3">
         <div className="min-w-0">
           <p className="font-display text-sm tracking-wide text-[#c4a46a]">MisterY Labs · Babel</p>

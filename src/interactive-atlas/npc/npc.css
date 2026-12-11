@@ -35,6 +35,20 @@
   color: #e0b85a;
 }
 .npc-name span { display: block; color: #a79f90; letter-spacing: 0.04em; }
+.atlas-grimoire {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  transform: translateZ(0);
+}
+.npc-attrib {
+  margin-top: 0.28rem;
+  color: #a79f90;
+  font-size: 0.68rem;
+  line-height: 1.35;
+  text-transform: none;
+  letter-spacing: 0;
+}
 .npc-body {
   display: block;
   width: 100%;

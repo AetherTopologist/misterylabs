@@ -45,6 +45,7 @@ export const halpatine: NpcDef = {
       lines: [
         "Still looking at the front, are we?",
         "Some mysteries are hidden in plain sight. Others are hidden just around the corner.",
+        "Perhaps you should speak with the guardian inside the cenotaph. He is considerably less impressed by conjecture than I am.",
       ],
     },
     {
@@ -62,7 +63,51 @@ export const halpatine: NpcDef = {
   ],
 };
 
-export const ATLAS_NPCS: NpcDef[] = [halpatine];
+const plate = `${base}babel/pauli-exclusioner.jpg`;
+
+export const pauli: NpcDef = {
+  id: "pauli",
+  name: "Pauli the Exclusioner",
+  title: "Fictional guardian of the sealed threshold",
+  radius: 2.6,
+  idlePortrait: plate,
+  talkAnimation: plate,
+  talkFallback: plate,
+  billboard: `${base}npc/pauli-exclusioner.webp`,
+  billboardAspect: 1130 / 720,
+  billboardHeight: 2.35,
+  chatter: { baseHz: 168, variance: 0.22, gain: 0.02 },
+  attribution: "Fictional guardian. Not Wolfgang Pauli, and not his words.",
+  realityUnlock: {
+    id: "sealed-threshold",
+    level: 3,
+    implemented: false,
+    note: "The floor ring is a seal. Nothing descends.",
+  },
+  sequences: [
+    {
+      id: "return",
+      when: (save) => Boolean(save.npcs.pauli?.introCompleted),
+      lines: ["Have you found another bridge, observer? Or merely another resemblance?"],
+    },
+    {
+      id: "intro",
+      when: () => true,
+      lines: [
+        "Welcome, observer.",
+        "Halpatine has shown you what might be possible.",
+        "Here, we concern ourselves with what can be distinguished.",
+        "The unknown is not forbidden here. Only the indistinguishable masquerading as the distinct.",
+        "Before you lies the Grimoire of Enigmatic Mysteries.",
+        "Within it, the microcosm and macrocosm approach one another through the Liminal Grey.",
+        "Not every resemblance is a relationship. Not every relationship is a mechanism.",
+        "The tower beneath us remains sealed. Our work is not yet complete.",
+      ],
+    },
+  ],
+};
+
+export const ATLAS_NPCS: NpcDef[] = [halpatine, pauli];
 
 export function pickSequence(npc: NpcDef, save: AtlasSave) {
   return npc.sequences.find((seq) => seq.when(save)) ?? npc.sequences[npc.sequences.length - 1];

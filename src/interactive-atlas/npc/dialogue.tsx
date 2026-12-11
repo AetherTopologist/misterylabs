@@ -37,6 +37,7 @@ export function DialoguePanel({
           {npc.name}
           <span>{npc.title}</span>
         </p>
+        <p className="npc-attrib">{npc.attribution}</p>
         <button type="button" className="npc-body" onClick={onAdvance}>
           {line}
           {typing ? <i className="npc-caret" /> : null}
@@ -47,10 +48,10 @@ export function DialoguePanel({
   );
 }
 
-export function TalkPrompt({ name, onOpen }: { name: string; onOpen: () => void }) {
+export function TalkPrompt({ name, label, onOpen }: { name: string; label?: string; onOpen: () => void }) {
   return (
     <button type="button" className="npc-prompt" onClick={onOpen}>
-      Speak with {name}
+      {label ?? `Speak with ${name}`}
     </button>
   );
 }
