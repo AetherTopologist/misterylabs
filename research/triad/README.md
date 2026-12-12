@@ -1,4 +1,4 @@
-# TRIAD research archive (CC-R0 to CC-R2-C2)
+# TRIAD research archive (CC-R0 to CC-R2-C3)
 
 This folder holds the **historical evidence** behind the TRIAD continuum-coupling review checkpoints: reports, raw outputs, the scripts that produced them, and UI captures.
 
@@ -18,12 +18,16 @@ Files were copied byte-for-byte from the working scratch area of the Claude Code
 | CC-R2-B | Material data qualification: collision data, averaging, energy-loss bounds, completeness | `08983c8` | implementation `8643e9a`, evidence commit adding `cc-r2-b/` | `ccr-34f5446e-480y3b-r2b` | `cc-r2-b/` |
 | CC-R2-C1 | The Immersed Field: separate homogeneous-medium dipole kernel (supporting experiment) | `fc43453` (implementation checkpoint `8643e9a`) | implementation `ff3c676`, then evidence commit adding `cc-r2-c1/` | `ccr-34f5446e-480y3b-r2c1` | `cc-r2-c1/` |
 | CC-R2-C2 | The Boundary: planar interfaces, layered continua, dipole over a half-space (supporting experiment) | `e6c789e` (implementation checkpoint `ff3c676`) | implementation commit, then evidence commit adding `cc-r2-c2/` | `ccr-34f5446e-480y3b-r2c2` | `cc-r2-c2/` |
+| CC-R2-C3 | The Finite Region: Mie sphere, coupled-dipole finite-region solver, geometries, reduced-size TRIAD integration, Mie Maxwell stress; R3-D0, lane and xPRIMEray designs | `8820c3f` | Mie `b96e441` + evidence `64aa579`; DDA `b717b21`; then evidence commit adding the rest of `cc-r2-c3/` | `ccr-34f5446e-480y3b-r2c3` | `cc-r2-c3/` |
 
 This archive was committed on `ccr-34f5446e-480y3b-r2a`, on top of `65a00e2`, *before* any CC-R2-A implementation commit. Later CC-R2-A evidence goes in `cc-r2-a/`, committed separately.
 
 ## Contents
 
 ```
+cc-r2-c3/   TRIAD-CC-R2-C3_report.md, c3a-mie/ (miepython reference numbers + evidence script), c3b-volume-integral/
+            (convergence, geometries, feasibility, TRIAD q-class study), designs/ (C2 reconciliation, R3-D0 Living
+            Continuum, xPRIMEray contract, Finite Region card, ride map), lanes/ (Natário, Temporal Crystal), regression/
 cc-r0/      TRIAD-CC-R0_report.md, scripts/ (C3 symmetry probes c3*.ts)
 cc-r1a/     TRIAD-CC-R1A_report.md, beforeafter.md (legacy symmetry before/after table),
             captures/ (Field Bureau panel PNG + panel text), captures-superseded/ (first capture attempt,

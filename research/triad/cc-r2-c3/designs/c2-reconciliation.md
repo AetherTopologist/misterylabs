@@ -1,0 +1,14 @@
+# CC-R2-C3 §2 — Reconciliation of the CC-R2-C2 checkpoint
+
+Each item below names what was checked, what was found, and whether the code needed to change. No historical evidence file was edited; corrections are made here.
+
+| # | Item | Finding | Action |
+|---|---|---|---|
+| 1 | Cancellation-floor counts, C1 vs C2 | C1, absorbing amplitude case: 3 floor hits, 2 of them interference. C2, same case at the refined grid: 1 of the 3 points fell below the amplitude floor, leaving 1 interference hit. This is the "2 → 1" stated in the C2 report; it is caused by the grid change, not by new physics. | None (consistent). |
+| 2 | Spectral components vs measurable contributions | The C2 k_ρ (spectral-domain) split of the Sommerfeld integral was already re-labelled as a cancellation column in C2: individual spectral pieces are not separately measurable fields. Ring harmonics a_m are spectral components of the field sampled on a ring; they are not separately radiated powers. | Wording only (below). |
+| 3 | **q-class "fractions" — terminology correction** | `harmonics.classStats` weights are Σ‖field‖² over the orbit-closed sample points, divided by the total. They are **squared-field-norm fractions over the sample set**, not radiated-power fractions and not energy fractions (no volume weighting, no Poynting flux). The ring "class power" Σ\|a_m\|² is likewise the squared field norm on the ring (Parseval), not a power in watts. | From CC-R2-C3 on, reports say "squared-field-norm fraction" (or "q weight"). Earlier reports using "power fraction" are read with this correction; they are not edited. |
+| 4 | Boundary-induced vs source-induced breaking | Source-induced: the engine fixture's live sources are not an exact C3 orbit (engine phases and positions), so the vacuum field already populates q = 0 and q = −1 (C3-D table: 0.521 / 0 / 0.479 in E). Region-induced: with the exact C3 fixture, only a region that is not invariant under the 120° rotation about n̂ moves weight out of q = +1 (tilted ellipsoid 3·10⁻⁵, in-plane prolate ellipsoid 1.9·10⁻⁴ in E at 3 MHz, ε = 2 − 0.2j). The two are separated by running both fixtures with the same region. | Separation now computed (C3-D). |
+| 5 | Sommerfeld VED supported domain | `vedQualified` requires a lossless upper medium (ε₁ > 0 real), a passive lower medium with Re ε₂ > 0, and h > 0. The horizontal dipole (HED) remains a design note; the negative-Re ε ground (plasma or metal-like) remains refused. | Refusals preserved, unchanged. |
+| 6 | Immersed recompute cost | CC-R2-C1 at the λ/3 grid: 29–35 ms per recompute. CC-R2-C2 at the λ/5 grid: 86–93 ms (browser-check). The increase (~2.8×) follows from the (5/3)² ≈ 2.8 rise in grid points; it is an on-demand card recompute and does not touch the engine frame. | Documented; no change. |
+
+No defect that changes a reported number was found in C2.

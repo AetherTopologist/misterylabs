@@ -1,0 +1,6 @@
+
+ Test Files  1 failed | 72 passed (73)
+      Tests  2 failed | 504 passed (506)
+   Start at  20:24:49
+   Duration  28.52s (transform 2.50s, setup 3.60s, collect 8.82s, tests 31.59s, environment 24.10s, prepare 5.19s)
+
