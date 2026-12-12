@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { halpatine, pauli } from "./npcs";
+import { halpatine, pauli, penrose } from "./npcs";
 
 /** Billboard and stone ring. No real PointLight — the cenotaph already spends the light budget. */
 export function buildHalpatine() {
@@ -60,6 +60,66 @@ export function buildPauli() {
     group,
     tick(time: number, reduced: boolean) {
       ring.scale.setScalar(reduced ? 1 : 1 + Math.sin(time * 1.6) * 0.03);
+    },
+  };
+}
+
+/** Framed plate. The full poster is signage on the gate, not a body. */
+export function buildPenrose() {
+  const group = new THREE.Group();
+  group.name = "npc-penrose";
+  const stone = new THREE.MeshBasicMaterial({ color: 0x1a211e });
+  const gold = new THREE.MeshBasicMaterial({ color: 0xd4b56a });
+  const plinth = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.54, 0.18, 12), stone);
+  plinth.position.y = 0.09;
+  const height = 1.42;
+  const aspect = 720 / 1019;
+  const map = new THREE.Texture();
+  map.colorSpace = THREE.SRGBColorSpace;
+  const plate = new THREE.Mesh(
+    new THREE.PlaneGeometry(height * aspect, height),
+    new THREE.MeshBasicMaterial({ map, side: THREE.DoubleSide }),
+  );
+  plate.position.set(0, 0.28 + height / 2, 0.04);
+  plate.name = "penrose-plate";
+  const frame = new THREE.Mesh(new THREE.BoxGeometry(height * aspect + 0.08, height + 0.08, 0.045), gold);
+  frame.position.set(0, plate.position.y, 0);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.58, 0.02, 8, 28), new THREE.MeshBasicMaterial({ color: 0x1c7c78 }));
+  ring.position.y = 0.16;
+  ring.rotation.x = Math.PI / 2;
+  group.add(plinth, frame, plate, ring);
+  new THREE.TextureLoader().load(penrose.idlePortrait, (loaded) => {
+    loaded.colorSpace = THREE.SRGBColorSpace;
+    const material = plate.material as THREE.MeshBasicMaterial;
+    material.map = loaded;
+    material.needsUpdate = true;
+  });
+  const board = document.createElement("canvas");
+  board.width = 512;
+  board.height = 160;
+  const ctx = board.getContext("2d");
+  if (ctx) {
+    ctx.fillStyle = "#101614";
+    ctx.fillRect(0, 0, 512, 160);
+    ctx.strokeStyle = "#d4b56a";
+    ctx.strokeRect(8, 8, 496, 144);
+    ctx.fillStyle = "#f3e2b0";
+    ctx.textAlign = "center";
+    ctx.font = "600 36px Georgia, serif";
+    ctx.fillText("JEDI PENROSE", 256, 62);
+    ctx.fillStyle = "#d5cdc0";
+    ctx.font = "400 18px Georgia, serif";
+    ctx.fillText("Fictional · Light Side", 256, 108);
+  }
+  const labelMap = new THREE.CanvasTexture(board);
+  labelMap.colorSpace = THREE.SRGBColorSpace;
+  const label = new THREE.Mesh(new THREE.PlaneGeometry(0.92, 0.28), new THREE.MeshBasicMaterial({ map: labelMap }));
+  label.position.set(0, 0.34, 0.08);
+  group.add(label);
+  return {
+    group,
+    tick(time: number, reduced: boolean) {
+      ring.scale.setScalar(reduced ? 1 : 1 + Math.sin(time * 1.4) * 0.03);
     },
   };
 }

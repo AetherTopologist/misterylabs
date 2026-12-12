@@ -1,10 +1,11 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import type { WalkerPose } from "../destinations";
+import { SealPanel } from "../../instruments/evert/seal-panel";
 import { createChatter } from "./chatter";
 import { DialoguePanel, TalkPrompt } from "./dialogue";
 import { ATLAS_NPCS, pickSequence } from "./npcs";
 import { commitTalk, loadSave, npcMemory, saveMute } from "./persist";
-import { NPC_PLACES, PAULI_ALTAR } from "./place";
+import { CONFORMAL_GATE, NPC_PLACES, PAULI_ALTAR } from "./place";
 import type { AtlasSave, NpcDef } from "./types";
 import "./npc.css";
 import "../../instruments/liminal-grey/liminal-grey.css";
@@ -23,14 +24,19 @@ export function AtlasPresence({
   walker,
   walking,
   hold,
+  onDepart,
 }: {
   walker: WalkerPose | null;
   walking: boolean;
   hold: (held: boolean) => void;
+  onDepart?: () => void;
 }) {
   const [save, setSave] = useState<AtlasSave>(() => loadSave());
   const [talkId, setTalkId] = useState<string | null>(null);
   const [book, setBook] = useState(false);
+  const [seal, setSeal] = useState(false);
+  const [phase, setPhase] = useState<"lines" | "topics">("lines");
+  const [topicId, setTopicId] = useState<string | null>(null);
   const [lineIndex, setLineIndex] = useState(0);
   const [shown, setShown] = useState("");
   const [typing, setTyping] = useState(false);
@@ -40,6 +46,8 @@ export function AtlasPresence({
 
   const npc = ATLAS_NPCS.find((item) => item.id === talkId) ?? null;
   const sequence = npc ? pickSequence(npc, save) : null;
+  const topic = npc?.topics?.find((item) => item.id === topicId) ?? null;
+  const active = topic ?? sequence;
 
   useEffect(() => {
     reduced.current = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -49,9 +57,9 @@ export function AtlasPresence({
   }, []);
 
   useEffect(() => {
-    hold(book);
+    hold(book || seal);
     return () => hold(false);
-  }, [book, hold]);
+  }, [book, seal, hold]);
 
   useEffect(() => {
     const refresh = () => setSave(loadSave());
@@ -76,16 +84,20 @@ export function AtlasPresence({
   }
 
   const bookDist = walker ? distTo(walker, PAULI_ALTAR.x, PAULI_ALTAR.z) : Infinity;
+  const gateDist = walker ? distTo(walker, CONFORMAL_GATE.x, CONFORMAL_GATE.z) : Infinity;
   const nearBook = walking && walker != null && bookDist <= PAULI_ALTAR.reach;
+  const nearGate = walking && walker != null && gateDist <= CONFORMAL_GATE.reach;
   const nearest = walking ? nearestNpc() : null;
+  const gateCloser = nearGate && (!nearest || gateDist <= nearest.dist) && (!nearBook || gateDist <= bookDist);
 
   useEffect(() => {
     if (!walking) {
       setTalkId(null);
       setBook(false);
+      setSeal(false);
       return;
     }
-    if (book) return;
+    if (book || seal) return;
     if (talkId) {
       const current = ATLAS_NPCS.find((item) => item.id === talkId);
       const place = current ? NPC_PLACES[current.id as keyof typeof NPC_PLACES] : null;
@@ -93,15 +105,22 @@ export function AtlasPresence({
       if (!current || dist > current.radius * 1.7) setTalkId(null);
       return;
     }
+    if (gateCloser) return;
     if (nearest && !npcMemory(save, nearest.npc.id).introCompleted) {
       setLineIndex(0);
+      setPhase("lines");
+      setTopicId(null);
       setTalkId(nearest.npc.id);
     }
-  }, [walking, walker, talkId, book, nearest, save]);
+  }, [walking, walker, talkId, book, seal, gateCloser, nearest, save]);
 
   useEffect(() => {
-    if (!npc || !sequence || book) return;
-    const full = sequence.lines[lineIndex] ?? "";
+    if (seal && walker && gateDist > CONFORMAL_GATE.reach * 1.7) setSeal(false);
+  }, [seal, walker, gateDist]);
+
+  useEffect(() => {
+    if (!npc || !active || book || seal || phase === "topics") return;
+    const full = active.lines[lineIndex] ?? "";
     if (reduced.current) {
       setShown(full);
       setTyping(false);
@@ -120,38 +139,73 @@ export function AtlasPresence({
       }
     }, TYPE_MS);
     return () => window.clearInterval(timer);
-  }, [npc, sequence, lineIndex, book]);
+  }, [npc, active, lineIndex, book, seal, phase]);
+
+  function closeTalk() {
+    setTalkId(null);
+    setTopicId(null);
+    setPhase("lines");
+    setLineIndex(0);
+  }
 
   function advance() {
-    if (!npc || !sequence) return;
+    if (!npc || !active) return;
     const now = performance.now();
     if (now - guard.current < 40) return;
     guard.current = now;
-    const full = sequence.lines[lineIndex] ?? "";
+    const full = active.lines[lineIndex] ?? "";
     if (typing && !reduced.current) {
       setShown(full);
       setTyping(false);
       return;
     }
-    if (lineIndex < sequence.lines.length - 1) {
+    if (lineIndex < active.lines.length - 1) {
       setLineIndex((n) => n + 1);
       return;
     }
+    if (topicId) {
+      setTopicId(null);
+      setPhase("topics");
+      setLineIndex(0);
+      return;
+    }
+    if (npc.topics && npc.topics.length > 0) {
+      setSave(commitTalk(npc.id));
+      setPhase("topics");
+      setLineIndex(0);
+      return;
+    }
     setSave(commitTalk(npc.id));
-    setTalkId(null);
-    setLineIndex(0);
+    closeTalk();
   }
 
   function openTalk(id: string) {
     chatters.current.get(id)?.start();
     setLineIndex(0);
+    setTopicId(null);
+    setPhase("lines");
     setBook(false);
+    setSeal(false);
     setTalkId(id);
   }
 
   function openBook() {
     setTalkId(null);
+    setSeal(false);
     setBook(true);
+  }
+
+  function openSeal() {
+    setTalkId(null);
+    setBook(false);
+    setSeal(true);
+  }
+
+  function ask(id: string) {
+    chatters.current.get(npc?.id ?? "")?.start();
+    setLineIndex(0);
+    setTopicId(id);
+    setPhase("lines");
   }
 
   useEffect(() => {
@@ -168,13 +222,28 @@ export function AtlasPresence({
         }
         return;
       }
+      if (seal) {
+        if (event.code === "Escape") {
+          event.preventDefault();
+          setSeal(false);
+        }
+        return;
+      }
       const talking = talkId != null;
-      const bookCloser = nearBook && (!nearest || bookDist <= nearest.dist);
-      if (!talking && !nearBook && !nearest) return;
-      if (event.code === "Escape") return;
+      const bookCloser = nearBook && (!nearest || bookDist <= nearest.dist) && !gateCloser;
+      if (!talking && !nearBook && !nearGate && !nearest) return;
+      if (event.code === "Escape") {
+        if (talking) {
+          event.preventDefault();
+          closeTalk();
+        }
+        return;
+      }
+      if (talking && phase === "topics") return;
       event.preventDefault();
       event.stopPropagation();
       if (talking) advance();
+      else if (gateCloser) openSeal();
       else if (bookCloser) openBook();
       else if (nearest) openTalk(nearest.npc.id);
     };
@@ -192,8 +261,12 @@ export function AtlasPresence({
       </div>
     );
   }
+  if (seal) {
+    return <SealPanel onClose={() => setSeal(false)} onDepart={onDepart} />;
+  }
 
   const showMute = Boolean(npc || nearest);
+  const choosing = phase === "topics" && Boolean(npc?.topics?.length);
   return (
     <>
       {showMute ? (
@@ -209,17 +282,22 @@ export function AtlasPresence({
           {save.mute ? "Sound off" : "Sound on"}
         </button>
       ) : null}
-      {npc && sequence ? (
+      {npc && active ? (
         <DialoguePanel
           npc={npc}
           line={shown}
-          typing={typing}
-          hint={lineIndex === sequence.lines.length - 1 && !typing ? "Dismiss" : "Continue"}
+          typing={typing && !choosing}
+          hint={choosing ? "Ask, or leave" : lineIndex === active.lines.length - 1 && !typing ? "Dismiss" : "Continue"}
+          topics={choosing ? npc.topics : undefined}
+          onTopic={ask}
+          onLeave={closeTalk}
           onAdvance={() => {
             chatters.current.get(npc.id)?.start();
             advance();
           }}
         />
+      ) : gateCloser ? (
+        <TalkPrompt label="Read the Conformal Gate" name="the Conformal Gate" onOpen={openSeal} />
       ) : nearest && (!nearBook || nearest.dist <= bookDist) ? (
         <TalkPrompt name={nearest.npc.name} onOpen={() => openTalk(nearest.npc.id)} />
       ) : nearBook ? (

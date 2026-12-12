@@ -238,7 +238,12 @@ export default function InteractiveAtlas() {
         <>
           <p className="ia-sr">Walk with the keys W A S D or the arrows. Drag the ground to look around. E or Enter speaks, and opens the grimoire at the altar. The stick on a touch screen moves Mister Why.</p>
           <WalkStick onChange={(x, y) => apiRef.current?.setMove(x, y)} />
-          <AtlasPresence walker={ui.walker} walking={ui.mode === "walk"} hold={holdLocomotion} />
+          <AtlasPresence
+            walker={ui.walker}
+            walking={ui.mode === "walk"}
+            hold={holdLocomotion}
+            onDepart={() => apiRef.current?.remember()}
+          />
         </>
       ) : null}
 

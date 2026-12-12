@@ -21,9 +21,10 @@ import { buildSquareThroat } from "./square-throat-pavilion";
 import { buildFairGarden } from "./garden";
 import { buildPrometheusFlame } from "./prometheus-flame";
 import { buildPrimeHand } from "./prime-hand";
-import { buildHalpatine, buildPauli } from "./npc/figure";
+import { buildHalpatine, buildPauli, buildPenrose } from "./npc/figure";
 import { buildBabelSign, buildPauliAltar } from "./npc/altar";
-import { BABEL_SIGN, HALPATINE, PAULI, PAULI_ALTAR } from "./npc/place";
+import { buildConformalGate } from "./conformal-gate";
+import { BABEL_SIGN, CONFORMAL_GATE, faceYaw, GATE_FACE, HALPATINE, PAULI, PAULI_ALTAR, PENROSE, PENROSE_FACE } from "./npc/place";
 import { WALK_BACK, WALK_LOOK } from "./framing";
 import { createWalker } from "./mister-why";
 import { captureAtlasResume, takeAtlasResume } from "./resume";
@@ -931,10 +932,20 @@ export function mountObservatory(canvas: HTMLCanvasElement, onChange: (ui: Atlas
   const babelSign = buildBabelSign();
   babelSign.position.set(BABEL_SIGN.x, BABEL_SIGN.y, BABEL_SIGN.z);
   scene.add(babelSign);
+  const penrose = buildPenrose();
+  penrose.group.position.set(PENROSE.x, PENROSE.y, PENROSE.z);
+  penrose.group.rotation.y = faceYaw(PENROSE.x, PENROSE.z, PENROSE_FACE.x, PENROSE_FACE.z);
+  scene.add(penrose.group);
+  const conformalGate = buildConformalGate(`${import.meta.env.BASE_URL || "/"}evert/jedi-penrose-poster.webp`);
+  conformalGate.group.position.set(CONFORMAL_GATE.x, CONFORMAL_GATE.y, CONFORMAL_GATE.z);
+  conformalGate.group.rotation.y = faceYaw(CONFORMAL_GATE.x, CONFORMAL_GATE.z, GATE_FACE.x, GATE_FACE.z);
+  scene.add(conformalGate.group);
   seatPauli = (y: number) => {
     pauli.group.position.y = y;
     pauliAltar.group.position.y = y;
     babelSign.position.y = y;
+    penrose.group.position.y = y;
+    conformalGate.group.position.y = y;
   };
 
   const garden = buildFairGarden();
@@ -2083,6 +2094,8 @@ export function mountObservatory(canvas: HTMLCanvasElement, onChange: (ui: Atlas
     halpatine.tick(time, reduced);
     pauli.tick(time, reduced);
     pauliAltar.tick(time, reduced);
+    penrose.tick(time, reduced);
+    conformalGate.tick(time, reduced);
     garden.cull(camera.position);
 
     for (const h of highlights) {

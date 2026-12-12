@@ -107,7 +107,87 @@ export const pauli: NpcDef = {
   ],
 };
 
-export const ATLAS_NPCS: NpcDef[] = [halpatine, pauli];
+const penrosePlate = `${base}npc/jedi-penrose-portrait.webp`;
+
+export const penrose: NpcDef = {
+  id: "penrose",
+  name: "Jedi Penrose",
+  title: "Guardian of the Secrets of the Light Side",
+  radius: 2.55,
+  idlePortrait: penrosePlate,
+  talkAnimation: penrosePlate,
+  talkFallback: penrosePlate,
+  chatter: { baseHz: 142, variance: 0.16, gain: 0.016 },
+  attribution:
+    "Fictional parody inspired by Roger Penrose’s scientific work. Not Roger Penrose, and not his words, views, or endorsement.",
+  realityUnlock: {
+    id: "conformal-gate",
+    level: 3,
+    implemented: false,
+    note: "The Conformal Gate is a seal. Nothing opens.",
+  },
+  topics: [
+    {
+      id: "light",
+      label: "The Light Side",
+      lines: [
+        "Light reveals the causal architecture of spacetime. It does not necessarily reveal every property of the metric responsible for that architecture.",
+        "A silhouette is a measurement, not a complete description of reality.",
+      ],
+    },
+    {
+      id: "evert",
+      label: "EVERT",
+      lines: [
+        "Our colleagues propose that what appears to be a planetary exterior might conceal a radically different interior geometry.",
+        "The mathematical constructions are interesting. The physical hypothesis is unproven.",
+        "I have therefore sealed the entrance until their instruments can distinguish an extraordinary possibility from an extraordinary mistake.",
+      ],
+    },
+    {
+      id: "vacuum",
+      label: "The vacuum",
+      lines: [
+        "A vacuum is not necessarily nothing.",
+        "But the existence of space does not establish that our vacuum occupies a metastable state.",
+        "If our colleagues wish to connect vacuum structure with geometry, they must supply a mechanism.",
+      ],
+    },
+    {
+      id: "enter",
+      label: "The entrance",
+      lines: [
+        "Not yet.",
+        "The Department of Interior Exterior Affairs has encountered some difficulties determining which direction the entrance should face.",
+      ],
+    },
+  ],
+  sequences: [
+    {
+      id: "return",
+      when: (save) => Boolean(save.npcs.penrose?.introCompleted),
+      lines: [
+        "The gate remains sealed.",
+        "I am told the engineers are making progress.",
+        "Curiously, they claim the construction site is getting larger on the inside.",
+      ],
+    },
+    {
+      id: "intro",
+      when: () => true,
+      lines: [
+        "Ah. Another traveler attempting to determine which side of reality they inhabit.",
+        "You have probably encountered our rather enthusiastic colleague, Emperor Halpatine.",
+        "He appears to believe that every sufficiently mysterious phenomenon requires an additional dimension.",
+        "Mathematics permits many extraordinary things. Nature is under no obligation to realize them.",
+        "Nevertheless, there is a question that troubles even the most disciplined geometer.",
+        "What remains of a universe when it loses its clocks, its rulers and its physical scale?",
+      ],
+    },
+  ],
+};
+
+export const ATLAS_NPCS: NpcDef[] = [halpatine, pauli, penrose];
 
 export function pickSequence(npc: NpcDef, save: AtlasSave) {
   return npc.sequences.find((seq) => seq.when(save)) ?? npc.sequences[npc.sequences.length - 1];

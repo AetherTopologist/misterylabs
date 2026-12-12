@@ -1,4 +1,4 @@
-import type { NpcDef } from "./types";
+import type { DialogueTopic, NpcDef } from "./types";
 
 export function DialoguePanel({
   npc,
@@ -6,16 +6,23 @@ export function DialoguePanel({
   typing,
   hint,
   onAdvance,
+  topics,
+  onTopic,
+  onLeave,
 }: {
   npc: NpcDef;
   line: string;
   typing: boolean;
   hint: string;
   onAdvance: () => void;
+  topics?: DialogueTopic[];
+  onTopic?: (id: string) => void;
+  onLeave?: () => void;
 }) {
+  const choosing = Boolean(topics?.length);
   return (
     <div className="npc-dock" role="dialog" aria-label={`${npc.name}, ${npc.title}`}>
-      <button type="button" className="npc-portrait" onClick={onAdvance}>
+      <button type="button" className={npc.id === "penrose" ? "npc-portrait npc-portrait-frame" : "npc-portrait"} onClick={choosing ? undefined : onAdvance}>
         <img
           src={typing ? npc.talkAnimation : npc.idlePortrait}
           alt=""
@@ -38,10 +45,22 @@ export function DialoguePanel({
           <span>{npc.title}</span>
         </p>
         <p className="npc-attrib">{npc.attribution}</p>
-        <button type="button" className="npc-body" onClick={onAdvance}>
+        <button type="button" className="npc-body" onClick={choosing ? undefined : onAdvance}>
           {line}
           {typing ? <i className="npc-caret" /> : null}
         </button>
+        {choosing ? (
+          <div className="npc-topics">
+            {topics?.map((topic) => (
+              <button key={topic.id} type="button" onClick={() => onTopic?.(topic.id)}>
+                {topic.label}
+              </button>
+            ))}
+            <button type="button" onClick={onLeave}>
+              Leave
+            </button>
+          </div>
+        ) : null}
         <p className="npc-foot">{hint}</p>
       </div>
     </div>
