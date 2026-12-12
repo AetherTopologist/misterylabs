@@ -1,0 +1,81 @@
+THE BOUNDARY · SUPPORTING ELECTROMAGNETIC–MATERIAL EXPERIMENT (CC-R2-C2)
+
+PLANAR INTERFACES ONLY.
+PRESCRIBED MATERIALS; NO MATERIAL MOTION COMPUTED.
+ARROWS ARE ELECTROMAGNETIC ENERGY FLUX, NOT AIR FLOW OR SPACETIME.
+
+Reference preset
+1 · Invisible boundary
+2 · Brewster window
+3 · Total internal reflection
+4 · Resonant slab
+5 · Absorbing slab
+6 · Evanescent barrier
+7a · Provisional Drude, dry air
+7b · Provisional Drude, humid air
+Custom (edited)
+Polarization
+TE (s): E ⟂ plane of incidence
+TM (p): H ⟂ plane of incidence
+Angle θ = 20.00°
+Frequency (MHz)
+Ambient ε (real)
+Material ε′
+Material loss ε″ ≥ 0
+Geometry
+Slab
+Half-space
+Thickness d (m)
+Display
+Cycle average (static)
+Phase fronts (animated)
+
+PROVISIONAL constant-ν Drude slab (n_e = 1e15 m⁻³ PRESCRIBED, ν from the provisional dry mobility), 20 m thick. No plasma is generated; the slab is a prescribed comparison region.
+
+ε_ambient = 1, ε_material = 1.00020 − 5.314e-2j, d = 20.00 m, ε_exit = 1; λ0 = 2.998 m, λ_ambient = 2.998 m. PROVISIONAL Drude ε (constant-ν model, ν from the provisional mobility source, n_e PRESCRIBED 1e15 m⁻³). Reference preset, not the engine operating point.
+
+Incident |Ẽ| (ambient only)
+Reflected |Ẽ| (ambient only)
+Transmitted |Ẽ| (all fields below z = 0)
+10^-3.0
+10^0.0
+V/m (peak phasor) · one log scale shared by incident, reflected, transmitted and total |Ẽ| (3 to 6 decades; ≤ marks a clipped floor, e.g. a reflection at rounding level)
+Total |Ẽ|
+Total |H̃| (own log scale)
+Phase arg(E_y)
+10^-5.6
+10^-2.6
+|H̃| A/m
+−180°
++180°
+arg(E_y); grey = node (|E_y| < 1e-3 of the local maximum): 0.0 %; dimmed = > 90° jump between cells: 0.0 %
+⟨S⟩ = ½Re(Ẽ×H̃*): colour |⟨S⟩|, arrows = direction of EM energy flux
+Dissipation p_abs = ½ωε0ε″|Ẽ|²
+Material geometry: Re ε (lossy regions tinted)
+10^-5.9
+10^-2.9
+|⟨S⟩| W/m²
+10^-6.8
+10^-3.8
+p_abs W/m³
+
+Slice: x (along the boundary) to the right, z (into the material) downward, 150² cells over 34.00 m (13.2 cells per ambient wavelength); dashed lines are the interfaces. The incident wave arrives from the top. Arrows are electromagnetic energy flux, not air flow, not material motion and not spacetime.
+
+Energy ledger (fractions of the incident normal flux)
+
+Reflected R	2.68625e-4
+Transmitted T (exits the last interface)	0.0935999
+Absorbed in layer 1: A by volumetric quadrature of p_abs (flux-difference check)	0.9061315 (0.9061315; |Δ| 4.30e-10)
+Closure 1 − R − T − ΣA (A independent of R and T)	-4.30e-10
+
+Power entering a layer is not the power absorbed there: what enters and is not absorbed leaves through the next interface (or is reflected back out). Absorption is integrated from the field, not taken as 1 − R − T.
+
+Boundary-condition residuals (relative, from independently assembled vector fields)
+
+z (m)	ΔE_t	ΔH_t	ΔD_n	ΔB_n
+0.000	2.29e-16	4.08e-17	0.00e+0	2.04e-17
+20.00	4.54e-17	1.89e-16	0.00e+0	7.46e-17
+
+No free surface charge or current is declared at dielectric interfaces; the residuals test continuity directly.
+
+Reproducible state: {"preset":"drude-dry","freqHz":100000000,"thetaDeg":20,"pol":"TE","ambientEps":1,"epsRe":1.00019548102116,"epsIm":0.05314300077481405,"geometry":"slab","d":20,"exitEps":1} · n = 150 · 34 ms (computed on change, not per frame)

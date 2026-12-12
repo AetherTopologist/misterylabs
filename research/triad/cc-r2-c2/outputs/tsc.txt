@@ -1,0 +1,24 @@
+src/components/ObservatoryForceGraph.tsx(16,10): error TS2614: Module '"react-force-graph-3d"' has no exported member 'ForceGraph3D'. Did you mean to use 'import ForceGraph3D from "react-force-graph-3d"' instead?
+src/components/ObservatoryGraph.tsx(232,9): error TS2322: Type '{ ref: MutableRefObject<any>; graphData: { nodes: { color: string; id: string; name: string; tier: AtlasGraphTier; description: string; whyItMatters?: string; ... 4 more ...; group?: number; }[]; links: { ...; }[]; }; ... 15 more ...; cameraPosition: { ...; }; }' is not assignable to type 'IntrinsicAttributes & ForceGraphProps<any, LinkObject<any, { source: any; target: any; relation?: string; strength?: number; }>> & { ...; }'.
+  Property 'cameraPosition' does not exist on type 'IntrinsicAttributes & ForceGraphProps<any, LinkObject<any, { source: any; target: any; relation?: string; strength?: number; }>> & { ...; }'.
+src/components/ResonanceSpheresAtlas.tsx(8,37): error TS2305: Module '"@/data/resonance_spheres_data"' has no exported member 'InspirationNode'.
+src/components/ResonanceSpheresAtlas.tsx(8,59): error TS2305: Module '"@/data/resonance_spheres_data"' has no exported member 'InspirationMedia'.
+src/instruments/flat-moon/doe.ts(325,44): error TS2550: Property 'replaceAll' does not exist on type 'string'. Do you need to change your target library? Try changing the 'lib' compiler option to 'es2021' or later.
+src/instruments/higher-dimensional/dancer-audio.ts(25,14): error TS2339: Property 'AudioContext' does not exist on type 'Window & { webkitAudioContext?: AudioCtor; }'.
+src/instruments/higher-dimensional/dancer-session.ts(618,7): error TS2367: This comparison appears to be unintentional because the types '2' and '1' have no overlap.
+src/instruments/hollow-flame/FlameTree.tsx(354,117): error TS2551: Property 'replaceAll' does not exist on type 'Register'. Did you mean 'replace'?
+  Property 'replaceAll' does not exist on type '"physical_correspondence"'.
+src/instruments/hollow-flame/Stage.tsx(450,18): error TS2352: Conversion of type 'EventDispatcher<{}>' to type '{ target: Vector3; update: () => void; }' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.
+  Type 'EventDispatcher<{}>' is missing the following properties from type '{ target: Vector3; update: () => void; }': target, update
+src/instruments/triad/ui/Viewport.tsx(602,20): error TS2352: Conversion of type 'EventDispatcher<{}>' to type '{ target: Vector3; }' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.
+  Property 'target' is missing in type 'EventDispatcher<{}>' but required in type '{ target: Vector3; }'.
+src/interactive-atlas/InteractiveAtlas.tsx(6,15): error TS2459: Module '"./cenotaph-budget"' declares 'LightTier' locally, but it is not exported.
+src/interactive-atlas/destinations.ts(10,15): error TS2459: Module '"./cenotaph-budget"' declares 'LightTier' locally, but it is not exported.
+src/interactive-atlas/dome-floor.ts(136,9): error TS2339: Property 'fog' does not exist on type 'Material<MaterialEventMap>'.
+src/interactive-atlas/dome-floor.ts(136,21): error TS2339: Property 'fog' does not exist on type 'Material<MaterialEventMap>'.
+src/interactive-atlas/north-passage.test.ts(5,44): error TS2459: Module '"./monument-cap"' declares 'CapGrid' locally, but it is not exported.
+src/interactive-atlas/scene.ts(10,87): error TS2459: Module '"./cenotaph-budget"' declares 'LightTier' locally, but it is not exported.
+src/interactive-atlas/terrace.test.ts(6,31): error TS2459: Module '"./monument-cap"' declares 'CapGrid' locally, but it is not exported.
+src/lib/atlasGraph.ts(93,3): error TS2741: Property 'tags' is missing in type '{ id: string; name: string; tier: "personal-resonance"; description: string; whyItMatters: string; influencedXPRIME: string; href: string; val: number; }' but required in type 'AtlasGraphNode'.
+src/lib/atlasGraph.ts(106,3): error TS2741: Property 'tags' is missing in type '{ id: string; name: string; tier: "personal-resonance"; description: string; whyItMatters: string; influencedXPRIME: string; val: number; }' but required in type 'AtlasGraphNode'.
+src/lib/atlasGraph.ts(118,3): error TS2741: Property 'tags' is missing in type '{ id: string; name: string; tier: "personal-resonance"; description: string; whyItMatters: string; influencedXPRIME: string; val: number; }' but required in type 'AtlasGraphNode'.

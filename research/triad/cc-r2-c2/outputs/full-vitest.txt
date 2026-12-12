@@ -1,0 +1,25 @@
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/instruments/higher-dimensional/mask-geometry.test.ts > hollow relief geometry > turns the supplied Einstein relief inward
+Error: ENOENT: no such file or directory, open '/workspace/attachments/EinsteinMask_Decimate013.glb'
+ ❯ decodeGlb src/instruments/higher-dimensional/mask-geometry.test.ts:48:16
+
+ ❯ src/instruments/higher-dimensional/mask-geometry.test.ts:158:17
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  src/instruments/higher-dimensional/mask-geometry.test.ts > hollow relief geometry > turns the supplied Tesla relief inward
+Error: ENOENT: no such file or directory, open '/workspace/attachments/TeslaMask_Decimate010.glb'
+ ❯ decodeGlb src/instruments/higher-dimensional/mask-geometry.test.ts:48:16
+
+ ❯ src/instruments/higher-dimensional/mask-geometry.test.ts:167:17
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed | 70 passed (71)
+      Tests  2 failed | 478 passed (480)
+   Start at  06:49:04
+   Duration  20.67s (transform 2.00s, setup 2.73s, collect 7.49s, tests 18.13s, environment 18.34s, prepare 4.26s)
+

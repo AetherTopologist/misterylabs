@@ -1,0 +1,15 @@
+
+/home/user/misterylabs/src/instruments/triad/sim/engine.ts
+   264:7   error  'hl' is never reassigned. Use 'const' instead  prefer-const
+  1128:13  error  'tx' is never reassigned. Use 'const' instead  prefer-const
+  1129:13  error  'ty' is never reassigned. Use 'const' instead  prefer-const
+  1130:13  error  'tz' is never reassigned. Use 'const' instead  prefer-const
+
+/home/user/misterylabs/src/instruments/triad/sim/topology.ts
+  228:7  error  'rx' is never reassigned. Use 'const' instead  prefer-const
+  229:7  error  'ry' is never reassigned. Use 'const' instead  prefer-const
+  230:7  error  'rz' is never reassigned. Use 'const' instead  prefer-const
+
+✖ 7 problems (7 errors, 0 warnings)
+  7 errors and 0 warnings potentially fixable with the `--fix` option.
+

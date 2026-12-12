@@ -1,0 +1,81 @@
+THE BOUNDARY · SUPPORTING ELECTROMAGNETIC–MATERIAL EXPERIMENT (CC-R2-C2)
+
+PLANAR INTERFACES ONLY.
+PRESCRIBED MATERIALS; NO MATERIAL MOTION COMPUTED.
+ARROWS ARE ELECTROMAGNETIC ENERGY FLUX, NOT AIR FLOW OR SPACETIME.
+
+Reference preset
+1 · Invisible boundary
+2 · Brewster window
+3 · Total internal reflection
+4 · Resonant slab
+5 · Absorbing slab
+6 · Evanescent barrier
+7a · Provisional Drude, dry air
+7b · Provisional Drude, humid air
+Custom (edited)
+Polarization
+TE (s): E ⟂ plane of incidence
+TM (p): H ⟂ plane of incidence
+Angle θ = 25.00°
+Frequency (MHz)
+Ambient ε (real)
+Material ε′
+Material loss ε″ ≥ 0
+Geometry
+Slab
+Half-space
+Thickness d (m)
+Display
+Cycle average (static)
+Phase fronts (animated)
+
+ε = 2.25 − 0.25j, d = 3 m: reflection, attenuated transmission and volumetric dissipation (prescribed reference, not air).
+
+ε_ambient = 1, ε_material = 2.25000 − 2.500e-1j, d = 3.000 m, ε_exit = 1; λ0 = 2.998 m, λ_ambient = 2.998 m. Prescribed reference medium (not air unless stated). Reference preset, not the engine operating point.
+
+Incident |Ẽ| (ambient only)
+Reflected |Ẽ| (ambient only)
+Transmitted |Ẽ| (all fields below z = 0)
+10^-3.0
+10^0.0
+V/m (peak phasor) · one log scale shared by incident, reflected, transmitted and total |Ẽ| (3 to 6 decades; ≤ marks a clipped floor, e.g. a reflection at rounding level)
+Total |Ẽ|
+Total |H̃| (own log scale)
+Phase arg(H_y)
+10^-5.5
+10^-2.5
+|H̃| A/m
+−180°
++180°
+arg(H_y); grey = node (|H_y| < 1e-3 of the local maximum): 0.0 %; dimmed = > 90° jump between cells: 0.0 %
+⟨S⟩ = ½Re(Ẽ×H̃*): colour |⟨S⟩|, arrows = direction of EM energy flux
+Dissipation p_abs = ½ωε0ε″|Ẽ|²
+Material geometry: Re ε (lossy regions tinted)
+10^-5.9
+10^-2.9
+|⟨S⟩| W/m²
+10^-6.3
+10^-3.3
+p_abs W/m³
+
+Slice: x (along the boundary) to the right, z (into the material) downward, 150² cells over 11.99 m (37.5 cells per ambient wavelength); dashed lines are the interfaces. The incident wave arrives from the top. Arrows are electromagnetic energy flux, not air flow, not material motion and not spacetime.
+
+Energy ledger (fractions of the incident normal flux)
+
+Reflected R	0.0190522
+Transmitted T (exits the last interface)	0.3225838
+Absorbed in layer 1: A by volumetric quadrature of p_abs (flux-difference check)	0.6583640 (0.6583640; |Δ| 9.44e-15)
+Closure 1 − R − T − ΣA (A independent of R and T)	9.55e-15
+
+Power entering a layer is not the power absorbed there: what enters and is not absorbed leaves through the next interface (or is reflected back out). Absorption is integrated from the field, not taken as 1 − R − T.
+
+Boundary-condition residuals (relative, from independently assembled vector fields)
+
+z (m)	ΔE_t	ΔH_t	ΔD_n	ΔB_n
+0.000	3.65e-16	1.45e-16	4.22e-17	0.00e+0
+3.000	1.96e-16	2.88e-16	1.17e-16	0.00e+0
+
+No free surface charge or current is declared at dielectric interfaces; the residuals test continuity directly.
+
+Reproducible state: {"preset":"absorbing","freqHz":100000000,"thetaDeg":25,"pol":"TM","ambientEps":1,"epsRe":2.25,"epsIm":0.25,"geometry":"slab","d":3,"exitEps":1} · n = 150 · 43 ms (computed on change, not per frame)

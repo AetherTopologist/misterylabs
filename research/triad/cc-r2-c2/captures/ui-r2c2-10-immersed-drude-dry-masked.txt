@@ -1,0 +1,73 @@
+THE IMMERSED FIELD · SUPPORTING ELECTROMAGNETIC–MATERIAL EXPERIMENT (CC-R2-C1)
+
+INFINITE HOMOGENEOUS MEDIUM.
+NO FINITE BUBBLE OR INTERFACE.
+NO MATERIAL MOTION COMPUTED.
+
+Homogeneous medium
+Neutral dry air, sea level (ITU-R P.453, lossless)
+Prescribed lossless dielectric ε_r = 4
+Prescribed absorbing medium ε_r = 2.25 − 0.25j
+Provisional dry-air Drude (prescribed n_e)
+Provisional humid-air Drude (1.5 % H₂O, prescribed n_e)
+Prescribed n_e (m⁻³)
+
+C · Engine-delivered VACUUM moments (engine.sources() after the vacuum energy budget) reused unchanged as a prescribed fixture. NOT a power-qualified operating point in the medium: the budget was computed for vacuum radiation, and source impedance, mutual loading and the power the sources would actually deliver into the medium are NOT COMPUTED.
+
+Dry-air Drude, n_e = 1.0e+15 m⁻³: ε_r = 1.00020 − 5.31e-2j, μ_r = 1 (assumed), k = 2.0968 − 5.57e-2j m⁻¹, η = 376.3 + 10.0j Ω, field e-fold 18.0 m, intensity e-fold 8.98 m (absorbing). PROVISIONAL: ν from Milloy, Reid & Crompton, Aust. J. Phys. 28, 231 (1975), doi:10.1071/PH750231 (dry, 294 K, abstract-level verification); n_e PRESCRIBED, not generated; ε_bg ITU-R P.453.
+
+VACUUM
+HOMOGENEOUS MEDIUM
+DIFFERENCE
+
+|Ẽ| electric field magnitude (peak phasor)
+
+10^-0.7
+10^2.3
+V/m · shared by vacuum and medium
+−2 decades
++2 decades
+log10(|Ẽ_medium|/|Ẽ_vacuum|)
+
+|H̃| magnetic field magnitude (peak phasor)
+
+10^-3.4
+10^-0.3
+A/m · shared by vacuum and medium
+−2 decades
++2 decades
+log10(|H̃_medium|/|H̃_vacuum|)
+
+Phase arg(Ẽ·n̂), n̂ = orbit normal
+
+−180°
++180°
+rad (−π…π) · shared by vacuum and medium
+−180°
++180°
+phase(medium) − phase(vacuum), wrapped to ±180° (bar ends = ±180°)
+
+Phase masks: grey = |Ẽ·n̂| below 0.001 × the local |Ẽ| (phase undefined there; attenuation alone is never masked): vacuum 0.9 %, medium 2.6 %. Dimmed = phase jumps more than 90° to a neighbouring cell (singularity or structure finer than the grid; Nyquist compliance does not exclude this): vacuum 17.9 %, medium 8.1 %. The difference panel is grey wherever either side is masked.
+
+Energy flux ⟨S⟩ = ½Re(Ẽ×H̃*): colour |⟨S⟩|, arrows = in-plane direction
+
+10^-4.4
+10^1.7
+W/m² · shared by vacuum and medium
+−2 decades
++2 decades
+log10(|⟨S⟩_medium|/|⟨S⟩_vacuum|)
+
+Dissipation p_abs = ½ωε0ε″|Ẽ|²
+
+0 everywhere (lossless)
+10^-5.5
+10^0.6
+W/m³ · shared by vacuum and medium
+10^-5.5
+10^0.6
+medium − vacuum = medium (vacuum dissipates nothing), W/m³
+
+Slice: orbit plane, 149 m square about the formation origin, 250² cells of 0.60 m (λ vacuum 3.00 m, λ medium 3.00 m), e₁ to the right, e₂ up; black dots are the live sources; dark red cells are inside the 4 m exclusion radius (fields withheld). Arrows show the direction of the time-averaged electromagnetic energy flux ⟨S⟩, not moving air, not material displacement and not spacetime.
+
+At the ring interior, 0.7R along e₁: |Ẽ| 8.72e+1 → 3.17e+1 V/m, |H̃| 1.90e-1 → 8.38e-2 A/m, p_abs 1.49e-1 W/m³. Snapshot: engine t = 2.000 s; the ring sample lies on the world-fixed e₁ axis while the sources spin, so these values depend on t. The medium fills all space, including around the sources: there is no bubble edge and no interface. Source impedance, mutual loading and the power the sources would deliver into this medium are not computed. 96 ms.

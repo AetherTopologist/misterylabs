@@ -1,0 +1,16 @@
+engine t after reset + 120 × 1/60 s steps: 2.0000 s
+default settings.boundary = false; .bureau-boundary elements = 0
+page rAF rate, Boundary OFF (baseline): 19.0 Hz (headless swiftshader)
+recompute, Boundary OFF, run 1: 3.11 ms
+recompute, Boundary OFF, run 2: 3.05 ms
+recompute, Boundary ON, run 1: 3.46 ms (the Boundary view is not part of recompute)
+recompute, Boundary ON, run 2: 2.87 ms (the Boundary view is not part of recompute)
+setBoundary per preset (150² grid + ledger, on change only): invisible 45.9 ms (view 45.7 ms); brewster 27.6 ms (view 27.4 ms); tir 23.5 ms (view 23.4 ms); resonant 28.2 ms (view 28.1 ms); absorbing 23.0 ms (view 22.7 ms); evanescent 21.7 ms (view 21.6 ms); drude-dry 22.1 ms (view 21.7 ms); drude-humid 21.8 ms (view 21.7 ms)
+page rAF rate, Boundary ON, cycle-average mode: 17.7 Hz
+animated phase fronts: page rAF rate while playing 16.5 Hz (headless swiftshader)
+after toggling off: store.boundary = null; .bureau-boundary elements = 0
+recompute, Immersed ON (eps4, λ/5 grid), run 1: 95.16 ms
+recompute, Immersed ON (eps4, λ/5 grid), run 2: 86.36 ms
+desktop page errors: 0 
+mobile geometry {"vw":390,"left":22.59375,"right":367.40625,"cardScroll":343,"cardClient":343,"docScroll":390,"overflowingDescendants":0}
+mobile page errors: 0

@@ -1,0 +1,38 @@
+
+ RUN  v3.2.4 /home/user/misterylabs
+
+ ✓ src/instruments/triad/sim/immersed.test.ts (20 tests) 665ms
+   ✓ CC-R2-C1 energy accounting > multi-source closure (engine geometry at 10 MHz, interference included): shell enclosing all sources closes; single-source powers do not add  429ms
+ ✓ src/instruments/triad/sim/dipoleBoundary.test.ts (12 tests) 1321ms
+   ✓ CC-R2-C2 C2-C Sommerfeld vertical dipole > quasi-static limit: the Sommerfeld reflected field approaches the K-image near field as k·h → 0 (and only then)  462ms
+   ✓ CC-R2-C2 C2-C Sommerfeld vertical dipole > energy closure: Poynting flux through a closed surface in the source medium equals the fixed-moment power drawn at the source  615ms
+ ✓ src/instruments/triad/sim/qualify.test.ts (14 tests) 736ms
+   ✓ origin, motion and clock diagnostics (CC-R1B) > three clocks: q follows emitter winding only; mechanical rotation obeys a_m(α) = a_m(0) e^{−jmα}  306ms
+ ✓ src/instruments/triad/sim/medium.test.ts (29 tests) 540ms
+ ✓ src/instruments/triad/sim/immersedQuality.test.ts (6 tests) 489ms
+ ✓ src/instruments/triad/sim/harmonics.test.ts (13 tests) 262ms
+ ✓ src/instruments/triad/sim/collisions.test.ts (21 tests) 97ms
+ ✓ src/instruments/triad/sim/boundaryView.test.ts (13 tests) 112ms
+ ✓ src/instruments/triad/sim/symmetry.test.ts (20 tests) 113ms
+ ✓ src/instruments/triad/ui/rideControl.test.ts (3 tests) 84ms
+ ✓ src/instruments/triad/sim/parity.test.ts (5 tests) 97ms
+ ✓ src/instruments/triad/sim/layers.test.ts (11 tests) 52ms
+ ✓ src/instruments/triad/sim/topology.test.ts (6 tests) 28ms
+ ✓ src/instruments/triad/sim/interface.test.ts (17 tests) 38ms
+ ✓ src/instruments/triad/sim/airframe.test.ts (3 tests) 15ms
+ ✓ src/instruments/triad/sim/sampling.test.ts (4 tests) 16ms
+ ✓ src/instruments/triad/sim/qed.test.ts (4 tests) 2ms
+ ✓ src/instruments/triad/sim/presets.test.ts (12 tests) 6721ms
+   ✓ experiment presets > replays the control cliff as the same ω sequence and crosses saturation without arming the bore  1086ms
+   ✓ experiment presets > sweeps amplitude through E/Es = 1 without arming the vacuum bore or the anchor  639ms
+   ✓ experiment presets > compares null A/B on amplitude only and flags a geometry mismatch if one appears  330ms
+   ✓ experiment result cards > replays the cliff card identically, including at 0.25×  2085ms
+   ✓ experiment result cards > keeps phase fixed on the seat bend and seats fixed on the phase break  1075ms
+   ✓ experiment result cards > reports Schwinger crossings without a transport transition  760ms
+   ✓ experiment result cards > flags only the selected null variable and copies a citation record  369ms
+
+ Test Files  18 passed (18)
+      Tests  213 passed (213)
+   Start at  06:55:45
+   Duration  7.79s (transform 712ms, setup 754ms, collect 1.71s, tests 11.39s, environment 5.09s, prepare 1.16s)
+

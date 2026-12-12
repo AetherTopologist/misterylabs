@@ -1,4 +1,4 @@
-# TRIAD research archive (CC-R0 to CC-R2-C1)
+# TRIAD research archive (CC-R0 to CC-R2-C2)
 
 This folder holds the **historical evidence** behind the TRIAD continuum-coupling review checkpoints: reports, raw outputs, the scripts that produced them, and UI captures.
 
@@ -17,6 +17,7 @@ Files were copied byte-for-byte from the working scratch area of the Claude Code
 | CC-R2-A | Medium Gate: read-only constitutive diagnostics | `65a00e2` | archive `c0a6e5f`, implementation `471fc63`, evidence `08983c8` | `ccr-34f5446e-480y3b-r2a` | `cc-r2-a/` |
 | CC-R2-B | Material data qualification: collision data, averaging, energy-loss bounds, completeness | `08983c8` | implementation `8643e9a`, evidence commit adding `cc-r2-b/` | `ccr-34f5446e-480y3b-r2b` | `cc-r2-b/` |
 | CC-R2-C1 | The Immersed Field: separate homogeneous-medium dipole kernel (supporting experiment) | `fc43453` (implementation checkpoint `8643e9a`) | implementation `ff3c676`, then evidence commit adding `cc-r2-c1/` | `ccr-34f5446e-480y3b-r2c1` | `cc-r2-c1/` |
+| CC-R2-C2 | The Boundary: planar interfaces, layered continua, dipole over a half-space (supporting experiment) | `e6c789e` (implementation checkpoint `ff3c676`) | implementation commit, then evidence commit adding `cc-r2-c2/` | `ccr-34f5446e-480y3b-r2c2` | `cc-r2-c2/` |
 
 This archive was committed on `ccr-34f5446e-480y3b-r2a`, on top of `65a00e2`, *before* any CC-R2-A implementation commit. Later CC-R2-A evidence goes in `cc-r2-a/`, committed separately.
 
@@ -46,6 +47,14 @@ cc-r2-c1/   TRIAD-CC-R2-C1_report.md (13 deliverables, R2-C2 interface design no
             `npx tsx research/triad/cc-r2-c1/scripts/<name>.ts`; shot-r2c1.cjs takes the output directory as its
             argument and needs the preinstalled Playwright and a fresh dev server on 127.0.0.1:5179).
             No external data were retrieved and no external terms were accepted in this phase.
+cc-r2-c2/   TRIAD-CC-R2-C2_report.md (15 deliverables, C3 architecture note), outputs/ (planar.md, dipole.md,
+            convergence.md, nulls-floor.md, reconcile-ring.md, symmetry-boundary.md, perf.md, regressions.txt,
+            triad-tests.txt, tsc/eslint/build logs, r1b-sweep-rerun.md, r1b-sweep-diff.txt), captures/
+            (ui-r2c2-1..12 png/txt, browser-check.txt), scripts/ (repository-relative tsx scripts, run from the repo
+            root with `npx tsx research/triad/cc-r2-c2/scripts/<name>.ts`; shot-r2c2.cjs takes the output directory
+            as its argument, needs a fresh dev server on 127.0.0.1:5179, and uses the preinstalled Chromium at
+            /opt/pw-browsers/chromium when present, overridable with TRIAD_CHROME). No external data were retrieved
+            and no external terms were accepted in this phase.
 cc-r2-d0/   TRIAD-CC-R2-D0_design_report.md, outputs/calc.out (benchmark and operating-point numbers),
             scripts/ (calc.ts, delivered.ts)
 ```

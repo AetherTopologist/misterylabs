@@ -1,0 +1,18 @@
+CC-R2-C2 regressions (branch ccr-34f5446e-480y3b-r2c2, working tree before the implementation commit; baseline e6c789e)
+
+Full vitest (npx vitest run): 71 files, 480 tests: 478 passed, 2 failed.
+  Failures: src/instruments/higher-dimensional/mask-geometry.test.ts (Einstein and Tesla relief GLB), the same 2
+  pre-existing failures recorded at every CC-R2 checkpoint; unrelated to TRIAD. Baseline: 419 passed + 2 failed.
+  +59 new tests: immersedQuality 6, interface 17, layers 11, dipoleBoundary 12, boundaryView 13.
+TRIAD tests (npx vitest run src/instruments/triad): 18 files, 213 passed (baseline 154). Log: triad-tests.txt.
+Typecheck (npx tsc --noEmit -p tsconfig.app.json): 24 lines, identical to baseline; 1 TRIAD line, pre-existing
+  (ui/Viewport.tsx:602). Log: tsc.txt.
+ESLint repo (npx eslint .): 38 problems (23 errors, 15 warnings), identical to baseline. Log: eslint-repo.txt.
+ESLint TRIAD (npx eslint src/instruments/triad): 7 errors, identical to baseline (prefer-const in engine.ts and
+  topology.ts). No new findings in new or edited files. Log: eslint-triad.txt.
+Build (npx vite build): success (chunk-size advisory only, pre-existing). Log: build.txt.
+R1B sweep (npx tsx scripts/triad-cc-r1b-sweep.ts) vs research/triad/cc-r1b/outputs/sweep.md, lines containing
+  timing excluded: 0 differing lines (r1b-sweep-diff.txt empty). Rerun: r1b-sweep-rerun.md.
+Engine isolation: git diff e6c789e -- src/instruments/triad/sim/fields.ts src/instruments/triad/sim/engine.ts is
+  empty. The Boundary view is not computed in useBureau.recompute (browser: recompute 3.2–3.3 ms with the Boundary
+  off, 3.0–4.2 ms on; see captures/browser-check.txt).
