@@ -77,7 +77,7 @@ export function voxelize(spec: RegionSpec): Lattice & { volumeExact: number; d0:
   const N = cells.length;
   const V = shapeVolume(spec.shape);
   const d = spec.exactSpacing ? d0 : Math.cbrt(V / N);
-  let mn = [Infinity, Infinity, Infinity], mx = [-Infinity, -Infinity, -Infinity];
+  const mn = [Infinity, Infinity, Infinity], mx = [-Infinity, -Infinity, -Infinity];
   for (const c of cells) for (let a = 0; a < 3; a++) { mn[a] = Math.min(mn[a], c[a]); mx[a] = Math.max(mx[a], c[a]); }
   const idx = new Int32Array(3 * N);
   cells.forEach((c, j) => { for (let a = 0; a < 3; a++) idx[3 * j + a] = c[a] - mn[a]; });
@@ -85,6 +85,5 @@ export function voxelize(spec: RegionSpec): Lattice & { volumeExact: number; d0:
   const cen = spec.centre ?? [0, 0, 0];
   const origin: V3 = [cen[0] + (mn[0] + off) * d, cen[1] + (mn[1] + off) * d, cen[2] + (mn[2] + off) * d];
   const eps = bodyPos.map((b) => (typeof spec.eps === "function" ? spec.eps(b.map((v) => (v * d) / d0) as V3) : spec.eps));
-  mn = mn; mx = mx;
   return { d, n: [mx[0] - mn[0] + 1, mx[1] - mn[1] + 1, mx[2] - mn[2] + 1], idx, eps, origin, volumeExact: V, d0, bodyPos };
 }

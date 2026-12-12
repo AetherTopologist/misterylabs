@@ -103,16 +103,17 @@ describe("Boundary display mask", () => {
 describe("Boundary isolation", () => {
   it("the engine, field and topology modules do not import the boundary modules", () => {
     const here = dirname(fileURLToPath(import.meta.url));
-    const boundary = /from\s+["']\.\/(interface|dipoleBoundary|boundaryView)["']/;
+    // CC-R2-C3: the finite-region modules are L-B material modules and join the isolated set
+    const boundary = /from\s+["']\.\/(interface|dipoleBoundary|boundaryView|mie|volumeIntegral|finiteRegion|finiteRegionDiagnostics)["']/;
     const offenders: string[] = [];
     for (const f of readdirSync(here)) {
       if (!f.endsWith(".ts") || f.endsWith(".test.ts")) continue;
-      if (["interface.ts", "dipoleBoundary.ts", "boundaryView.ts", "bureau.ts", "domains.ts"].includes(f)) continue;
+      if (["interface.ts", "dipoleBoundary.ts", "boundaryView.ts", "bureau.ts", "domains.ts", "mie.ts", "volumeIntegral.ts", "finiteRegion.ts", "finiteRegionDiagnostics.ts"].includes(f)) continue;
       if (boundary.test(readFileSync(join(here, f), "utf8"))) offenders.push(f);
     }
     assert.deepEqual(offenders, []);
     // the boundary modules themselves never import the engine
-    for (const f of ["interface.ts", "dipoleBoundary.ts", "boundaryView.ts"]) assert.doesNotMatch(readFileSync(join(here, f), "utf8"), /from\s+["']\.\/engine["']/);
+    for (const f of ["interface.ts", "dipoleBoundary.ts", "boundaryView.ts", "mie.ts", "volumeIntegral.ts", "finiteRegion.ts", "finiteRegionDiagnostics.ts"]) assert.doesNotMatch(readFileSync(join(here, f), "utf8"), /from\s+["']\.\/engine["']/);
   });
 });
 

@@ -18,7 +18,7 @@ export const DOMAINS: Domain[] = [
   { id: "L-Φ", name: "Source phase", status: "prescribed", modules: ["engine.ts (phaseA..C, controller)"], note: "Emitter phases and winding. Phase ordering is not material rotation." },
   { id: "L-F", name: "Fields", status: "computed", modules: ["fields.ts", "topology.ts", "symmetry.ts", "harmonics.ts", "qed.ts", "immersed.ts (CC-R2-C1, separate kernel)", "immersedCompare.ts"], note: "Frozen-position Hertzian-dipole phasors. Default kernel: vacuum. CC-R2-C1 adds a separate kernel for an infinite homogeneous isotropic medium with prescribed ε_r (no finite region, no interface). No mutual impedance or back-reaction." },
   { id: "L-M", name: "Medium", status: "prescribed + diagnostic", modules: ["medium.ts (Medium Gate)"], note: "Prescribed medium state; read-only constitutive diagnostics. No evolving state, no generated ionization, no write-back." },
-  { id: "L-B", name: "Boundary / material", status: "prescribed", modules: ["interface.ts (CC-R2-C2, planar interfaces and layered stacks)", "dipoleBoundary.ts (PEC images, Sommerfeld vertical dipole over a half-space, quasi-static image)", "boundaryView.ts (The Boundary card)"], note: "CC-R2-C2: reference solvers for PRESCRIBED planar media only (plane waves on interfaces and slabs; a vertical dipole over a half-space). They read no engine state, and no boundary enters the engine's field calculation: the TRIAD sources still radiate into unbounded space, and the airframe does not scatter. No finite 3D region (C3 design only)." },
+  { id: "L-B", name: "Boundary / material", status: "prescribed", modules: ["interface.ts (CC-R2-C2, planar interfaces and layered stacks)", "dipoleBoundary.ts (PEC images, Sommerfeld vertical dipole over a half-space, quasi-static image)", "boundaryView.ts (The Boundary card)", "mie.ts (CC-R2-C3, Mie sphere reference)", "volumeIntegral.ts + finiteRegion.ts (CC-R2-C3, coupled-dipole solver for a PRESCRIBED finite 3D region)", "finiteRegionDiagnostics.ts (CC-R2-C3, read-only TRIAD adapter + feasibility)"], note: "CC-R2-C3: a prescribed finite 3D region can be solved off-engine (research scripts and tests only) at reduced electrical size; the default 96 m / 100 MHz formation is refused as computationally infeasible. CC-R2-C2: reference solvers for PRESCRIBED planar media only (plane waves on interfaces and slabs; a vertical dipole over a half-space). They read no engine state, and no boundary enters the engine's field calculation: the TRIAD sources still radiate into unbounded space, and the airframe does not scatter. No finite 3D region (C3 design only)." },
   { id: "L-S", name: "Spacetime", status: "conceptual", modules: [], note: "Future prescribed-geometry lane (e.g. Natário zero-expansion metric). Not derived from L-F or L-M. Not implemented." },
   { id: "L-T", name: "Temporal architecture", status: "conceptual", modules: [], note: "Future comparative oscillator / time-crystal taxonomy lane. TRIAD's imposed phases are not a time crystal. Not implemented." },
   { id: "X", name: "Exchange ledgers", status: "bookkeeping", modules: ["ledger.ts", "engine.ts (energy budget)"], note: "Computed, estimated, unavailable and not-evaluable terms are kept distinct. No closure is claimed." },
@@ -56,7 +56,9 @@ export type RideId =
   | "temporal-crystal"
   | "immersed-field"
   | "the-boundary"
-  | "molecular-choir";
+  | "molecular-choir"
+  | "the-finite-region"
+  | "the-living-continuum";
 
 export type RideRole = "flagship" | "ride" | "supporting experiment" | "future conceptual";
 
@@ -93,6 +95,37 @@ export const RIDE_DOMAINS: { id: RideId; title: string; reads: DomainId[]; mustL
     mustLabel: "conceptual microscopic-to-macroscopic ride; NOT IMPLEMENTED; no collision-resolved response is shown until qualified cross-section data exist",
     dependsOn: "qualified electron–molecule cross-section data (none retrieved in CC-R2-B) and a solved EEDF",
   },
+  {
+    id: "the-finite-region",
+    role: "supporting experiment",
+    title: "The Finite Region",
+    reads: ["L-F", "L-M", "L-B"],
+    mustLabel: "PRESCRIBED FINITE REGION; REDUCED ELECTRICAL SIZE (not the 96 m / 100 MHz operating point); fixed impressed moments, no source loading; NO MATERIAL MOTION COMPUTED; no transport",
+  },
+  {
+    id: "the-living-continuum",
+    role: "future conceptual",
+    title: "The Living Continuum",
+    reads: ["L-M", "L-F", "X"],
+    mustLabel: "conceptual coupled field–material dynamics ride (CC-R3-D0 design only); NOT IMPLEMENTED; no material flow is shown until a qualified continuum model and rate data exist",
+    dependsOn: "CC-R3 stages A–F (see research/triad/cc-r2-c3/r3-d0-living-continuum.md) and qualified collision/rate data",
+  },
+];
+
+/**
+ * CC-R2-C3 flagship progression (Parting the Continuum). Status is honest: "available" means an implemented,
+ * qualified reference exists (not that the engine computes it at its operating point).
+ */
+export const FLAGSHIP_STAGES: { stage: number; name: string; status: "available" | "reference only" | "not implemented" }[] = [
+  { stage: 1, name: "Sources and phase (L-G, L-Φ)", status: "available" },
+  { stage: 2, name: "Vacuum fields, harmonics, nulls (L-F)", status: "available" },
+  { stage: 3, name: "Prescribed medium diagnostics (L-M)", status: "available" },
+  { stage: 4, name: "Infinite homogeneous medium (The Immersed Field)", status: "available" },
+  { stage: 5, name: "Planar boundaries (The Boundary)", status: "available" },
+  { stage: 6, name: "Finite prescribed region (The Finite Region)", status: "reference only" },
+  { stage: 7, name: "Electromagnetic momentum and stress", status: "reference only" },
+  { stage: 8, name: "Material response and flow (The Living Continuum)", status: "not implemented" },
+  { stage: 9, name: "Metric / spacetime (Parting the Waters, independent lane)", status: "not implemented" },
 ];
 
 /**
@@ -112,4 +145,6 @@ export const RIDE_ACCESS: Record<RideId, string> = {
   "immersed-field": "flagship → Field Bureau → 'The Immersed Field' (off by default)",
   "the-boundary": "flagship → Field Bureau → 'The Boundary' (off by default)",
   "molecular-choir": "not reachable (future conceptual; blocked on qualified collision data)",
+  "the-finite-region": "no UI entry point in CC-R2-C3 (Bureau card designed, not built); solver reachable through tests and research scripts only",
+  "the-living-continuum": "not reachable (future conceptual; CC-R3-D0 design only)",
 };
