@@ -279,3 +279,39 @@ Source models: A fixed moment and C engine-delivered VACUUM moment as a fixture 
 Mandatory banner: INFINITE HOMOGENEOUS MEDIUM. NO FINITE BUBBLE OR INTERFACE. NO MATERIAL MOTION COMPUTED.
 
 Not changed: engine.ts, fields.ts (the default kernel), controller, defaults, topology, symmetry, harmonics. No finite regions, interfaces, material motion, ionization kinetics, confinement, metric deformation or temporal-crystal dynamics. L-S and L-T remain independent and unconnected. Constants note: μ0 ε0 c² − 1 = 4.7e-10 in fields.ts (CODATA 2018 μ0 with the pre-2019 ε0), which limits vacuum identity checks to ~1e-9; fields.ts was deliberately left unchanged.
+
+## CC-R2-C2 The Boundary: planar interfaces, layered media and a dipole over a half-space (supporting experiment)
+
+```
+sim/interface.ts        plane wave from a lossless ambient onto passive planar media. exp(+jωt) peak phasors, passive
+                        branch Im k_z ≤ 0 (radicand conditioned at grazing). Tangential V/I formalism: Y_TE = k_z/(ωμ),
+                        Z_TM = k_z/(ωε). Stable Airy/Redheffer recursion on reflection coefficients with log-amplitude
+                        accumulation (no transfer-matrix overflow; tested to κd = 1e5). Coefficients in every amplitude
+                        basis (tangential, H-field, E-field: for TM, t_E = (η2/η1) t_H ≠ 1 + r_E). Fields by scalar
+                        formulas and, independently, by explicit vector plane waves; ⟨S⟩; p_abs; energy ledger with
+                        absorption from VOLUMETRIC QUADRATURE (graded Gauss–Legendre), compared with flux differences;
+                        BC residuals (E_t, H_t, D_n, B_n; PEC σ_f and K_f). Refuses lossy ambient, active media,
+                        θ ∉ [0°, 90°) and a PEC ambient.                                             (new)
+sim/dipoleBoundary.ts   PEC images (p_img = 2(p·n̂)n̂ − p) and closed-form power ratios; quasi-static image with a
+                        validity flag (k·max(2h, r) < 0.1); Sommerfeld vertical electric dipole over a half-space
+                        (real-axis integration with branch-point grading, evanescent/propagating separation, power
+                        from the reflected field at the source, surface closure). Refuses Re ε2 ≤ 0 (surface-plasmon
+                        pole not handled). The horizontal dipole over a dielectric is a design note only.     (new)
+sim/boundaryView.ts     The Boundary view model: 8 reference presets, x–z grid, ledger, residuals, phase-mask classifier.
+                        Reads no engine state.                                                       (new)
+sim/immersedCompare.ts  C1 reconciliation: absolute cancellation floor (1e-6 of max |B̃|) with `resolvable` flag;
+                        local phase-quality classifier (low amplitude vs unresolved).
+sim/bureau.ts           Immersed grid ≤ λ/5; settings boundary (default false) and boundaryState; setBoundary computes the
+                        Boundary view on change only (not in recompute); ImmersedView carries engine t.
+sim/domains.ts          L-B lists the boundary modules (status prescribed, reference only); ride the-boundary (supporting
+                        experiment, reads L-F, L-M, L-B); RIDE_ACCESS navigation map (no coupling).
+ui/BoundaryCard.tsx     incident / reflected / transmitted / total |E|, |H|, phase (masked), ⟨S⟩ with arrows, p_abs,
+                        geometry; shared log scales (3–6 decades); ledger; residuals; reproducible state line; animated
+                        phase fronts (rAF, slow motion, separate mode, pausable at fixed ωt).        (new)
+ui/fieldColor.ts        colour maps shared by the Immersed and Boundary cards.                       (new)
+ui/ImmersedCard.tsx     phase masks, engine snapshot time.
+```
+
+Mandatory banner: PLANAR INTERFACES ONLY. PRESCRIBED MATERIALS; NO MATERIAL MOTION COMPUTED. ARROWS ARE ELECTROMAGNETIC ENERGY FLUX, NOT AIR FLOW OR SPACETIME.
+
+Not changed: engine.ts, fields.ts, controller, defaults, topology, symmetry, harmonics. No boundary enters the engine's field calculation; the airframe does not scatter. No finite 3D region (C3 is design only), material motion, force density, ionization kinetics, metric deformation or temporal-crystal dynamics. The constants floor (μ0ε0c² − 1 = 4.7e-10) limits TE energy closures and the PEC surface-current check to ~1e-9; TM closures reach rounding.

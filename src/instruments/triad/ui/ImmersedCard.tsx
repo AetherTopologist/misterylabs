@@ -1,45 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { useBureau, type ImmersedView } from "../sim/bureau";
-import { IMMERSED_BANNER, IMMERSED_MEDIA, SOURCE_MODEL_TEXT, type ImmersedMediumId, type SliceSet } from "../sim/immersedCompare";
+import { DIV_MID, MASK_LOW, SEQ, cyclic, dim, diverging, ramp, type RGB, type Scale } from "./fieldColor";
+import { IMMERSED_BANNER, IMMERSED_MEDIA, PHASE_FLOOR_REL, SOURCE_MODEL_TEXT, phaseQuality, type ImmersedMediumId, type SliceSet } from "../sim/immersedCompare";
 
 /**
  * CC-R2-C1 The Immersed Field. Vacuum and homogeneous-medium fields of the SAME source fixture, side by side,
  * on synchronized scales. A comparison view only: no scene effect, no animation, no material motion.
  */
 
-type RGB = [number, number, number];
-const SEQ: RGB[] = [
-  [12, 18, 40],
-  [28, 64, 120],
-  [24, 128, 150],
-  [96, 180, 110],
-  [230, 210, 90],
-  [255, 248, 210],
-];
-const DIV_NEG: RGB = [70, 140, 230];
-const DIV_MID: RGB = [40, 44, 54];
-const DIV_POS: RGB = [235, 160, 50];
-
-function ramp(stops: RGB[], t: number): RGB {
-  const x = Math.max(0, Math.min(1, t)) * (stops.length - 1);
-  const i = Math.min(stops.length - 2, Math.floor(x));
-  const f = x - i;
-  return [0, 1, 2].map((c) => Math.round(stops[i][c] + (stops[i + 1][c] - stops[i][c]) * f)) as RGB;
-}
-function diverging(t: number): RGB {
-  const a = Math.max(-1, Math.min(1, t));
-  const end = a < 0 ? DIV_NEG : DIV_POS;
-  const f = Math.abs(a);
-  return [0, 1, 2].map((c) => Math.round(DIV_MID[c] + (end[c] - DIV_MID[c]) * f)) as RGB;
-}
-function cyclic(rad: number): RGB {
-  const h = ((rad / (2 * Math.PI)) % 1 + 1) % 1;
-  const k = (n: number) => (n + h * 6) % 6;
-  const f = (n: number) => 1 - Math.max(0, Math.min(k(n), 4 - k(n), 1));
-  return [Math.round(60 + 170 * f(5)), Math.round(60 + 170 * f(3)), Math.round(60 + 170 * f(1))];
-}
-
-type Scale = { lo: number; hi: number } | null;
 /** Shared log10 range over both solutions (1st to 99.5th percentile of valid, positive cells). */
 function sharedLog(a: Float64Array, b: Float64Array, ia: Uint8Array, ib: Uint8Array): Scale {
   const v: number[] = [];
@@ -163,7 +131,10 @@ type Row = {
   diffUnit: string;
   arrows?: boolean;
   undersampled?: string;
+  note?: string;
 };
+
+
 
 function rows(view: ImmersedView): Row[] {
   const { vac, med } = view;
@@ -174,13 +145,22 @@ function rows(view: ImmersedView): Row[] {
   const hS = sharedLog(vac.hAbs, med.hAbs, vac.invalid, med.invalid);
   const sS = sharedLog(vac.sAbs, med.sAbs, vac.invalid, med.invalid);
   const pS = lossy ? sharedLog(med.pAbs, med.pAbs, med.invalid, med.invalid) : null;
-  const ph = (s: SliceSet): Paint => (k) => (s.invalid[k] ? null : cyclic(s.phase[k]));
+  const qv = phaseQuality(vac);
+  const qm = phaseQuality(med);
+  const ph = (s: SliceSet, q: Uint8Array): Paint => (k) => (s.invalid[k] ? null : q[k] === 1 ? MASK_LOW : q[k] === 2 ? dim(cyclic(s.phase[k])) : cyclic(s.phase[k]));
+  const share = (q: Uint8Array, c: number) => {
+    let a = 0;
+    let t = 0;
+    for (let k = 0; k < q.length; k++) if (q[k] !== 3) { t++; if (q[k] === c) a++; }
+    return t ? ((100 * a) / t).toFixed(1) : "0";
+  };
+  const phaseNote = `Phase masks: grey = |Ẽ·n̂| below ${PHASE_FLOOR_REL} × the local |Ẽ| (phase undefined there; attenuation alone is never masked): vacuum ${share(qv, 1)} %, medium ${share(qm, 1)} %. Dimmed = phase jumps more than 90° to a neighbouring cell (singularity or structure finer than the grid; Nyquist compliance does not exclude this): vacuum ${share(qv, 2)} %, medium ${share(qm, 2)} %. The difference panel is grey wherever either side is masked.`;
   const lam = Math.min(view.lambdaVacM, view.lambdaMedM);
   const under = view.cellM > lam / 2 ? `UNDER-SAMPLED: cell ${view.cellM.toFixed(2)} m > λ/2 = ${(lam / 2).toFixed(2)} m. Phase not drawn (it would alias).` : undefined;
   return [
     { key: "E", title: "|Ẽ| electric field magnitude (peak phasor)", unit: "V/m", vac: logPaint(vac, vac.eAbs, eS), med: logPaint(med, med.eAbs, eS), diff: ratio(vac.eAbs, med.eAbs), scale: eS, kind: "seq", diffKind: "div", diffUnit: "log10(|Ẽ_medium|/|Ẽ_vacuum|)" },
     { key: "H", title: "|H̃| magnetic field magnitude (peak phasor)", unit: "A/m", vac: logPaint(vac, vac.hAbs, hS), med: logPaint(med, med.hAbs, hS), diff: ratio(vac.hAbs, med.hAbs), scale: hS, kind: "seq", diffKind: "div", diffUnit: "log10(|H̃_medium|/|H̃_vacuum|)" },
-    { key: "phase", title: "Phase arg(Ẽ·n̂), n̂ = orbit normal", unit: "rad (−π…π)", vac: ph(vac), med: ph(med), diff: (k) => (vac.invalid[k] || med.invalid[k] ? null : diverging(Math.atan2(Math.sin(med.phase[k] - vac.phase[k]), Math.cos(med.phase[k] - vac.phase[k])) / Math.PI)), kind: "cyc", diffKind: "div", diffUnit: "phase(medium) − phase(vacuum), wrapped to ±180° (bar ends = ±180°)", undersampled: under },
+    { key: "phase", title: "Phase arg(Ẽ·n̂), n̂ = orbit normal", unit: "rad (−π…π)", vac: ph(vac, qv), med: ph(med, qm), diff: (k) => (vac.invalid[k] || med.invalid[k] ? null : qv[k] !== 0 || qm[k] !== 0 ? MASK_LOW : diverging(Math.atan2(Math.sin(med.phase[k] - vac.phase[k]), Math.cos(med.phase[k] - vac.phase[k])) / Math.PI)), kind: "cyc", diffKind: "div", diffUnit: "phase(medium) − phase(vacuum), wrapped to ±180° (bar ends = ±180°)", undersampled: under, note: phaseNote },
     { key: "S", title: "Energy flux ⟨S⟩ = ½Re(Ẽ×H̃*): colour |⟨S⟩|, arrows = in-plane direction", unit: "W/m²", vac: logPaint(vac, vac.sAbs, sS), med: logPaint(med, med.sAbs, sS), diff: ratio(vac.sAbs, med.sAbs), scale: sS, kind: "seq", diffKind: "div", diffUnit: "log10(|⟨S⟩_medium|/|⟨S⟩_vacuum|)", arrows: true },
     { key: "pabs", title: "Dissipation p_abs = ½ωε0ε″|Ẽ|²", unit: "W/m³", vac: "zero", med: lossy ? logPaint(med, med.pAbs, pS) : "zero", diff: lossy ? logPaint(med, med.pAbs, pS) : "zero", scale: pS, kind: "seq", diffKind: "seq", diffUnit: "medium − vacuum = medium (vacuum dissipates nothing), W/m³" },
   ];
@@ -268,6 +248,7 @@ export function ImmersedCard({ view }: { view: ImmersedView | null }) {
                 })}
                 <Legend kind={r.kind} scale={r.scale} unit={`${r.unit} · shared by vacuum and medium`} />
                 <Legend kind={r.diffKind} scale={r.diffKind === "seq" ? r.scale : undefined} unit={r.diffUnit} />
+                {r.note && !r.undersampled ? <p className="immersed-rownote" data-phase-mask>{r.note}</p> : null}
               </div>
             ))}
           </div>
@@ -275,7 +256,7 @@ export function ImmersedCard({ view }: { view: ImmersedView | null }) {
             Slice: orbit plane, {view.span.toFixed(0)} m square about the formation origin, {view.vac.n}² cells of {view.cellM.toFixed(2)} m (λ vacuum {view.lambdaVacM.toFixed(2)} m, λ medium {Number.isFinite(view.lambdaMedM) ? view.lambdaMedM.toFixed(2) : "∞"} m), e₁ to the right, e₂ up; black dots are the live sources; dark red cells are inside the 4 m exclusion radius (fields withheld). Arrows show the direction of the time-averaged electromagnetic energy flux ⟨S⟩, not moving air, not material displacement and not spacetime.
           </p>
           <p className="bureau-note">
-            At the {view.point.label}: |Ẽ| {fmt(view.point.vac.eAbs)} → {fmt(view.point.med.eAbs)} V/m, |H̃| {fmt(view.point.vac.hAbs)} → {fmt(view.point.med.hAbs)} A/m, p_abs {fmt(view.point.med.pAbs)} W/m³. The medium fills all space, including around the sources: there is no bubble edge and no interface. Source impedance, mutual loading and the power the sources would deliver into this medium are not computed. {view.elapsedMs.toFixed(0)} ms.
+            At the {view.point.label}: |Ẽ| {fmt(view.point.vac.eAbs)} → {fmt(view.point.med.eAbs)} V/m, |H̃| {fmt(view.point.vac.hAbs)} → {fmt(view.point.med.hAbs)} A/m, p_abs {fmt(view.point.med.pAbs)} W/m³. Snapshot: engine t = {view.simTime.toFixed(3)} s; the ring sample lies on the world-fixed e₁ axis while the sources spin, so these values depend on t. The medium fills all space, including around the sources: there is no bubble edge and no interface. Source impedance, mutual loading and the power the sources would deliver into this medium are not computed. {view.elapsedMs.toFixed(0)} ms.
           </p>
         </>
       )}

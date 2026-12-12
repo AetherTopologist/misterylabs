@@ -863,3 +863,19 @@
   .triad-root .immersed-legend, .triad-root .immersed-legend + .immersed-legend { grid-column: 1 / -1; }
   .triad-root .immersed-banner { font-size: 0.72rem; }
 }
+.bureau-immersed .immersed-rownote { grid-column: 1 / -1; margin: 2px 0 6px; font-size: 11px; color: #9aa7b8; line-height: 1.35; }
+/* CC-R2-C2 The Boundary */
+.triad-root .boundary-panel { margin: 0; display: flex; flex-direction: column; gap: 2px; }
+.triad-root .boundary-panel figcaption { font-size: 0.7rem; opacity: 0.85; line-height: 1.25; }
+.triad-root .boundary-grid .boundary-legend { grid-column: 1 / -1; }
+.triad-root .boundary-grid .immersed-legend + .immersed-legend.boundary-legend { grid-column: 1 / -1; }
+.triad-root .boundary-anim { display: flex; flex-direction: column; gap: 2px; }
+.triad-root .boundary-ledger table { width: 100%; border-collapse: collapse; font-size: 0.74rem; }
+.triad-root .boundary-ledger td, .triad-root .boundary-ledger th { border-bottom: 1px solid #263040; padding: 2px 4px; text-align: left; vertical-align: top; }
+.triad-root .boundary-ledger td:last-child { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.triad-root .boundary-state { font-family: ui-monospace, monospace; font-size: 0.66rem; word-break: break-all; }
+@media (max-width: 700px) {
+  .triad-root .boundary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .triad-root .boundary-ledger td:last-child { white-space: normal; }
+}
+.triad-root .bureau-boundary .medium-field { flex: 1 1 9rem; }

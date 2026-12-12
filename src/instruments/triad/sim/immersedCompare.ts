@@ -97,6 +97,8 @@ export type SliceSet = {
   eAbs: Float64Array;
   hAbs: Float64Array;
   phase: Float64Array;
+  /** |Ẽ·n̂|, the magnitude of the component whose phase is shown (V/m). */
+  cAbs: Float64Array;
   /** in-plane ⟨S⟩ components along e1, e2 (W/m²) and |⟨S⟩| */
   s1: Float64Array;
   s2: Float64Array;
@@ -114,6 +116,7 @@ export function immersedSlice(dipoles: Dipole[], freqHz: number, m: HomogeneousM
     eAbs: new Float64Array(n * n),
     hAbs: new Float64Array(n * n),
     phase: new Float64Array(n * n),
+    cAbs: new Float64Array(n * n),
     s1: new Float64Array(n * n),
     s2: new Float64Array(n * n),
     sAbs: new Float64Array(n * n),
@@ -135,6 +138,7 @@ export function immersedSlice(dipoles: Dipole[], freqHz: number, m: HomogeneousM
       out.eAbs[k] = pm.eAbs;
       out.hAbs[k] = pm.hAbs;
       out.phase[k] = pm.phase;
+      out.cAbs[k] = Math.hypot(f.E.xr * axes.n.x + f.E.yr * axes.n.y + f.E.zr * axes.n.z, f.E.xi * axes.n.x + f.E.yi * axes.n.y + f.E.zi * axes.n.z);
       out.s1[k] = pm.S.x * axes.e1.x + pm.S.y * axes.e1.y + pm.S.z * axes.e1.z;
       out.s2[k] = pm.S.x * axes.e2.x + pm.S.y * axes.e2.y + pm.S.z * axes.e2.z;
       out.sAbs[k] = Math.hypot(pm.S.x, pm.S.y, pm.S.z);
@@ -142,6 +146,45 @@ export function immersedSlice(dipoles: Dipole[], freqHz: number, m: HomogeneousM
     }
   }
   return out;
+}
+
+// ---------------------------------------------------------------- phase reliability (CC-R2-C2 §1)
+/** 0 reliable · 1 low amplitude (phase undefined or rounding-dominated) · 2 locally unresolved (phase jumps > π/2
+ *  to a neighbour cell: a phase singularity or a structure finer than the grid) · 3 withheld (exclusion radius). */
+export type PhaseQuality = 0 | 1 | 2 | 3;
+export const PHASE_FLOOR_REL = 1e-3;
+export const PHASE_JUMP_MAX = Math.PI / 2;
+
+/**
+ * Classify each slice cell's displayed phase arg(Ẽ·n̂).
+ * - Low amplitude: |Ẽ·n̂| ≤ PHASE_FLOOR_REL × |Ẽ| at the SAME cell (the shown component is locally negligible: at a
+ *   zero of Ẽ·n̂ the phase is undefined; summation rounding is ~1e-16 |Ẽ|, far below this floor), or exactly zero.
+ *   The criterion is LOCAL on purpose: a floor relative to the slice maximum would mask attenuated but perfectly
+ *   defined phase in lossy media, repeating the attenuation-versus-cancellation confusion.
+ * - Unresolved: the wrapped phase difference to any of the 4 neighbours exceeds PHASE_JUMP_MAX (fewer than 4 cells
+ *   per local phase period). Nyquist (cell < λ/2) only bounds the jump below π for a single plane wave, and near
+ *   interference zeros the local phase gradient is unbounded, so Nyquist compliance does NOT imply resolved phase.
+ */
+export function phaseQuality(s: SliceSet): Uint8Array {
+  const n = s.n;
+  const q = new Uint8Array(n * n);
+  const wrap = (a: number) => Math.abs(Math.atan2(Math.sin(a), Math.cos(a)));
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+    const k = j * n + i;
+    if (s.invalid[k]) { q[k] = 3; continue; }
+    if (!(s.cAbs[k] > 0) || !(s.cAbs[k] > PHASE_FLOOR_REL * s.eAbs[k])) { q[k] = 1; continue; }
+    let jump = 0;
+    for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const ii = i + di;
+      const jj = j + dj;
+      if (ii < 0 || jj < 0 || ii >= n || jj >= n) continue;
+      const kk = jj * n + ii;
+      if (s.invalid[kk]) continue;
+      jump = Math.max(jump, wrap(s.phase[kk] - s.phase[k]));
+    }
+    q[k] = jump > PHASE_JUMP_MAX ? 2 : 0;
+  }
+  return q;
 }
 
 // ---------------------------------------------------------------- null search (generic, medium-aware)
@@ -154,7 +197,11 @@ export type NullHitC1 = {
   cancellation: number;
   /** ratio < 0.02 (CC-R1A threshold; conflates attenuation with cancellation in lossy media). */
   verified: boolean;
-  /** cancellation < 0.02 and the hit is interior to the search box. */
+  /** Σ_i |B̃_i| at the hit (T): the denominator of the cancellation ratio. */
+  denominator: number;
+  /** denominator ≥ the declared floor (see nullSearchC1). Below it the cancellation ratio is not interpreted. */
+  resolvable: boolean;
+  /** cancellation < 0.02, denominator above the floor, and the hit is interior to the search box. */
   interference: boolean;
   distanceToSource: number;
 };
@@ -167,7 +214,15 @@ const nearest = (p: Vec, ds: Dipole[]) => Math.min(Infinity, ...live(ds).map((d)
  * topology.searchNulls (half-width 1.2R in plane, half-thickness 0.45R), refined by a shrinking-step pattern
  * search CONFINED to the box. Each hit carries the CC-R1A median ratio and a cancellation ratio.
  */
-export function nullSearchC1(dipoles: Dipole[], freqHz: number, m: HomogeneousMedium, axes: Axes, radius: number, kind: NullKindC1, phase = 0, n = 9, halo = R_MIN * 1.75): { hits: NullHitC1[]; scale: number } {
+export const CANCEL_FLOOR_REL = 1e-6;
+/**
+ * Denominator floor for the cancellation ratio (CC-R2-C2). A hit is classified as an interference null only if
+ * Σ_i |B̃_i| ≥ max(absFloor, CANCEL_FLOOR_REL × max finite |B̃| on the search grid): contributions more than
+ * 120 dB below the strongest field in the box are treated as negligible, whatever their ratio.
+ * Note (proved in the tests): |Σ B_i| / Σ|B_i| < ε forces Σ_{i≠max} |B_i| ≥ (1 − ε)/(1 + ε) |B_max|, so a small ratio
+ * already requires at least two comparable contributions; the floor adds the missing ABSOLUTE criterion.
+ */
+export function nullSearchC1(dipoles: Dipole[], freqHz: number, m: HomogeneousMedium, axes: Axes, radius: number, kind: NullKindC1, phase = 0, n = 9, halo = R_MIN * 1.75, absFloor = 0): { hits: NullHitC1[]; scale: number; floor: number } {
   const w = wave(freqHz, m);
   const ls = live(dipoles);
   const c = Math.cos(phase);
@@ -195,7 +250,7 @@ export function nullSearchC1(dipoles: Dipole[], freqHz: number, m: HomogeneousMe
       const B = bOf(f, m);
       sum += Math.sqrt(B.xr ** 2 + B.xi ** 2 + B.yr ** 2 + B.yi ** 2 + B.zr ** 2 + B.zi ** 2);
     }
-    return sum > 0 ? val(p) / sum : Infinity;
+    return { ratio: sum > 0 ? val(p) / sum : Infinity, sum };
   };
   const at = (u: number, v: number, ww: number): Vec => ({
     x: axes.origin.x + axes.e1.x * u + axes.e2.x * v + axes.n.x * ww,
@@ -209,6 +264,16 @@ export function nullSearchC1(dipoles: Dipole[], freqHz: number, m: HomogeneousMe
   }
   const fin = grid.map((g) => g.b).filter(Number.isFinite).sort((a, b) => a - b);
   const scale = fin.length ? fin[fin.length >> 1] : 0;
+  // the floor always uses the cycle-amplitude |B̃| (not the instantaneous projection)
+  let bmax = 0;
+  for (const g of grid) {
+    if (!Number.isFinite(g.b)) continue;
+    const f = fieldInMedium(dipoles, g.p, freqHz, m, { wave: w });
+    if (f.invalid) continue;
+    const B = bOf(f, m);
+    bmax = Math.max(bmax, Math.sqrt(B.xr ** 2 + B.xi ** 2 + B.yr ** 2 + B.yi ** 2 + B.zr ** 2 + B.zi ** 2));
+  }
+  const floor = Math.max(absFloor, CANCEL_FLOOR_REL * bmax);
   const idx = (i: number, j: number, k: number) => (k * n + j) * n + i;
   const seeds: Vec[] = [{ ...axes.origin }];
   for (let k = 1; k < n - 1; k++) for (let j = 1; j < n - 1; j++) for (let i = 1; i < n - 1; i++) {
@@ -243,10 +308,11 @@ export function nullSearchC1(dipoles: Dipole[], freqHz: number, m: HomogeneousMe
     const l = local(p);
     const interior = Math.abs(l.u) < half - 1e-2 && Math.abs(l.v) < half - 1e-2 && Math.abs(l.w) < thick - 1e-2;
     const cr = cancellation(p);
-    hits.push({ p, ratio, cancellation: cr, verified: ratio < 0.02, interference: interior && cr < 0.02, distanceToSource: nearest(p, dipoles) });
+    const resolvable = cr.sum >= floor && cr.sum > 0;
+    hits.push({ p, ratio, cancellation: cr.ratio, denominator: cr.sum, resolvable, verified: ratio < 0.02, interference: interior && resolvable && cr.ratio < 0.02, distanceToSource: nearest(p, dipoles) });
   }
   hits.sort((a, b) => a.cancellation - b.cancellation);
-  return { hits, scale };
+  return { hits, scale, floor };
 }
 
 // ---------------------------------------------------------------- symmetry and harmonic content

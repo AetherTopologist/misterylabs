@@ -8,6 +8,7 @@ import { setUserIntentListener, withoutUserIntent } from "../sim/intent";
 import { MECHANISMS, researchFor, type MechanismId } from "../sim/research";
 import { useTriad } from "../sim/store";
 import { ImmersedCard } from "./ImmersedCard";
+import { BoundaryCard } from "./BoundaryCard";
 import type { Params } from "../sim/types";
 
 function still(extra: Partial<Params>) {
@@ -133,6 +134,7 @@ export function FieldBureau() {
   const spectro = useBureau((s) => s.spectro);
   const medium = useBureau((s) => s.medium);
   const immersed = useBureau((s) => s.immersed);
+  const boundary = useBureau((s) => s.boundary);
   const ride = useBureau((s) => s.ride);
   const note = useBureau((s) => s.note);
   const shotA = useBureau((s) => s.shotA);
@@ -300,6 +302,12 @@ export function FieldBureau() {
         </button>
       </div>
       {settings.immersed ? <ImmersedCard view={immersed} /> : null}
+      <div className="bureau-actions">
+        <button className="btn" data-bureau="boundary" data-on={settings.boundary} onClick={() => useBureau.getState().setBoundary({ on: !settings.boundary })}>
+          {settings.boundary ? "The Boundary on" : "The Boundary"}
+        </button>
+      </div>
+      {settings.boundary ? <BoundaryCard view={boundary} /> : null}
       {settings.advanced ? (
         <div className="bureau-advanced">
         <div className="bureau-actions">

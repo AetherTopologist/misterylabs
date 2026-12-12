@@ -13,6 +13,7 @@ import { buildLedger, type LedgerReport } from "./ledger";
 import { evaluateMedium, mediumPreset, mediumSamplePoint, withElectronDensity, type MediumReport, type SampleId, type SourceState } from "./medium";
 import type { QedReadout } from "./types";
 import { fieldInMedium, wave, type HomogeneousMedium, type Wave } from "./immersed";
+import { DEFAULT_BOUNDARY_STATE, boundaryView, type BoundaryState, type BoundaryView } from "./boundaryView";
 import { DEFAULT_IMMERSED_NE, immersedMedium, immersedSlice, pointMetrics, type ImmersedMediumId, type PointMetrics, type SliceSet } from "./immersedCompare";
 import {
   instantOf,
@@ -48,6 +49,9 @@ export type BureauSettings = SurveySettings & {
   immersedMedium: ImmersedMediumId;
   /** Prescribed n_e for the Drude media (m⁻³). null keeps DEFAULT_IMMERSED_NE. */
   immersedNe: number | null;
+  /** CC-R2-C2 The Boundary. Off by default; prescribed plane wave on prescribed planar media; reads no engine state. */
+  boundary: boolean;
+  boundaryState: BoundaryState;
 };
 
 export type FieldShot = {
@@ -125,6 +129,8 @@ export const DEFAULT_BUREAU: BureauSettings = {
   immersed: false,
   immersedMedium: "drude-dry",
   immersedNe: null,
+  boundary: false,
+  boundaryState: DEFAULT_BOUNDARY_STATE,
 };
 
 export type MediumView = { report: MediumReport; ledger: LedgerReport; elapsedMs: number };
@@ -182,6 +188,8 @@ export type ImmersedView = {
   lambdaMedM: number;
   /** Live source positions in slice coordinates (u along e1, v along e2, metres from the formation origin). */
   sources: { u: number; v: number }[];
+  /** engine simulation time of the snapshot (s): with the settings, this reproduces the view. */
+  simTime: number;
   elapsedMs: number;
 };
 
@@ -197,8 +205,9 @@ export function immersedView(settings: Pick<BureauSettings, "immersedMedium" | "
   const w = wave(form.freqHz, medium);
   const lambdaVacM = 299792458 / form.freqHz;
   const lambdaMedM = w.k.re > 0 ? (2 * Math.PI) / w.k.re : Infinity;
-  // cell ≤ λ/3 of the shorter wavelength where affordable (56 … 192 cells per side)
-  const n = nOverride ?? Math.max(56, Math.min(192, Math.ceil(span / (Math.min(lambdaVacM, lambdaMedM) / 3)) + 1));
+  // CC-R2-C2: cell ≤ λ/5 of the shorter wavelength (56 … 256 cells per side). λ/3 met Nyquist but left most of the
+  // phase panel with > 90° neighbour jumps (research/triad/cc-r2-c2/outputs/convergence.md).
+  const n = nOverride ?? Math.max(56, Math.min(256, Math.ceil(span / (Math.min(lambdaVacM, lambdaMedM) / 5)) + 1));
   const sample = mediumSamplePoint("ring", { origin: form.origin, e1: form.e1 }, form.radius, dipoles);
   return {
     medium,
@@ -223,6 +232,7 @@ export function immersedView(settings: Pick<BureauSettings, "immersedMedium" | "
         const r = { x: d.x - form.origin.x, y: d.y - form.origin.y, z: d.z - form.origin.z };
         return { u: r.x * form.e1.x + r.y * form.e1.y + r.z * form.e1.z, v: r.x * form.e2.x + r.y * form.e2.y + r.z * form.e2.z };
       }),
+    simTime: engine.now(),
     elapsedMs: performance.now() - t0,
   };
 }
@@ -236,6 +246,8 @@ type BureauStore = {
   spectro: SpectroView | null;
   medium: MediumView | null;
   immersed: ImmersedView | null;
+  /** The Boundary view. Computed by setBoundary only (never in recompute: it depends on no engine state). */
+  boundary: BoundaryView | null;
   view: ViewGeom | null;
   shotA: FieldShot | null;
   shotB: FieldShot | null;
@@ -245,6 +257,8 @@ type BureauStore = {
   setSettings: (partial: Partial<BureauSettings>) => void;
   setProbe: (probeM: number | null) => void;
   setRide: (ride: string | null) => void;
+  /** Toggle / update The Boundary and recompute its (engine-independent) view. */
+  setBoundary: (partial: { on?: boolean; state?: BoundaryState }) => void;
   recompute: (detail?: SurveySettings["nullDetail"]) => void;
   compareShots: () => void;
 };
@@ -330,6 +344,7 @@ export const useBureau = create<BureauStore>((set, get) => ({
   spectro: null,
   medium: null,
   immersed: null,
+  boundary: null,
   view: null,
   shotA: null,
   shotB: null,
@@ -339,6 +354,11 @@ export const useBureau = create<BureauStore>((set, get) => ({
   setSettings: (partial) => set({ settings: { ...get().settings, ...partial } }),
   setProbe: (probeM) => set({ probeM }),
   setRide: (ride) => set({ ride }),
+  setBoundary: ({ on, state }) => {
+    const prev = get().settings;
+    const settings = { ...prev, boundary: on ?? prev.boundary, boundaryState: state ?? prev.boundaryState };
+    set({ settings, boundary: settings.boundary ? boundaryView(settings.boundaryState) : null });
+  },
   recompute: (detail) => {
     const prev = get().settings;
     const settings = detail && detail !== prev.nullDetail ? { ...prev, nullDetail: detail } : prev;
