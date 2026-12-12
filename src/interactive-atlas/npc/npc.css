@@ -101,9 +101,31 @@
   font-size: 0.75rem;
 }
 @keyframes npc-blink { 50% { opacity: 0; } }
+.npc-topics { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.45rem; }
+.npc-topics button, .ev-seal-actions a, .ev-seal-actions button {
+  border: 1px solid rgba(143, 208, 196, 0.55);
+  background: #101614;
+  color: #f4efe6;
+  min-height: 2.75rem;
+  padding: 0.35rem 0.7rem;
+  font: inherit;
+  font-size: 0.82rem;
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+}
+.ev-seal-dock { width: min(34rem, calc(100vw - 1.6rem)); }
+.ev-seal-dock .npc-box { max-height: min(46vh, 22rem); overflow: auto; }
+.ev-seal-line { margin: 0.45rem 0 0; color: #f3e2b0; font-family: Palatino, "Palatino Linotype", serif; }
+.ev-seal-copy { margin: 0.4rem 0 0; font-size: 0.88rem; line-height: 1.4; color: #f4efe6; }
+.ev-seal-actions { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.7rem; }
+.npc-portrait-frame { aspect-ratio: 3 / 4; width: 7.4rem; }
+.npc-portrait-frame img { object-fit: cover; object-position: center 18%; }
 @media (max-width: 800px) {
   .npc-dock, .npc-prompt { bottom: 8.4rem; }
   .npc-portrait { width: 8.8rem; height: auto; }
+  .npc-portrait-frame { width: 6.2rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   .npc-caret { animation: none; }

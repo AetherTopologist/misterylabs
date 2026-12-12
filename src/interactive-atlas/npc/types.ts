@@ -15,6 +15,12 @@ export type AtlasSave = {
   npcs: Record<string, NpcMemory>;
 };
 
+export type DialogueTopic = {
+  id: string;
+  label: string;
+  lines: string[];
+};
+
 export type DialogueSequence = {
   id: string;
   when: (save: AtlasSave) => boolean;
@@ -40,6 +46,8 @@ export type NpcDef = {
   sequences: DialogueSequence[];
   realityUnlock: RealityUnlock;
   attribution: string;
+  /** Optional questions. Linear NPCs omit them and dismiss at the last line. */
+  topics?: DialogueTopic[];
   /** World billboard. Dialogue keeps idlePortrait when this is set. */
   billboard?: string;
   billboardAspect?: number;
