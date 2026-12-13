@@ -1,0 +1,54 @@
+
+ RUN  v3.2.4 /home/user/misterylabs
+
+ ✓ src/instruments/triad/sim/volumeIntegral.test.ts (10 tests) 5010ms
+   ✓ C3-B benchmarks > electrostatic sphere: interior field ≈ uniform 3/(ε+2) E0 at x = 0.01  444ms
+   ✓ C3-B benchmarks > Rayleigh and Mie spheres: Q_ext, Q_abs within 2 % in the QUALIFIED domain (|m| ≤ 1.6, x ≤ 2, 16 across); residual < 1e-9  1207ms
+   ✓ C3-B benchmarks > OUTSIDE the qualified domain: m = 2 − 0.5j, x = 0.5, 16 across misses 2 % (measured 2.9 %); error falls with resolution  642ms
+   ✓ C3-B benchmarks > energy balance: independent far-field C_sca equals C_ext − C_abs (lossless and absorbing)  956ms
+   ✓ C3-B benchmarks > scattered near field outside the sphere agrees with Mie within 3 % (x = 1, m = 1.5)  307ms
+   ✓ C3-B benchmarks > rotated incidence: cubic-symmetric lattice gives identical Q for z/x incidence; diagonal incidence within 1 %  935ms
+   ✓ C3-B benchmarks > two interacting spheres: the coupling term C_ext(pair) − 2 C_ext(one) decays with separation  479ms
+ ✓ src/instruments/triad/sim/presets.test.ts (12 tests) 5029ms
+   ✓ experiment presets > replays the control cliff as the same ω sequence and crosses saturation without arming the bore  1003ms
+   ✓ experiment presets > sweeps amplitude through E/Es = 1 without arming the vacuum bore or the anchor  539ms
+   ✓ experiment result cards > replays the cliff card identically, including at 0.25×  1349ms
+   ✓ experiment result cards > keeps phase fixed on the seat bend and seats fixed on the phase break  769ms
+   ✓ experiment result cards > reports Schwinger crossings without a transport transition  536ms
+ ✓ src/instruments/triad/sim/dipoleBoundary.test.ts (12 tests) 1396ms
+   ✓ CC-R2-C2 C2-C Sommerfeld vertical dipole > quasi-static limit: the Sommerfeld reflected field approaches the K-image near field as k·h → 0 (and only then)  483ms
+   ✓ CC-R2-C2 C2-C Sommerfeld vertical dipole > energy closure: Poynting flux through a closed surface in the source medium equals the fixed-moment power drawn at the source  691ms
+ ✓ src/instruments/triad/sim/mie.test.ts (16 tests) 1363ms
+   ✓ C3-A benchmarks > 11. independent volumetric absorption from internal fields equals Q_ext − Q_sca  776ms
+ ✓ src/instruments/triad/sim/thermal.test.ts (9 tests) 698ms
+   ✓ R3-A Gaussian heat diffusion (3D) > matches the free-space Gaussian within 2 % of the initial peak; insulated box conserves energy  444ms
+ ✓ src/instruments/triad/sim/immersed.test.ts (20 tests) 673ms
+   ✓ CC-R2-C1 energy accounting > multi-source closure (engine geometry at 10 MHz, interference included): shell enclosing all sources closes; single-source powers do not add  439ms
+ ✓ src/instruments/triad/sim/qualify.test.ts (14 tests) 637ms
+ ✓ src/instruments/triad/sim/medium.test.ts (29 tests) 463ms
+ ✓ src/instruments/triad/sim/finiteRegionC4.test.ts (11 tests) 9380ms
+   ✓ C4 self terms and backends > matrix-free direct backend reproduces the FFT backend to 1e-12  3167ms
+   ✓ C4 stress force and torque on finite-region solutions > stress integral = coupled-dipole force formula to 1e-6; within 3 % of Mie; transverse force ~ 0  1471ms
+   ✓ C4 stress force and torque on finite-region solutions > circular polarization: torque = −C_abs I/ω within 3 %; linear polarization: zero torque  1946ms
+   ✓ C4 Finite Region card compute > mode A is analytical; mode B compares at identical points; mode D refuses 100 MHz  1829ms
+   ✓ C4 constitutive snapshot export > a solved result exports a valid snapshot; tampering, refusal and out-of-band queries are caught  585ms
+ ✓ src/instruments/triad/sim/harmonics.test.ts (13 tests) 162ms
+ ✓ src/instruments/triad/sim/immersedQuality.test.ts (6 tests) 439ms
+ ✓ src/instruments/triad/sim/parity.test.ts (5 tests) 84ms
+ ✓ src/instruments/triad/ui/rideControl.test.ts (3 tests) 81ms
+ ✓ src/instruments/triad/sim/symmetry.test.ts (20 tests) 86ms
+ ✓ src/instruments/triad/sim/boundaryView.test.ts (13 tests) 90ms
+ ✓ src/instruments/triad/sim/layers.test.ts (11 tests) 55ms
+ ✓ src/instruments/triad/sim/collisions.test.ts (21 tests) 70ms
+ ✓ src/instruments/triad/sim/interface.test.ts (17 tests) 34ms
+ ✓ src/instruments/triad/sim/topology.test.ts (6 tests) 33ms
+ ✓ src/instruments/triad/sim/airframe.test.ts (3 tests) 12ms
+ ✓ src/instruments/triad/sim/sampling.test.ts (4 tests) 11ms
+ ✓ src/instruments/triad/sim/qed.test.ts (4 tests) 3ms
+
+ Test Files  22 passed (22)
+      Tests  259 passed (259)
+   Start at  02:37:33
+   Duration  12.71s (transform 760ms, setup 773ms, collect 2.13s, tests 25.81s, environment 4.99s, prepare 1.29s)
+
+exit 0

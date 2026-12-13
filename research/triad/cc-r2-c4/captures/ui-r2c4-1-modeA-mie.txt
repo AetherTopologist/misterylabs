@@ -1,0 +1,50 @@
+THE FINITE REGION · SUPPORTING ELECTROMAGNETIC–MATERIAL EXPERIMENT (CC-R2-C4)
+
+PRESCRIBED FINITE REGION · STATIONARY MATERIAL · NO MATERIAL MOTION COMPUTED
+Arrows are electromagnetic energy flux, not air flow. Cells are discretized material elements, not molecules.
+
+Mode
+A · Analytical Mie sphere
+B · Numerical sphere vs Mie
+C · Prescribed finite geometries
+D · Reduced-electrical-size TRIAD reference
+Material ε′
+Loss ε″ ≥ 0 (ε = ε′ − jε″)
+Size parameter x = k0·a_eff (a_eff = 1 m)
+Incidence
+k ∥ +z, E ∥ x
+k ∥ +z, E ∥ y
+k ∥ +x, E ∥ z
+Cross-section
+x–z
+x–y
+y–z
+Phase panel shows
+total field
+incident field
+scattered field
+EVALUATE
+Result for the current settings (109 ms in the worker).
+REFERENCE
+ANALYTICAL REFERENCE: homogeneous sphere, plane-wave incidence (C3-A, compared with miepython)
+fields inside and outside are the analytical series, evaluated pointwise (no interpolation)
+|Ẽ| total (shared scale 0–1.81 V/m (|E0| = 1 V/m)); arrows: ½Re(Ẽ×H̃*) outside the material
+|Ẽ| incident (same scale)
+|Ẽ| scattered = total − incident (same scale)
+Phase of the total E_x (grey: amplitude < 10⁻³ of the panel maximum, phase unreliable)
+
+Slice: x to the right, z up, through y = 0.000 m, 41² points at the lattice spacing 0.0833 m. White edges: material boundary. Points on solved cells show the solved cell field; points outside are direct sums of the solved dipoles (mode A: analytical series everywhere). Nothing is interpolated. Energy flux is drawn only outside the material, where the exterior is vacuum.
+
+Energy ledger (each line says how it was obtained)
+
+Q_ext (Mie series) (reference)	3.0608e-1
+Q_sca (Mie series) (reference)	2.1129e-1
+Q_abs = Q_ext − Q_sca (reference)	9.4799e-2
+asymmetry g (reference)	2.0141e-1
+
+Computational feasibility at the λ_material/10 sizing rule (FFT coupled-dipole solver, 2 GB budget). This solve used no cells.
+
+f	D (m)	unknowns at λ/10	memory	verdict
+47.7 MHz	2.00	1.95e+2	0.000811 GB	within the 2 GB browser budget
+
+Moving a solver into a Web Worker keeps the page responsive; it does not change the solver's memory or operation count.

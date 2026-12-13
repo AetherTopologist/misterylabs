@@ -1,0 +1,21 @@
+engine t after reset + 120 × 1/60 s steps: 2.0000 s
+default settings.finiteRegion = false; .bureau-finite elements = 0
+page rAF rate, card OFF: 17.9 Hz (headless swiftshader)
+page rAF rate, card ON, idle: 16.9 Hz
+A analytical Mie (x = 1, ε = 2.25 − 0.1j): wall 1215 ms; Result for the current settings (109 ms in the worker).
+page rAF rate DURING a 24-cell worker solve: 17.4 Hz
+B 24 cells: Result for the current settings (8397 ms in the worker).
+after a setting change: STALE: settings changed since this result; press Solve to update.
+cancel: Cancelled. No partial solution is shown. · status: STALE: settings changed since this result; press Solve to update.
+B numerical sphere vs Mie, 16 cells: wall 2124 ms; Result for the current settings (1240 ms in the worker).
+Living Continuum stage A (48 CN steps, 1 3D view): 942 ms on the page thread
+C hollow shell, 16 cells: wall 2032 ms; Result for the current settings (1142 ms in the worker).
+D 100 MHz operating point: wall 888 ms; Result for the current settings (0 ms in the worker).
+D 3 MHz oblate ellipsoid, ordering reversed: wall 1542 ms; Result for the current settings (716 ms in the worker).
+D 3 MHz oblate ellipsoid, ordering in-phase: wall 1627 ms; Result for the current settings (741 ms in the worker).
+D 3 MHz oblate ellipsoid, ordering engine: wall 1586 ms; Result for the current settings (746 ms in the worker).
+page rAF rate, carrier slow-motion running: 16.8 Hz
+experiment index stages: 8; existing cards still reachable: medium, immersed, boundary, finite-region = 4 buttons
+mobile B 16 cells: wall 1611 ms; Result for the current settings (1350 ms in the worker).
+mobile viewport {"width":390,"height":664}; horizontal overflow in card: false
+page errors: none

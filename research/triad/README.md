@@ -1,4 +1,4 @@
-# TRIAD research archive (CC-R0 to CC-R2-C3)
+# TRIAD research archive (CC-R0 to CC-R2-C4 / CC-R3-A)
 
 This folder holds the **historical evidence** behind the TRIAD continuum-coupling review checkpoints: reports, raw outputs, the scripts that produced them, and UI captures.
 
@@ -19,12 +19,21 @@ Files were copied byte-for-byte from the working scratch area of the Claude Code
 | CC-R2-C1 | The Immersed Field: separate homogeneous-medium dipole kernel (supporting experiment) | `fc43453` (implementation checkpoint `8643e9a`) | implementation `ff3c676`, then evidence commit adding `cc-r2-c1/` | `ccr-34f5446e-480y3b-r2c1` | `cc-r2-c1/` |
 | CC-R2-C2 | The Boundary: planar interfaces, layered continua, dipole over a half-space (supporting experiment) | `e6c789e` (implementation checkpoint `ff3c676`) | implementation commit, then evidence commit adding `cc-r2-c2/` | `ccr-34f5446e-480y3b-r2c2` | `cc-r2-c2/` |
 | CC-R2-C3 | The Finite Region: Mie sphere, coupled-dipole finite-region solver, geometries, reduced-size TRIAD integration, Mie Maxwell stress; R3-D0, lane and xPRIMEray designs | `8820c3f` | Mie `b96e441` + evidence `64aa579`; DDA `b717b21`; then evidence commit adding the rest of `cc-r2-c3/` | `ccr-34f5446e-480y3b-r2c3` | `cc-r2-c3/` |
+| CC-R2-C4 / CC-R3-A | Pre-registered holdout (FAILED; label narrowed post hoc), LDR, surface-cell study, scalability, Finite Region Bureau card + Molecular Choir, stress force and torque, thermal stage A, experiment index, snapshot export | `b40e00a` | pre-registration `98c31dd`; implementation `932770a`, `ae4a419`; then evidence commit adding `cc-r2-c4/` and `cc-r3-a/` | `ccr-34f5446e-480y3b-r2c4` | `cc-r2-c4/`, `cc-r3-a/` |
 
 This archive was committed on `ccr-34f5446e-480y3b-r2a`, on top of `65a00e2`, *before* any CC-R2-A implementation commit. Later CC-R2-A evidence goes in `cc-r2-a/`, committed separately.
 
 ## Contents
 
 ```
+cc-r2-c4/   TRIAD-CC-R2-C4_report.md, ride-map.md, holdout/ (PREREGISTRATION.md committed before any run;
+            scripts holdout.ts, analyse.ts, surface.ts, posthoc.ts; outputs holdout.md/json, surface.md,
+            posthoc.md), force/ (force.ts → force.md), scalability/ (scaling.ts → scaling.md), captures/
+            (ui-r2c4-1..10 png/txt, browser-check.txt), scripts/shot-r2c4.cjs (takes the output directory as its
+            argument; needs the preinstalled Playwright and a fresh dev server on 127.0.0.1:5179), regression/
+            (SUMMARY.md plus logs). tsx scripts use repository-relative imports: run from the repo root with
+            `npx tsx research/triad/cc-r2-c4/<part>/scripts/<name>.ts`.
+cc-r3-a/    README.md, outputs/r3a.md (thermal benchmarks + one-way EM → thermal run), scripts/r3a-evidence.ts
 cc-r2-c3/   TRIAD-CC-R2-C3_report.md, c3a-mie/ (miepython reference numbers + evidence script), c3b-volume-integral/
             (convergence, geometries, feasibility, TRIAD q-class study), designs/ (C2 reconciliation, R3-D0 Living
             Continuum, xPRIMEray contract, Finite Region card, ride map), lanes/ (Natário, Temporal Crystal), regression/

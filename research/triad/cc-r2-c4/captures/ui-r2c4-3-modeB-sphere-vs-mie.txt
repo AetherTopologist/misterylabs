@@ -1,0 +1,96 @@
+THE FINITE REGION · SUPPORTING ELECTROMAGNETIC–MATERIAL EXPERIMENT (CC-R2-C4)
+
+PRESCRIBED FINITE REGION · STATIONARY MATERIAL · NO MATERIAL MOTION COMPUTED
+Arrows are electromagnetic energy flux, not air flow. Cells are discretized material elements, not molecules.
+
+Mode
+A · Analytical Mie sphere
+B · Numerical sphere vs Mie
+C · Prescribed finite geometries
+D · Reduced-electrical-size TRIAD reference
+Material ε′
+Loss ε″ ≥ 0 (ε = ε′ − jε″)
+Size parameter x = k0·a_eff (a_eff = 1 m)
+Cells across
+10
+12
+16
+20
+24
+Polarizability
+CM + radiation reaction (baseline)
+LDR (comparison)
+Incidence
+k ∥ +z, E ∥ x
+k ∥ +z, E ∥ y
+k ∥ +x, E ∥ z
+Cross-section
+x–z
+x–y
+y–z
+Phase panel shows
+total field
+incident field
+scattered field
+SOLVE
+Result for the current settings (1240 ms in the worker).
+QUALIFIED
+inside the C4 domain (|m| ≤ 1.6, |m|kd ≤ 0.3, ≥ 16 cells; |m|kd here 0.19): global Q_ext within 2 % (holdout max 0.94 %)
+local fields: interior RMS within 4.5 % of |E0| in the holdout (|m|kd ≤ 0.3), but SURFACE cells reach 24 % and the 3 % near-field criterion was NOT met (up to 6.9 %); see the difference view
+prescribed, stationary material: NO MATERIAL MOTION COMPUTED
+grid placement / orientation can move Q_ext by up to 1.4 % at 16 cells (C4 holdout invariance check)
+3D colour
+|p̃| induced polarization
+phase of p̃ (dominant component)
+absorption density
+carrier phase, slow motion
+Drag to rotate; click a cell to inspect it. Squares: solved cells (surface cells bright, interior dimmed); triangles: TRIAD sources. Colour: |p̃| (induced dipole magnitude)
+Coupled-dipole |Ẽ| total (shared scale 0–1.74 V/m (|E0| = 1 V/m))
+Mie |Ẽ| total at identical points (same scale)
+Difference |Ẽ_DDA − Ẽ_Mie| (own scale 0–0.22 V/m)
+Phase of the total E_x (grey: amplitude < 10⁻³ of the panel maximum, phase unreliable)
+
+Slice: x to the right, z up, through y = 0.062 m, 27² points at the lattice spacing 0.124 m. White edges: material boundary. Points on solved cells show the solved cell field; points outside are direct sums of the solved dipoles. Nothing is interpolated. Energy flux is drawn only outside the material, where the exterior is vacuum.
+
+Energy ledger (each line says how it was obtained)
+
+C_ext (forward / optical-theorem form, from p̃) (computed)	9.6811e-1 m²
+C_sca (far-field angular integral) (independent)	6.6926e-1 m²
+C_abs (dipole form) (computed)	2.9885e-1 m²
+C_abs (cell-field volume integral) (independent)	2.9885e-1 m²
+energy balance (C_ext − C_abs − C_sca)/C_ext (residual)	-4.6013e-12
+true linear residual ‖b − Ax‖/‖b‖ (residual)	4.4808e-11
+Mie Q_ext (reference)	3.0608e-1
+reference discrepancy ΔQ_ext (residual)	6.7765e-3
+BiCGSTAB iterations / cells	10 / 2176
+
+The Molecular Choir · cell 1562 of 2176 (surface cell)
+
+Each cell is an EFFECTIVE DISCRETIZED MATERIAL ELEMENT of size d = 0.124 m carrying the induced dipole p̃ = α Ẽ_local. It is not a molecule, an atom or a nucleus, and nothing here resolves molecular structure. Collective response = the field each element receives from all the others.
+
+field at the cell (V/m)	x	y	z
+incident Ẽ_inc	1.00e+0 ∠ -18°	0.00e+0 ∠ 0°	0.00e+0 ∠ 0°
+from all other cells	4.67e-1 ∠ -56°	3.26e-2 ∠ -28°	2.43e-1 ∠ -143°
+local (exciting) Ẽ_inc + others	1.40e+0 ∠ -30°	3.26e-2 ∠ -28°	2.43e-1 ∠ -143°
+macroscopic cell field Ẽ	9.86e-1 ∠ -28°	2.30e-2 ∠ -27°	1.71e-1 ∠ -142°
+induced dipole p̃ (C·m)	2.11e-14 ∠ -33°	4.91e-16 ∠ -31°	3.66e-15 ∠ -147°
+|others| / |incident| at this cell	0.528
+mean over all cells	0.306
+local absorption density ½ωε0ε″|Ẽ|²	1.330e-4 W/m³
+position (m)	-0.933, -0.062, 0.311
+
+The Living Continuum · stage A (CC-R3-A): one-way electromagnetic → thermal
+
+Heat conduction ρc ∂T/∂t = ∇·(k∇T) + q in the SAME cells, stationary. q = E0² × the solved absorption density. Declared SYNTHETIC thermal fixture (ρ = 1000 kg/m³, c = 1000 J/(kg·K), k = 0.5 W/(m·K)); not a catalogued material. Exposed faces lose heat by convection h(T − 300 K). No material motion, no ionization, no plasma and NO feedback of temperature into ε.
+
+Field scale E0 (V/m, declared)
+Duration (h)
+Convection h (W/(m²·K))
+RUN CONDUCTION (48 CRANK–NICOLSON STEPS)
+
+Computational feasibility at the λ_material/10 sizing rule (FFT coupled-dipole solver, 2 GB budget). This solve used 2176 cells.
+
+f	D (m)	unknowns at λ/10	memory	verdict
+47.7 MHz	2.00	1.95e+2	0.000811 GB	within the 2 GB browser budget
+
+Moving a solver into a Web Worker keeps the page responsive; it does not change the solver's memory or operation count.

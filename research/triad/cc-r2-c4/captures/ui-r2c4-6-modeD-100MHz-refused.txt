@@ -1,0 +1,57 @@
+THE FINITE REGION · SUPPORTING ELECTROMAGNETIC–MATERIAL EXPERIMENT (CC-R2-C4)
+
+PRESCRIBED FINITE REGION · STATIONARY MATERIAL · NO MATERIAL MOTION COMPUTED
+Arrows are electromagnetic energy flux, not air flow. Cells are discretized material elements, not molecules.
+
+Mode
+A · Analytical Mie sphere
+B · Numerical sphere vs Mie
+C · Prescribed finite geometries
+D · Reduced-electrical-size TRIAD reference
+Material ε′
+Loss ε″ ≥ 0 (ε = ε′ − jε″)
+Frequency
+1 MHz (reduced reference)
+3 MHz (reduced reference)
+10 MHz (reduced reference)
+100 MHz operating point (refused: infeasible)
+Region (prescribed, centred on the formation)
+Oblate ellipsoid 14 × 14 × 7 m, axis ∥ n̂
+Same ellipsoid tilted 30°
+Sphere, same volume
+Prolate ellipsoid in the orbit plane
+Emitter phase ordering
+Engine phases
+Reversed ordering
+All in phase
+Cells across
+10
+12
+16
+20
+24
+Polarizability
+CM + radiation reaction (baseline)
+LDR (comparison)
+Cross-section
+x–z
+x–y
+y–z
+Phase panel shows
+total field
+incident field
+scattered field
+SOLVE
+Result for the current settings (0 ms in the worker).
+
+REFUSED
+
+operating point 100 MHz refused in the browser: only reduced-electrical-size references (≤ 10 MHz) are offered
+
+Computational feasibility at the λ_material/10 sizing rule (FFT coupled-dipole solver, 2 GB budget). This solve used no cells.
+
+f	D (m)	unknowns at λ/10	memory	verdict
+100 MHz	96.0	1.75e+8	229 GB	REFUSED: 229 GB exceeds the 2 GB browser budget
+100 MHz	96.0	1.75e+8	229 GB	REFUSED: 229 GB exceeds the 2 GB browser budget
+
+Moving a solver into a Web Worker keeps the page responsive; it does not change the solver's memory or operation count.

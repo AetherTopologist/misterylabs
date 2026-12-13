@@ -1,0 +1,112 @@
+THE FINITE REGION · SUPPORTING ELECTROMAGNETIC–MATERIAL EXPERIMENT (CC-R2-C4)
+
+PRESCRIBED FINITE REGION · STATIONARY MATERIAL · NO MATERIAL MOTION COMPUTED
+Arrows are electromagnetic energy flux, not air flow. Cells are discretized material elements, not molecules.
+
+Mode
+A · Analytical Mie sphere
+B · Numerical sphere vs Mie
+C · Prescribed finite geometries
+D · Reduced-electrical-size TRIAD reference
+Material ε′
+Loss ε″ ≥ 0 (ε = ε′ − jε″)
+Frequency
+1 MHz (reduced reference)
+3 MHz (reduced reference)
+10 MHz (reduced reference)
+100 MHz operating point (refused: infeasible)
+Region (prescribed, centred on the formation)
+Oblate ellipsoid 14 × 14 × 7 m, axis ∥ n̂
+Same ellipsoid tilted 30°
+Sphere, same volume
+Prolate ellipsoid in the orbit plane
+Emitter phase ordering
+Engine phases
+Reversed ordering
+All in phase
+Cells across
+10
+12
+16
+20
+24
+Polarizability
+CM + radiation reaction (baseline)
+LDR (comparison)
+Cross-section
+x–z
+x–y
+y–z
+Phase panel shows
+total field
+incident field
+scattered field
+SOLVE
+Result for the current settings (746 ms in the worker).
+NO INDEPENDENT REFERENCE
+REDUCED ELECTRICAL SIZE reference: not the 100 MHz operating point (refused, see feasibility)
+fixed impressed moments; no source loading or back-reaction; prescribed region, NOT AIR unless declared
+prescribed, stationary material: NO MATERIAL MOTION COMPUTED
+grid placement / orientation can move Q_ext by up to 1.4 % at 16 cells (C4 holdout invariance check)
+3D colour
+|p̃| induced polarization
+phase of p̃ (dominant component)
+absorption density
+carrier phase, slow motion
+Drag to rotate; click a cell to inspect it. Squares: solved cells (surface cells bright, interior dimmed); triangles: TRIAD sources. Colour: |p̃| (induced dipole magnitude)
+|Ẽ| total (shared scale 0–0.06 V/m from the engine's fixed impressed moments); arrows: ½Re(Ẽ×H̃*) outside the material
+|Ẽ| incident (same scale)
+|Ẽ| scattered = total − incident (same scale)
+Phase of the total E_y (grey: amplitude < 10⁻³ of the panel maximum, phase unreliable)
+
+Slice: x to the right, z up, through y = 10668.867 m, 27² points at the lattice spacing 1.73 m. White edges: material boundary. Points on solved cells show the solved cell field; points outside are direct sums of the solved dipoles. Nothing is interpolated. Energy flux is drawn only outside the material, where the exterior is vacuum.
+
+Energy ledger (each line says how it was obtained)
+
+power extinguished from the fixed-moment field (computed)	1.3707e-4 W
+power scattered (far-field integral) (independent)	2.9823e-5 W
+power absorbed in the region (dipole form) (computed)	1.0725e-4 W
+power absorbed (cell-field volume integral) (independent)	1.0725e-4 W
+energy balance (P_ext − P_abs − P_sca)/P_ext (residual)	4.1458e-13
+true linear residual ‖b − Ax‖/‖b‖ (residual)	2.7736e-11
+source loading / back-reaction (computed)	NOT COMPUTED
+BiCGSTAB iterations / cells	9 / 1104
+
+The Molecular Choir · cell 554 of 1104 (surface cell)
+
+Each cell is an EFFECTIVE DISCRETIZED MATERIAL ELEMENT of size d = 1.73 m carrying the induced dipole p̃ = α Ẽ_local. It is not a molecule, an atom or a nucleus, and nothing here resolves molecular structure. Collective response = the field each element receives from all the others.
+
+field at the cell (V/m)	x	y	z
+incident Ẽ_inc	3.56e-2 ∠ 114°	3.97e-2 ∠ 44°	5.21e-4 ∠ 89°
+from all other cells	1.06e-2 ∠ 98°	6.15e-3 ∠ 3°	1.91e-3 ∠ -141°
+local (exciting) Ẽ_inc + others	4.59e-2 ∠ 110°	4.45e-2 ∠ 39°	1.62e-3 ∠ -155°
+macroscopic cell field Ẽ	3.44e-2 ∠ 113°	3.33e-2 ∠ 42°	1.22e-3 ∠ -152°
+induced dipole p̃ (C·m)	1.62e-12 ∠ 102°	1.57e-12 ∠ 30°	5.72e-14 ∠ -163°
+|others| / |incident| at this cell	0.233
+mean over all cells	0.224
+local absorption density ½ωε0ε″|Ẽ|²	3.828e-8 W/m³
+position (m)	-0.867, 10655.002, 160.867
+
+Emitter phase orderings (prescribed source phases; each row is a separate solve)
+
+ordering	absorbed power	mean |p̃|	phase spread (rad)
+reversed	1.068e-4 W	1.540e-12 C·m	0.625
+in-phase	1.693e-4 W	1.938e-12 C·m	0.194
+engine	1.072e-4 W	1.542e-12 C·m	0.585
+
+Changing the source phase ordering changes the linear response of a stationary prescribed material. It does not imply nuclear or material transport, spontaneous temporal order, or any coupling to spacetime.
+
+The Living Continuum · stage A (CC-R3-A): one-way electromagnetic → thermal
+
+Heat conduction ρc ∂T/∂t = ∇·(k∇T) + q in the SAME cells, stationary. q = E0² × the solved absorption density. Declared SYNTHETIC thermal fixture (ρ = 1000 kg/m³, c = 1000 J/(kg·K), k = 0.5 W/(m·K)); not a catalogued material. Exposed faces lose heat by convection h(T − 300 K). No material motion, no ionization, no plasma and NO feedback of temperature into ε.
+
+REFUSED: only a QUALIFIED finite-region snapshot (mode B inside the C4 domain) may be imported. This result is “NO INDEPENDENT REFERENCE”.
+
+Computational feasibility at the λ_material/10 sizing rule (FFT coupled-dipole solver, 2 GB budget). This solve used 1104 cells.
+
+f	D (m)	unknowns at λ/10	memory	verdict
+3.00 MHz	22.2	1.02e+2	0.000111 GB	within the 2 GB browser budget
+100 MHz	96.0	1.47e+8	225 GB	REFUSED: 225 GB exceeds the 2 GB browser budget
+3.00 MHz	96.0	4.31e+3	0.00684 GB	within the 2 GB browser budget
+
+Moving a solver into a Web Worker keeps the page responsive; it does not change the solver's memory or operation count.

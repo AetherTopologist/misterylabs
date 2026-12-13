@@ -1,0 +1,102 @@
+PARTING THE CONTINUUM · EXPERIMENT INDEX
+
+Source geometry → phase organization → interference → constitutive response → boundaries → finite regions → energy and momentum transfer → material evolution. Each stage is a separate computation with its own model domain. Moving from one stage to the next does not mean one causes the next.
+
+Source geometry
+AVAILABLE
+L-G
+Experiment
+the instrument view (formation, airframes, frames)
+Inputs
+formation radius, orbit, airframe model
+Outputs
+source positions and frames
+Limitations
+rigid kinematics; airframes do not scatter
+Phase organization
+AVAILABLE
+L-Φ
+Experiment
+instrument phase controls; Three Clocks diagnostic (scripts)
+Inputs
+phases A–C, winding, controller
+Outputs
+imposed source phases
+Limitations
+imposed phases are not material rotation and not a time crystal
+Interference
+AVAILABLE
+L-F
+Experiment
+Field Bureau survey: fields, harmonics, nulls, q-classes
+Inputs
+engine dipoles (fixed moments)
+Outputs
+vacuum phasor fields; squared-field-norm q weights
+Limitations
+frozen positions; no mutual impedance or back-reaction
+Constitutive response
+AVAILABLE
+L-M · L-F
+OPEN
+Experiment
+Medium Gate; The Immersed Field
+Inputs
+prescribed medium state / ε
+Outputs
+constitutive diagnostics; fields in an infinite homogeneous medium
+Limitations
+prescribed, non-evolving; no finite region
+Boundaries
+AVAILABLE
+L-B
+OPEN
+Experiment
+The Boundary
+Inputs
+prescribed planar media, plane wave
+Outputs
+R, T, absorption ledger, BC residuals
+Limitations
+planar interfaces only
+Finite regions
+REFERENCE ONLY
+L-B · L-F
+OPEN
+Experiment
+The Finite Region (modes A–D) and The Molecular Choir
+Inputs
+prescribed region ε, shape, resolution; plane wave or engine source snapshot
+Outputs
+solved cell dipoles, slices, ledgers, qualification
+Limitations
+global accuracy qualified only for |m| ≤ 1.6, |m|kd ≤ 0.3 (C4 holdout); surface and near fields not qualified at 3 %; 100 MHz formation refused
+Energy and momentum transfer
+REFERENCE ONLY
+L-F · X
+OPEN
+Experiment
+ledgers in The Finite Region; force/torque scripts (C4)
+Inputs
+a solved finite region
+Outputs
+absorbed power; vacuum-stress force and torque on the material
+Limitations
+force on the sources and the system total are NOT computed; no thrust
+Material evolution
+STAGE A ONLY
+L-M · X
+OPEN
+Experiment
+The Living Continuum, stage A (heat conduction)
+Inputs
+QUALIFIED absorption snapshot, declared thermal fixture, E0
+Outputs
+temperature rise; deposited / stored / boundary-flow ledger
+Limitations
+stationary material; no flow, ionization or permittivity feedback
+
+Independent research wings (not stages, not coupled)
+
+Parting the Waters NOT IMPLEMENTED L-S — prescribed Natário metric (design in cc-r2-c3/lanes); no link to L-F or L-M
+The Temporal Crystal NOT IMPLEMENTED L-T — comparison framework (design); TRIAD phases are imposed, not a time crystal
