@@ -1,8 +1,15 @@
 /**
  * Visual descent for PRIME.
- * t = 0 is the sculpture at arm's length. t = 1 is the repulsion wall.
- * A larger t is a smaller gap, and every visual here moves the same way:
- * the thumb closes, the sculpture steps aside, the view resolves inward.
+ * t = 0 is the sculpture at view distance. t = 1 is the repulsion wall.
+ * A larger t is a closer reading, and every motion here agrees:
+ * the thumb tip moves toward the middle finger, the macro plates follow,
+ * then the view resolves inward.
+ *
+ * Rotation sign was measured, not assumed. CSS clockwise is positive.
+ * On this cutout the tip sits above the pivot, so a positive angle swings
+ * it right, away from the middle finger. Negative continues past the seed
+ * toward the middle finger. Past about −3° the tip crosses the facing edge
+ * and the inpaint seam opens, so the ride stops at −1.5°.
  */
 
 export const STAGE_IDS = [
@@ -49,10 +56,39 @@ function smooth(start: number, end: number, t: number) {
   return u * u * (3 - 2 * u);
 }
 
-/** CSS degrees. Negative opens the air gap. Zero is the approved seed. */
+/** IP joint, image pixels of the 1111×1415 seed. */
+export const PIVOT = { x: 914, y: 706 };
+/** Distal thumb tip at the unrotated seed pose. */
+export const THUMB_TIP = { x: 880, y: 466 };
+/** Facing edge of the middle finger. Stable on the base plate, not the inpaint. */
+export const MIDDLE_EDGE = { x: 867, y: 471 };
+
+/** CSS degrees. Positive opens the air gap. −1.5 is as close as the cutout stays clean. */
+export const THUMB_OPEN_DEG = 3.5;
+export const THUMB_NEAR_DEG = -1.5;
+
 export function thumbDegrees(t: number) {
-  const closed = smooth(0, 0.18, t);
-  return -3.5 * (1 - closed);
+  const closed = smooth(0, 0.22, t);
+  return THUMB_OPEN_DEG + (THUMB_NEAR_DEG - THUMB_OPEN_DEG) * closed;
+}
+
+/** Thumb-tip position after a CSS clockwise rotation about the pivot. Y grows downward. */
+export function thumbTipAt(cssDeg: number) {
+  const th = (cssDeg * Math.PI) / 180;
+  const c = Math.cos(th);
+  const s = Math.sin(th);
+  const dx = THUMB_TIP.x - PIVOT.x;
+  const dy = THUMB_TIP.y - PIVOT.y;
+  return {
+    x: PIVOT.x + dx * c - dy * s,
+    y: PIVOT.y + dx * s + dy * c,
+  };
+}
+
+/** Pixel distance from the rotated thumb tip to the middle-finger edge. Not a nanometer. */
+export function fingertipGapPx(cssDeg: number) {
+  const tip = thumbTipAt(cssDeg);
+  return Math.hypot(tip.x - MIDDLE_EDGE.x, tip.y - MIDDLE_EDGE.y);
 }
 
 /** 0 while the sculpture fills the stage. 1 once it has become the inset. */
@@ -60,9 +96,17 @@ export function pipAmount(t: number) {
   return smooth(0.1, 0.21, t);
 }
 
-/** Magnification of the fingertip plate. Grows as the gap shrinks. */
+/**
+ * How far the macro fingertip plates have slid toward each other.
+ * 0 at the start of that plate, 1 once microscopy takes over.
+ */
+export function padClose(t: number) {
+  return smooth(0.16, 0.46, t);
+}
+
+/** Magnification starts after the plates have begun to close, so zoom does not reopen the gap. */
 export function surfaceZoom(t: number) {
-  return 1 + 1.35 * smooth(0.22, 0.52, t);
+  return 1 + 0.75 * smooth(0.4, 0.62, t);
 }
 
 export function stageWeights(t: number): Record<StageId, number> {

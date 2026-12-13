@@ -13,6 +13,7 @@ import {
   journeyTFor,
   nearestMilestone,
   pulseHaptic,
+  quantityLabel,
   zenoPartition,
   type ReceptorId,
 } from "./model";
@@ -107,6 +108,9 @@ export function PrimeRide({ fromWorld }: { fromWorld: boolean }) {
           <p className="prime-kicker">{frame.kicker}</p>
           <h1 className="prime-title">{frame.title}</h1>
           <p className="prime-distance" data-testid="prime-gap">
+            <span className="prime-quantity" data-testid="prime-quantity">
+              {quantityLabel(frame.quantity)}
+            </span>
             {formatGap(gap)}
           </p>
           <p className="prime-note">{frame.note}</p>
@@ -234,8 +238,9 @@ export function PrimeRide({ fromWorld }: { fromWorld: boolean }) {
           <div className="prime-panel" role="tabpanel">
             <h2>Zeno’s partition</h2>
             <p>
-              Halve the remaining gap, then halve what is left. The pieces are infinite. Their sum is the finite gap you are already looking at.
-              Subdivision is a description. It is not a reason the fingers never meet.
+              {frame.quantity === "pinch"
+                ? "Halve the remaining fingertip gap, then halve what is left. The pieces are infinite. Their sum is the finite gap you are already looking at. Subdivision is a description. It is not a reason the fingers never meet."
+                : "This number is still view distance or reach. It is not the separation of thumb and middle finger. Descend into the gesture before the partition describes a fingertip gap."}
             </p>
             <label className="prime-slider">
               <span>

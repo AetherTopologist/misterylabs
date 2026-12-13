@@ -6,6 +6,8 @@ import {
   STAGE_CAPTION,
   STAGE_IDS,
   dominantStage,
+  fingertipGapPx,
+  padClose,
   pipAmount,
   stageWeights,
   surfaceZoom,
@@ -143,6 +145,8 @@ export function Descent({ t, rate, receptor }: { t: number; rate: number; recept
   const pip = pipAmount(t);
   const angle = thumbDegrees(t);
   const zoom = surfaceZoom(t);
+  const close = padClose(t);
+  const shift = close * 2.4;
   const surface = weights.pads + weights.skin;
   const wash = Math.min(0.38, weights.boundary + weights.section + weights.perception);
 
@@ -152,6 +156,8 @@ export function Descent({ t, rate, receptor }: { t: number; rate: number; recept
       data-testid="prime-stage-name"
       data-stage={lead}
       data-pip={pip.toFixed(2)}
+      data-gap={fingertipGapPx(angle).toFixed(1)}
+      data-pad={close.toFixed(2)}
       role="group"
       aria-label={STAGE_CAPTION[lead]}
     >
@@ -161,7 +167,19 @@ export function Descent({ t, rate, receptor }: { t: number; rate: number; recept
         style={{ opacity: surface, transform: `scale(${zoom})` }}
         aria-hidden={surface < 0.04}
       >
-        <img src={padsUrl} alt="" />
+        <img className="prime-pad" src={padsUrl} alt="" />
+        <img
+          className="prime-pad prime-pad-left"
+          src={padsUrl}
+          alt=""
+          style={{ transform: `translateX(${shift}%)` }}
+        />
+        <img
+          className="prime-pad prime-pad-right"
+          src={padsUrl}
+          alt=""
+          style={{ transform: `translateX(${-shift}%)` }}
+        />
         <div className="prime-ridges" style={{ opacity: weights.skin }} />
       </div>
       {STAGE_IDS.map((id) =>

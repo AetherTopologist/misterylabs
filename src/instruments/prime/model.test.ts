@@ -15,6 +15,7 @@ import {
   journeyTFor,
   nearestMilestone,
   pulseHaptic,
+  quantityLabel,
   zenoPartition,
 } from "./model";
 
@@ -28,6 +29,11 @@ describe("the last distance ladder", () => {
     expect(MILESTONES.map((item) => item.meters)).toContain(LAST_DISTANCE_M);
     expect(formatGap(MACRO_GAP_M)).toBe("1.50 cm");
     expect(formatGap(LAST_DISTANCE_M)).toBe("238 μm");
+    expect(MILESTONES[0].quantity).toBe("view");
+    expect(MILESTONES[1].quantity).toBe("reach");
+    expect(quantityLabel("view")).toBe("View distance");
+    expect(quantityLabel("reach")).toBe("Reach");
+    expect(MILESTONES.slice(2).every((item) => item.quantity === "pinch")).toBe(true);
   });
 
   it("moves continuously on a log scale and still lands on the named frames", () => {

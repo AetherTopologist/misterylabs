@@ -15,18 +15,25 @@ describe("PRIME ride", () => {
   it("opens on the 1.50 cm approach and descends in one control", () => {
     mount();
     expect(screen.getByTestId("prime-gap")).toHaveTextContent("1.50 cm");
+    expect(screen.getByTestId("prime-quantity")).toHaveTextContent("Fingertip gap");
     expect(document.querySelectorAll(".prime-raster i")).toHaveLength(0);
     expect(screen.getByRole("img", { name: /middle finger/i })).toBeInTheDocument();
     expect(screen.getByTestId("prime-stage-name").getAttribute("data-stage")).toBe("pads");
-    expect(screen.getByTestId("prime-thumb").getAttribute("data-angle")).toBe("0.00");
+    expect(screen.getByTestId("prime-thumb").getAttribute("data-angle")).toBe("-1.50");
+    const gapAtMacro = Number(screen.getByTestId("prime-stage-name").getAttribute("data-gap"));
     fireEvent.change(screen.getByRole("slider", { name: "Descend the gap" }), { target: { value: "0" } });
-    expect(screen.getByTestId("prime-thumb").getAttribute("data-angle")).toBe("-3.50");
+    expect(screen.getByTestId("prime-thumb").getAttribute("data-angle")).toBe("3.50");
     expect(screen.getByTestId("prime-stage-name").getAttribute("data-stage")).toBe("sculpture");
     expect(screen.getByTestId("prime-stage-name").getAttribute("data-pip")).toBe("0.00");
+    expect(screen.getByTestId("prime-quantity")).toHaveTextContent("View distance");
+    expect(screen.getByTestId("prime-gap")).toHaveTextContent("2.4 m");
+    const gapAtWitness = Number(screen.getByTestId("prime-stage-name").getAttribute("data-gap"));
+    expect(gapAtWitness).toBeGreaterThan(gapAtMacro);
     fireEvent.change(screen.getByRole("slider", { name: "Descend the gap" }), { target: { value: "1000" } });
-    expect(screen.getByTestId("prime-thumb").getAttribute("data-angle")).toBe("0.00");
+    expect(screen.getByTestId("prime-thumb").getAttribute("data-angle")).toBe("-1.50");
     expect(screen.getByTestId("prime-stage-name").getAttribute("data-stage")).toBe("perception");
-    expect(screen.getByTestId("prime-gap").textContent).not.toBe("1.50 cm");
+    expect(Number(screen.getByTestId("prime-stage-name").getAttribute("data-gap"))).toBeLessThan(gapAtWitness);
+    expect(screen.getByTestId("prime-gap").textContent).not.toContain("1.50 cm");
     expect(screen.getByRole("heading", { name: "The repulsion wall" })).toBeInTheDocument();
   });
 

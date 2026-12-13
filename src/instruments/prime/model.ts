@@ -19,11 +19,15 @@ export type BoundaryId =
   | "transduction"
   | "perception";
 
+export type Quantity = "view" | "reach" | "pinch";
+
 export type Milestone = {
   id: string;
   kicker: string;
   title: string;
   meters: number;
+  /** What the number is allowed to mean. View and reach are not a fingertip gap. */
+  quantity: Quantity;
   layer: BoundaryId;
   /** What this frame is allowed to say. */
   note: string;
@@ -32,33 +36,37 @@ export type Milestone = {
 export const MILESTONES: readonly Milestone[] = [
   {
     id: "witness",
-    kicker: "WITNESS",
+    kicker: "VIEW DISTANCE",
     title: "The blessing hand",
     meters: 2.4,
+    quantity: "view",
     layer: "embodiment",
-    note: "You are in front of a sculpture. Seeing it is not touching it.",
+    note: "2.4 m from you to the sculpture. That is view distance, not the gap between thumb and middle finger.",
   },
   {
     id: "reach",
     kicker: "REACH",
     title: "A hand’s reach",
     meters: 0.2,
+    quantity: "reach",
     layer: "proprioception",
-    note: "Your arm can report where it is. That report is not contact with the marble.",
+    note: "0.2 m is a reach. The arm can report where it is. That report is not the fingertip gap.",
   },
   {
     id: "macro",
     kicker: "MACRO",
     title: "Approaching fingertips",
     meters: MACRO_GAP_M,
+    quantity: "pinch",
     layer: "embodiment",
-    note: "1.50 cm of air. Vision resolves the gap. Skin is not indented.",
+    note: "1.50 cm of air between thumb and middle finger. Vision resolves that gap. Skin is not indented.",
   },
   {
     id: "ridge",
     kicker: "RIDGE",
     title: "One epidermal ridge",
     meters: 5e-4,
+    quantity: "pinch",
     layer: "embodiment",
     note: "About 500 μm, the span of a fingerprint ridge. Still an open gap.",
   },
@@ -67,6 +75,7 @@ export const MILESTONES: readonly Milestone[] = [
     kicker: "MESO",
     title: "The Last Distance",
     meters: LAST_DISTANCE_M,
+    quantity: "pinch",
     layer: "electromagnetic",
     note: "238 μm. The gap is still air. No mechanoreceptor has been loaded by this approach.",
   },
@@ -75,6 +84,7 @@ export const MILESTONES: readonly Milestone[] = [
     kicker: "CELL",
     title: "A cell’s width",
     meters: 1e-5,
+    quantity: "pinch",
     layer: "electromagnetic",
     note: "10 μm. Electrostatic and capillary forces can tug on asperities. A tug is not a percept.",
   },
@@ -83,6 +93,7 @@ export const MILESTONES: readonly Milestone[] = [
     kicker: "ASPERITY",
     title: "Roughness meets",
     meters: INDENT_GAP_M,
+    quantity: "pinch",
     layer: "deformation",
     note: "1 μm. Peaks begin to load. Deformation is local. The corpuscles can be asked from here.",
   },
@@ -91,6 +102,7 @@ export const MILESTONES: readonly Milestone[] = [
     kicker: "FILM",
     title: "The surface film",
     meters: 1e-8,
+    quantity: "pinch",
     layer: "electromagnetic",
     note: "10 nm of adsorbed water and oil. What people call contact is still a force across a gap.",
   },
@@ -99,6 +111,7 @@ export const MILESTONES: readonly Milestone[] = [
     kicker: "CLOUD",
     title: "Electron clouds",
     meters: 1e-9,
+    quantity: "pinch",
     layer: "electromagnetic",
     note: "1 nm. Van der Waals attraction and the start of overlap repulsion. Atoms do not share one place.",
   },
@@ -107,6 +120,7 @@ export const MILESTONES: readonly Milestone[] = [
     kicker: "WALL",
     title: "The repulsion wall",
     meters: 3e-10,
+    quantity: "pinch",
     layer: "deformation",
     note: "0.3 nm, a bond-length scale. Further approach compresses electron clouds and then tissue. Compression is not yet an experience.",
   },
@@ -274,6 +288,12 @@ export function zenoPartition(gap: number, steps: number) {
   const remainder = gap * 2 ** -n;
   const traveled = gap - remainder;
   return { steps: n, traveled, remainder, finite: gap };
+}
+
+export function quantityLabel(quantity: Quantity) {
+  if (quantity === "view") return "View distance";
+  if (quantity === "reach") return "Reach";
+  return "Fingertip gap";
 }
 
 export function formatGap(meters: number) {
