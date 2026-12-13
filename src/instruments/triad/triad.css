@@ -879,3 +879,17 @@
   .triad-root .boundary-ledger td:last-child { white-space: normal; }
 }
 .triad-root .bureau-boundary .medium-field { flex: 1 1 9rem; }
+/* CC-R2-C4 The Finite Region */
+.triad-root .fr-canvas3d { width: 100%; height: auto; aspect-ratio: 21 / 16; border: 1px solid #263040; border-radius: 3px; background: #0b111a; touch-action: none; cursor: grab; }
+.triad-root .fr-slices { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.triad-root .fr-qual { border: 1px solid #3a4a60; border-radius: 4px; padding: 0.3rem 0.5rem; margin: 0.4rem 0; font-size: 0.76rem; }
+.triad-root .fr-qual[data-fr-qual="QUALIFIED"] strong, .triad-root .fr-qual[data-fr-qual="REFERENCE"] strong { color: #8fd18f; }
+.triad-root .fr-qual[data-fr-qual="NOT QUALIFIED"] strong, .triad-root .fr-qual[data-fr-qual="REFUSED"] strong { color: #f08a7a; }
+.triad-root .fr-qual[data-fr-qual="NO INDEPENDENT REFERENCE"] strong { color: #ffd27a; }
+.triad-root .fr-qual ul { margin: 0.2rem 0 0 1rem; padding: 0; }
+.triad-root .fr-stale { opacity: 0.55; }
+.triad-root .fr-choir td { font-variant-numeric: tabular-nums; }
+@media (max-width: 700px) {
+  .triad-root .fr-slices { grid-template-columns: minmax(0, 1fr); }
+  .triad-root .fr-choir table { font-size: 0.66rem; }
+}

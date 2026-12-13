@@ -52,6 +52,8 @@ export type BureauSettings = SurveySettings & {
   /** CC-R2-C2 The Boundary. Off by default; prescribed plane wave on prescribed planar media; reads no engine state. */
   boundary: boolean;
   boundaryState: BoundaryState;
+  /** CC-R2-C4 The Finite Region Bureau. Off by default; solves run on demand in a Web Worker, never per frame. */
+  finiteRegion: boolean;
 };
 
 export type FieldShot = {
@@ -131,6 +133,7 @@ export const DEFAULT_BUREAU: BureauSettings = {
   immersedNe: null,
   boundary: false,
   boundaryState: DEFAULT_BOUNDARY_STATE,
+  finiteRegion: false,
 };
 
 export type MediumView = { report: MediumReport; ledger: LedgerReport; elapsedMs: number };

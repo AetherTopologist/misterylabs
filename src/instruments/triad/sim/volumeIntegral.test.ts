@@ -3,7 +3,9 @@
  * Acceptance (declared after a 4-case smoke run, BEFORE the archived matrix; see the report):
  *   linear system: true relative residual < 1e-9;
  *   energy balance: far-field C_sca vs C_ext − C_abs within 1e-6 (independent quadrature);
- *   reference model: |Q − Q_Mie|/Q_Mie ≤ 2 % for |m| ≤ 2, x ≤ 2, ≥ 16 cells across (CM + radiation-reaction self term).
+ *   reference model: |Q − Q_Mie|/Q_Mie ≤ 2 % for the cases below (CM + radiation-reaction self term). [CC-R2-C4 note: this
+ *   header previously said "|m| ≤ 2, x ≤ 2", which did not match the C3 report (|m| ≤ 1.6, |m|kd ≤ 0.5); the C4 holdout
+ *   then failed inside that domain and the label is now |m|kd ≤ 0.3: see finiteRegionView.QUALIFIED_DOMAIN.]
  */
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";

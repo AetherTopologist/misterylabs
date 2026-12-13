@@ -48,7 +48,22 @@ export type Lattice = {
 export type PlaneWave = { kind: "plane"; dir: V3; pol: Cx[]; e0?: number };
 export type PointDipoles = { kind: "dipoles"; dipoles: { r: V3; p: Cx[] }[] };
 export type Incident = PlaneWave | PointDipoles;
-export type DdaProblem = { lattice: Lattice; k0: number; epsB?: number; incident: Incident; tol?: number; maxIter?: number };
+export type Polarizability = "cm-rr" | "ldr";
+export type Backend = "fft" | "direct";
+export type DdaProblem = {
+  lattice: Lattice;
+  k0: number;
+  epsB?: number;
+  incident: Incident;
+  tol?: number;
+  maxIter?: number;
+  /** CC-R2-C4: self-term prescription. "cm-rr" (default, C3 baseline) or "ldr" (Draine & Goodman 1993). */
+  polarizability?: Polarizability;
+  /** CC-R2-C4: "fft" (default, C3) or "direct" (matrix-free O(N²) per product, O(N) memory; reference backend). */
+  backend?: Backend;
+  /** CC-R2-C4: called after each BiCGSTAB iteration; return false to cancel (the solution is then marked refused). */
+  onIteration?: (it: number, residual: number) => boolean | void;
+};
 export type DdaSolution = {
   ok: boolean;
   refused?: string;
@@ -143,6 +158,38 @@ export function polarizability(epsS: Cx, epsB: number, d: number, k: number): Cx
   return div(acm, add(cx(1), mul(cx(0, 1), rr)));
 }
 
+/** Lattice-dispersion-relation coefficients (Draine & Goodman 1993, ApJ 405, 685), derived from the lattice
+ *  dispersion relation, not fitted to scattering results. */
+export const LDR_B = { b1: -1.8915316, b2: 0.1648469, b3: -1.7700004 } as const;
+
+/**
+ * LDR polarizability, converted from the Gaussian e^{−iωt} form
+ *   α = α_CM / {1 + (α_CM/d³)[(b1 + m²b2 + m²b3 S)(kd)² − (2/3) i (kd)³]}
+ * to SI (α_G = α_SI/(4πε0ε_b)) and e^{+jωt} (i → −j):
+ *   α = α_CM / {1 + (α_CM/(4πε0ε_b d³))(b1 + m²b2 + m²b3 S)(kd)² + j k³α_CM/(6πε0ε_b)}.
+ * The last term is exactly the radiation-reaction term of polarizability(). S = Σ_j (â_j ê_j)² depends on the
+ * incident direction â and polarization ê; for non-plane-wave incidence the orientation average S = 1/5 is used
+ * (declared approximation).
+ */
+export function polarizabilityLDR(epsS: Cx, epsB: number, d: number, k: number, S: number): Cx {
+  const er = scl(epsS, 1 / epsB);
+  const acm = scl(div(sub(er, cx(1)), add(er, cx(2))), 3 * EPS0 * epsB * d ** 3);
+  const kd2 = (k * d) ** 2;
+  const brack = add(cx(LDR_B.b1), scl(er, LDR_B.b2 + LDR_B.b3 * S));
+  const lat = scl(mul(acm, brack), kd2 / (4 * Math.PI * EPS0 * epsB * d ** 3));
+  const rr = scl(acm, k ** 3 / (6 * Math.PI * EPS0 * epsB));
+  return div(acm, add(add(cx(1), lat), mul(cx(0, 1), rr)));
+}
+
+/** S = Σ_j (â_j ê_j)² for a plane wave (|ê_j|² used for complex polarization); 1/5 otherwise. */
+export function ldrS(inc: Incident): number {
+  if (inc.kind !== "plane") return 0.2;
+  const n = Math.hypot(...inc.pol.map((c) => Math.hypot(c.re, c.im)));
+  let S = 0;
+  for (let a = 0; a < 3; a++) S += inc.dir[a] ** 2 * (abs2(inc.pol[a]) / (n * n));
+  return S;
+}
+
 type F64 = Float64Array<ArrayBufferLike>;
 type Operator = { apply: (x: F64) => F64; N: number };
 
@@ -196,13 +243,51 @@ function buildOperator(L: Lattice, k: number, epsB: number, alpha: Cx[]): Operat
   return { apply, N };
 }
 
+/** Matrix-free direct operator: y = x − α Σ_{i≠j} G(r_j − r_i) x_i, Green tensor evaluated on the fly.
+ *  O(N²) work per product, O(N) memory (no stored matrix, no FFT grid). Reference backend for the FFT path. */
+function buildDirect(L: Lattice, k: number, epsB: number, alpha: Cx[]): Operator {
+  const N = L.eps.length;
+  const apply = (x: F64) => {
+    const y = new Float64Array(6 * N);
+    for (let j = 0; j < N; j++) {
+      let e0r = 0, e0i = 0, e1r = 0, e1i = 0, e2r = 0, e2i = 0;
+      for (let i = 0; i < N; i++) {
+        if (i === j) continue;
+        const G = greenTensor([(L.idx[3 * j] - L.idx[3 * i]) * L.d, (L.idx[3 * j + 1] - L.idx[3 * i + 1]) * L.d, (L.idx[3 * j + 2] - L.idx[3 * i + 2]) * L.d], k, epsB);
+        const xr0 = x[6 * i], xi0 = x[6 * i + 1], xr1 = x[6 * i + 2], xi1 = x[6 * i + 3], xr2 = x[6 * i + 4], xi2 = x[6 * i + 5];
+        const g = (c: number, xr: number, xi: number): [number, number] => [G[c].re * xr - G[c].im * xi, G[c].re * xi + G[c].im * xr];
+        const a0 = g(0, xr0, xi0), a1 = g(3, xr1, xi1), a2 = g(4, xr2, xi2);
+        e0r += a0[0] + a1[0] + a2[0]; e0i += a0[1] + a1[1] + a2[1];
+        const b0 = g(3, xr0, xi0), b1 = g(1, xr1, xi1), b2 = g(5, xr2, xi2);
+        e1r += b0[0] + b1[0] + b2[0]; e1i += b0[1] + b1[1] + b2[1];
+        const c0 = g(4, xr0, xi0), c1 = g(5, xr1, xi1), c2 = g(2, xr2, xi2);
+        e2r += c0[0] + c1[0] + c2[0]; e2i += c0[1] + c1[1] + c2[1];
+      }
+      const al = alpha[j];
+      const E = [[e0r, e0i], [e1r, e1i], [e2r, e2i]];
+      for (let a = 0; a < 3; a++) {
+        y[6 * j + 2 * a] = x[6 * j + 2 * a] - (al.re * E[a][0] - al.im * E[a][1]);
+        y[6 * j + 2 * a + 1] = x[6 * j + 2 * a + 1] - (al.re * E[a][1] + al.im * E[a][0]);
+      }
+    }
+    return y;
+  };
+  return { apply, N };
+}
+
+/** Bytes the FFT operator allocates for a lattice box (6 Green spectra + 3 P + 3 E complex arrays, Float64). */
+export function fftOperatorBytes(n: [number, number, number]): { padded: number; greenBytes: number; workBytes: number } {
+  const M = pow2(2 * n[0]) * pow2(2 * n[1]) * pow2(2 * n[2]);
+  return { padded: M, greenBytes: 6 * 2 * 8 * M, workBytes: 6 * 2 * 8 * M };
+}
+
 /* complex vector helpers on interleaved arrays */
 const dotU = (a: F64, b: F64): Cx => { let r = 0, i = 0; for (let q = 0; q < a.length; q += 2) { r += a[q] * b[q] + a[q + 1] * b[q + 1]; i += a[q] * b[q + 1] - a[q + 1] * b[q]; } return cx(r, i); }; // conj(a)·b
 const nrm = (a: F64) => { let s = 0; for (let q = 0; q < a.length; q++) s += a[q] * a[q]; return Math.sqrt(s); };
 const axpy = (y: F64, a: Cx, x: F64, out: F64 = y) => { for (let q = 0; q < x.length; q += 2) { const xr = x[q], xi = x[q + 1]; out[q] = y[q] + a.re * xr - a.im * xi; out[q + 1] = y[q + 1] + a.re * xi + a.im * xr; } return out; };
 
 /** BiCGSTAB for A x = b. */
-function bicgstab(A: Operator, b: F64, tol: number, maxIter: number) {
+function bicgstab(A: Operator, b: F64, tol: number, maxIter: number, onIt?: (it: number, r: number) => boolean | void) {
   const n = b.length;
   let x: F64 = new Float64Array(n);
   let r: F64 = b.slice();
@@ -212,6 +297,7 @@ function bicgstab(A: Operator, b: F64, tol: number, maxIter: number) {
   const bn = nrm(b);
   const res: number[] = [nrm(r) / bn];
   let it = 0;
+  let cancelled = false;
   for (; it < maxIter && res[res.length - 1] > tol; it++) {
     const rho1 = dotU(r0, r);
     const beta = mul(div(rho1, rho), div(al, om));
@@ -228,12 +314,13 @@ function bicgstab(A: Operator, b: F64, tol: number, maxIter: number) {
     r = axpy(s, scl(om, -1), t, new Float64Array(n));
     rho = rho1;
     res.push(nrm(r) / bn);
+    if (onIt && onIt(it + 1, res[res.length - 1]) === false) { cancelled = true; it++; break; }
   }
   // true residual
   const Ax = A.apply(x);
   let tr = 0;
   for (let q = 0; q < n; q++) tr += (b[q] - Ax[q]) ** 2;
-  return { x, res, it, trueResidual: Math.sqrt(tr) / bn };
+  return { x, res, it, trueResidual: Math.sqrt(tr) / bn, cancelled };
 }
 
 export function ddaSolve(pr: DdaProblem): DdaSolution & { trueResidual: number } {
@@ -248,7 +335,8 @@ export function ddaSolve(pr: DdaProblem): DdaSolution & { trueResidual: number }
   if (N === 0) return fail("empty region");
   const pos = new Float64Array(3 * N);
   for (let j = 0; j < N; j++) for (let a = 0; a < 3; a++) pos[3 * j + a] = L.origin[a] + L.idx[3 * j + a] * L.d;
-  const alpha = L.eps.map((e) => polarizability(e, epsB, L.d, k));
+  const S = ldrS(pr.incident);
+  const alpha = L.eps.map((e) => (pr.polarizability === "ldr" ? polarizabilityLDR(e, epsB, L.d, k, S) : polarizability(e, epsB, L.d, k)));
   const einc = new Float64Array(6 * N);
   const rhs = new Float64Array(6 * N);
   for (let j = 0; j < N; j++) {
@@ -259,9 +347,10 @@ export function ddaSolve(pr: DdaProblem): DdaSolution & { trueResidual: number }
       rhs[6 * j + 2 * a] = v.re; rhs[6 * j + 2 * a + 1] = v.im;
     }
   }
-  const A = buildOperator(L, k, epsB, alpha);
+  const A = pr.backend === "direct" ? buildDirect(L, k, epsB, alpha) : buildOperator(L, k, epsB, alpha);
   const tol = pr.tol ?? 1e-10;
-  const sol = bicgstab(A, rhs, tol, pr.maxIter ?? 500);
+  const sol = bicgstab(A, rhs, tol, pr.maxIter ?? 500, pr.onIteration);
+  if (sol.cancelled) return fail("cancelled");
   const p = sol.x;
   // C_ext and dipole absorption
   const e0 = pr.incident.kind === "plane" ? pr.incident.e0 ?? 1 : 1;
@@ -362,4 +451,142 @@ function glN(n: number) {
     }
   }
   return { x, w };
+}
+
+/* ------------------------------------------------------------------------------------ CC-R2-C4 diagnostics */
+
+/** Macroscopic cell field Ẽ_j = p̃_j /(ε0(ε_s − ε_b) d³) (the field compared with the Mie internal field). */
+export function ddaCellField(s: DdaSolution, j: number): Cx[] {
+  const L = s.problem.lattice;
+  const chi = scl(sub(L.eps[j], cx(s.problem.epsB ?? 1)), EPS0 * L.d ** 3);
+  return dipoleP(s, j).map((pc) => div(pc, chi));
+}
+
+/** Exciting (local) field at cell j: incident + field of all other dipoles = p̃_j/α_j. */
+export function ddaLocalField(s: DdaSolution, j: number): { inc: Cx[]; others: Cx[]; total: Cx[] } {
+  const inc = [0, 1, 2].map((a) => cx(s.einc[6 * j + 2 * a], s.einc[6 * j + 2 * a + 1]));
+  const total = dipoleP(s, j).map((pc) => div(pc, s.alpha[j]));
+  return { inc, others: total.map((t, a) => sub(t, inc[a])), total };
+}
+
+const vacuumOnly = (s: DdaSolution) => {
+  if ((s.problem.epsB ?? 1) !== 1) throw new Error("stress / H fields: vacuum background only (ε_b = 1)");
+};
+
+/** Scattered E (V/m) and H (A/m) of the dipole array at r (outside every cell); vacuum background only.
+ *  H of a dipole, e^{+jωt}: H = (ωk/4π)(R̂ × p̃) e^{−jkR}/R (1 − j/(kR)). */
+export function ddaScatteredEH(s: DdaSolution, r: V3): { E: Cx[]; H: Cx[] } {
+  vacuumOnly(s);
+  const E = ddaScattered(s, r);
+  const H = [cx(0), cx(0), cx(0)];
+  const w = s.problem.k0 * C0, k = s.k;
+  for (let j = 0; j < s.N; j++) {
+    const R: V3 = [r[0] - s.pos[3 * j], r[1] - s.pos[3 * j + 1], r[2] - s.pos[3 * j + 2]];
+    const d = Math.hypot(...R);
+    const u = R.map((v) => v / d);
+    const p = dipoleP(s, j);
+    const cr = [sub(scl(p[2], u[1]), scl(p[1], u[2])), sub(scl(p[0], u[2]), scl(p[2], u[0])), sub(scl(p[1], u[0]), scl(p[0], u[1]))];
+    const f = scl(mul(cx(Math.cos(k * d), -Math.sin(k * d)), cx(1, -1 / (k * d))), (w * k) / (4 * Math.PI * d));
+    for (let a = 0; a < 3; a++) H[a] = add(H[a], mul(cr[a], f));
+  }
+  return { E, H };
+}
+
+/** Incident E and H at r: plane wave (H = d̂ × E/η0) or point dipoles (vacuum). */
+export function incidentEH(s: DdaSolution, r: V3): { E: Cx[]; H: Cx[] } {
+  vacuumOnly(s);
+  const inc = s.problem.incident;
+  const E = incidentAt(inc, r, s.k, 1);
+  if (inc.kind === "plane") {
+    const d = inc.dir;
+    return { E, H: [sub(scl(E[2], d[1]), scl(E[1], d[2])), sub(scl(E[0], d[2]), scl(E[2], d[0])), sub(scl(E[1], d[0]), scl(E[0], d[1]))].map((c) => scl(c, 1 / ETA0)) };
+  }
+  const H = [cx(0), cx(0), cx(0)];
+  const w = s.problem.k0 * C0, k = s.k;
+  for (const dp of inc.dipoles) {
+    const R: V3 = [r[0] - dp.r[0], r[1] - dp.r[1], r[2] - dp.r[2]];
+    const dd = Math.hypot(...R);
+    const u = R.map((v) => v / dd);
+    const p = dp.p;
+    const cr = [sub(scl(p[2], u[1]), scl(p[1], u[2])), sub(scl(p[0], u[2]), scl(p[2], u[0])), sub(scl(p[1], u[0]), scl(p[0], u[1]))];
+    const f = scl(mul(cx(Math.cos(k * dd), -Math.sin(k * dd)), cx(1, -1 / (k * dd))), (w * k) / (4 * Math.PI * dd));
+    for (let a = 0; a < 3; a++) H[a] = add(H[a], mul(cr[a], f));
+  }
+  return { E, H };
+}
+
+export type StressResult = { F: V3; torque: V3; Fincident: V3; Rs: number; nodes: number };
+
+/**
+ * Time-averaged force and torque on everything inside a sphere of radius Rs about `centre`, from the vacuum
+ * Maxwell stress tensor ⟨T⟩ = ½Re[ε0ẼẼ* + μ0H̃H̃* − ½(ε0|Ẽ|² + μ0|H̃|²)𝟙] integrated over the sphere
+ * (Gauss–Legendre in θ, uniform in φ). The sphere must lie in vacuum, enclose the whole material region and NO
+ * source. `Fincident` is the same integral of the incident field alone (should vanish: sources outside).
+ */
+export function ddaStress(s: DdaSolution, Rs: number, centre: V3 = [0, 0, 0], nt = 24, np = 48): StressResult {
+  vacuumOnly(s);
+  for (let j = 0; j < s.N; j++) if (Math.hypot(s.pos[3 * j] - centre[0], s.pos[3 * j + 1] - centre[1], s.pos[3 * j + 2] - centre[2]) > Rs - s.problem.lattice.d) throw new Error("stress sphere must enclose the region with clearance ≥ d");
+  if (s.problem.incident.kind === "dipoles") for (const d of s.problem.incident.dipoles) if (Math.hypot(d.r[0] - centre[0], d.r[1] - centre[1], d.r[2] - centre[2]) < Rs) throw new Error("stress sphere encloses a source: refused (material force only)");
+  const g = glN(nt);
+  const F: V3 = [0, 0, 0], Tq: V3 = [0, 0, 0], Fi: V3 = [0, 0, 0];
+  const tens = (E: Cx[], H: Cx[], n: V3): V3 => {
+    const e2 = abs2(E[0]) + abs2(E[1]) + abs2(E[2]), h2 = abs2(H[0]) + abs2(H[1]) + abs2(H[2]);
+    const En = add(add(scl(E[0], n[0]), scl(E[1], n[1])), scl(E[2], n[2]));
+    const Hn = add(add(scl(H[0], n[0]), scl(H[1], n[1])), scl(H[2], n[2]));
+    const out: V3 = [0, 0, 0];
+    for (let a = 0; a < 3; a++) out[a] = 0.5 * (EPS0 * mul(E[a], conj(En)).re + MU0 * mul(H[a], conj(Hn)).re - 0.5 * (EPS0 * e2 + MU0 * h2) * n[a]);
+    return out;
+  };
+  for (let it = 0; it < nt; it++) {
+    const ct = g.x[it], st = Math.sqrt(1 - ct * ct);
+    for (let ip = 0; ip < np; ip++) {
+      const ph = (2 * Math.PI * (ip + 0.5)) / np;
+      const n: V3 = [st * Math.cos(ph), st * Math.sin(ph), ct];
+      const r: V3 = [centre[0] + Rs * n[0], centre[1] + Rs * n[1], centre[2] + Rs * n[2]];
+      const inc = incidentEH(s, r), sc = ddaScatteredEH(s, r);
+      const E = inc.E.map((e, a) => add(e, sc.E[a])), H = inc.H.map((h, a) => add(h, sc.H[a]));
+      const t = tens(E, H, n), ti = tens(inc.E, inc.H, n);
+      const wgt = g.w[it] * ((2 * Math.PI) / np) * Rs * Rs;
+      const rr: V3 = [Rs * n[0], Rs * n[1], Rs * n[2]];
+      for (let a = 0; a < 3; a++) { F[a] += wgt * t[a]; Fi[a] += wgt * ti[a]; }
+      Tq[0] += wgt * (rr[1] * t[2] - rr[2] * t[1]); Tq[1] += wgt * (rr[2] * t[0] - rr[0] * t[2]); Tq[2] += wgt * (rr[0] * t[1] - rr[1] * t[0]);
+    }
+  }
+  return { F, torque: Tq, Fincident: Fi, Rs, nodes: nt * np };
+}
+
+/**
+ * Coupled-dipole force (independent algebraic path; Hoekstra, Frijlink, Waters & Sloot 2001):
+ *   ⟨F⟩ = ½ Re Σ_j Σ_a p̃_ja* ∇Ẽ_exc,a(r_j)     (equivalently ½Re Σ (p̃_j*·∇)… for the field derivative)
+ * with Ẽ_exc = incident + field of all OTHER dipoles; derivatives by central differences of the analytic
+ * fields (step h = 1e-4 d). O(N²); for verification on small N only.
+ */
+export function ddaDipoleForce(s: DdaSolution): V3 {
+  const h = 1e-4 * s.problem.lattice.d;
+  const epsB = s.problem.epsB ?? 1;
+  const exc = (r: V3, skip: number): Cx[] => {
+    const E = incidentAt(s.problem.incident, r, s.k, epsB);
+    for (let i = 0; i < s.N; i++) {
+      if (i === skip) continue;
+      const G = greenTensor([r[0] - s.pos[3 * i], r[1] - s.pos[3 * i + 1], r[2] - s.pos[3 * i + 2]], s.k, epsB);
+      const T = [[G[0], G[3], G[4]], [G[3], G[1], G[5]], [G[4], G[5], G[2]]];
+      const p = dipoleP(s, i);
+      for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) E[a] = add(E[a], mul(T[a][b], p[b]));
+    }
+    return E;
+  };
+  const F: V3 = [0, 0, 0];
+  for (let j = 0; j < s.N; j++) {
+    const r0: V3 = [s.pos[3 * j], s.pos[3 * j + 1], s.pos[3 * j + 2]];
+    const p = dipoleP(s, j);
+    for (let c = 0; c < 3; c++) {
+      const rp: V3 = [...r0] as V3, rm: V3 = [...r0] as V3;
+      rp[c] += h; rm[c] -= h;
+      const Ep = exc(rp, j), Em = exc(rm, j);
+      let acc = 0;
+      for (let a = 0; a < 3; a++) acc += mul(conj(p[a]), scl(sub(Ep[a], Em[a]), 1 / (2 * h))).re;
+      F[c] += 0.5 * acc;
+    }
+  }
+  return F;
 }

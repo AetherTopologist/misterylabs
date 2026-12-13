@@ -9,6 +9,7 @@ import { MECHANISMS, researchFor, type MechanismId } from "../sim/research";
 import { useTriad } from "../sim/store";
 import { ImmersedCard } from "./ImmersedCard";
 import { BoundaryCard } from "./BoundaryCard";
+import { FiniteRegionCard } from "./FiniteRegionCard";
 import type { Params } from "../sim/types";
 
 function still(extra: Partial<Params>) {
@@ -308,6 +309,12 @@ export function FieldBureau() {
         </button>
       </div>
       {settings.boundary ? <BoundaryCard view={boundary} /> : null}
+      <div className="bureau-actions">
+        <button className="btn" data-bureau="finite-region" data-on={settings.finiteRegion} onClick={() => setSettings({ finiteRegion: !settings.finiteRegion })}>
+          {settings.finiteRegion ? "The Finite Region on" : "The Finite Region"}
+        </button>
+      </div>
+      {settings.finiteRegion ? <FiniteRegionCard /> : null}
       {settings.advanced ? (
         <div className="bureau-advanced">
         <div className="bureau-actions">
