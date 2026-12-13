@@ -7,6 +7,7 @@ import { FR_BANNER, FR_DEFAULT, type FrIncidence, type FrMode, type FrResult, ty
 import type { Polarizability, V3 } from "../sim/volumeIntegral";
 import { MASK_LOW, SEQ, cyclic, dim, diverging, ramp, type RGB } from "./fieldColor";
 import { sci } from "./format";
+import { importAbsorption, runThermal, THERMAL_FIXTURES, type ThermalLedger } from "../sim/thermal";
 
 /**
  * CC-R2-C4 The Finite Region Bureau. Supporting experiment, off by default. Solves run on demand in a Web Worker
@@ -16,7 +17,8 @@ import { sci } from "./format";
 
 type Ordering = "engine" | "reversed" | "in-phase";
 type RegionPreset = "oblate" | "tilted" | "sphere" | "prolate";
-type ColorMode = "magnitude" | "phase" | "carrier" | "absorption";
+type ColorMode = "magnitude" | "phase" | "carrier" | "absorption" | "temperature";
+type ThermalView = { dT: Float64Array; ledger: ThermalLedger; powerW: number; emPowerW: number; E0: number; hours: number; hConv: number };
 type Job = { id: number; key: string; spec: FrSpec; ordering: Ordering };
 
 const SHAPES: { id: string; label: string; shape: Shape }[] = [
@@ -73,7 +75,7 @@ function phaseSpread(r: FrResult, u: number): number {
 }
 
 /* --------------------------------------------------------------------------------------------- 3D view */
-function Geometry3D({ r, colorMode, selected, onSelect, animate }: { r: FrResult; colorMode: ColorMode; selected: number; onSelect: (j: number) => void; animate: boolean }) {
+function Geometry3D({ r, colorMode, selected, onSelect, animate, extra }: { r: FrResult; colorMode: ColorMode; selected: number; onSelect: (j: number) => void; animate: boolean; extra?: Float64Array }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const rot = useRef({ yaw: 0.6, pitch: 0.5 });
   const drag = useRef<{ x: number; y: number; moved: boolean } | null>(null);
@@ -128,7 +130,10 @@ function Geometry3D({ r, colorMode, selected, onSelect, animate }: { r: FrResult
       qmax = Math.max(qmax, r.cells.absDensity[j]);
     }
     const theta = (tick * 0.05) % (2 * Math.PI);
+    let xmax = 0;
+    if (extra) for (const v of extra) xmax = Math.max(xmax, v);
     const color = (j: number): RGB => {
+      if (colorMode === "temperature") return extra && xmax > 0 ? ramp(SEQ, extra[j] / xmax) : MASK_LOW;
       if (colorMode === "magnitude") return ramp(SEQ, mag6(r.cells.p, j) / (pmax || 1));
       if (colorMode === "absorption") return qmax > 0 ? ramp(SEQ, r.cells.absDensity[j] / qmax) : MASK_LOW;
       const [re, im] = comp(r.cells.p, j, u);
@@ -176,7 +181,7 @@ function Geometry3D({ r, colorMode, selected, onSelect, animate }: { r: FrResult
       ctx.fillStyle = ctx.strokeStyle;
       ctx.fillText(lab, q[0] + 2, q[1] - 2);
     });
-  }, [r, colorMode, selected, tick, u]);
+  }, [r, colorMode, selected, tick, u, extra]);
   const down = (e: React.PointerEvent) => {
     drag.current = { x: e.clientX, y: e.clientY, moved: false };
     (e.target as HTMLElement).setPointerCapture?.(e.pointerId);
@@ -210,7 +215,7 @@ function Geometry3D({ r, colorMode, selected, onSelect, animate }: { r: FrResult
     <figure className="boundary-panel fr-3d">
       <canvas ref={ref} className="fr-canvas3d" role="img" aria-label="Rotatable 3D view of the solved cells and sources" data-fr-3d onPointerDown={down} onPointerMove={move} onPointerUp={up} />
       <figcaption>
-        Drag to rotate; click a cell to inspect it. Squares: solved cells (surface cells bright, interior dimmed); triangles: TRIAD sources. Colour: {colorMode === "magnitude" ? "|p̃| (induced dipole magnitude)" : colorMode === "phase" ? `phase of p̃ along ${"xyz"[u]} (grey: |p̃| < 10⁻³ max, phase unreliable)` : colorMode === "absorption" ? "absorption density ½ωε0ε″|Ẽ|²" : `Re(p̃_${"xyz"[u]} e^{jθ}) in SLOW MOTION (θ advances on screen; real period 1/f). Colour changes only: cells do not move and no material motion is computed.`}
+        Drag to rotate; click a cell to inspect it. Squares: solved cells (surface cells bright, interior dimmed); triangles: TRIAD sources. Colour: {colorMode === "magnitude" ? "|p̃| (induced dipole magnitude)" : colorMode === "phase" ? `phase of p̃ along ${"xyz"[u]} (grey: |p̃| < 10⁻³ max, phase unreliable)` : colorMode === "absorption" ? "absorption density ½ωε0ε″|Ẽ|²" : colorMode === "temperature" ? "temperature rise ΔT from the Living Continuum stage-A run (conduction in a stationary material)" : `Re(p̃_${"xyz"[u]} e^{jθ}) in SLOW MOTION (θ advances on screen; real period 1/f). Colour changes only: cells do not move and no material motion is computed.`}
       </figcaption>
     </figure>
   );
@@ -292,7 +297,7 @@ function Slices({ r, part }: { r: FrResult; part: "total" | "incident" | "scatte
     return Math.hypot(re, im) < 1e-3 * cmax ? NaN : Math.atan2(im, re);
   };
   const ax = s.plane === "xy" ? ["x", "y", "z"] : s.plane === "xz" ? ["x", "z", "y"] : ["y", "z", "x"];
-  const unit = "V/m (|E0| = 1 V/m" + (r.spec.mode === "triad" ? "; TRIAD fixed moments)" : ")");
+  const unit = r.spec.mode === "triad" ? "V/m from the engine's fixed impressed moments" : "V/m (|E0| = 1 V/m)";
   return (
     <>
       <div className="boundary-grid immersed-grid fr-slices" data-fr-slices>
@@ -407,6 +412,88 @@ function Choir({ r, j, compare }: { r: FrResult; j: number; compare: { ordering:
   );
 }
 
+/* --------------------------------------------------------------------- The Living Continuum, stage A */
+function LivingContinuum({ r, view, onRun }: { r: FrResult; view: ThermalView | null; onRun: (E0: number, hours: number, hConv: number) => void }) {
+  const [E0, setE0] = useState(1000);
+  const [hours, setHours] = useState(24);
+  const [hConv, setHConv] = useState(10);
+  const qualified = r.qualification.status === "QUALIFIED";
+  const fx = THERMAL_FIXTURES.syntheticDielectric;
+  return (
+    <div className="boundary-ledger fr-living" data-fr-living>
+      <p className="immersed-title">The Living Continuum · stage A (CC-R3-A): one-way electromagnetic → thermal</p>
+      <p className="bureau-note">
+        Heat conduction ρc ∂T/∂t = ∇·(k∇T) + q in the SAME cells, stationary. q = E0² × the solved absorption density. Declared SYNTHETIC thermal fixture (ρ = {fx.rho} kg/m³, c = {fx.cp} J/(kg·K), k = {fx.k} W/(m·K)); not a catalogued material. Exposed faces lose heat by convection h(T − 300 K). No material motion, no ionization, no plasma and NO feedback of temperature into ε.
+      </p>
+      {!qualified ? (
+        <p className="bureau-note" data-fr-living-refused>
+          REFUSED: only a QUALIFIED finite-region snapshot (mode B inside the C4 domain) may be imported. This result is “{r.qualification.status}”.
+        </p>
+      ) : (
+        <>
+          <div className="medium-controls">
+            <label className="medium-field">
+              Field scale E0 (V/m, declared)
+              <input data-fr="e0" type="number" min={1} value={E0} onChange={(e) => setE0(Math.max(1, Number(e.target.value)))} />
+            </label>
+            <label className="medium-field">
+              Duration (h)
+              <input data-fr="hours" type="number" min={0.1} value={hours} onChange={(e) => setHours(Math.max(0.1, Number(e.target.value)))} />
+            </label>
+            <label className="medium-field">
+              Convection h (W/(m²·K))
+              <input data-fr="hconv" type="number" min={0} value={hConv} onChange={(e) => setHConv(Math.max(0, Number(e.target.value)))} />
+            </label>
+          </div>
+          <div className="bureau-actions">
+            <button className="btn" data-fr="heat" onClick={() => onRun(E0, hours, hConv)}>
+              Run conduction (48 Crank–Nicolson steps)
+            </button>
+          </div>
+        </>
+      )}
+      {view ? (
+        <table data-fr-thermal-ledger>
+          <tbody>
+            <tr>
+              <td>absorbed EM power imported (E0² Σ q d³)</td>
+              <td>{view.powerW.toExponential(4)} W</td>
+            </tr>
+            <tr>
+              <td>EM ledger check: E0² × C_abs(cell-field) × I</td>
+              <td>{view.emPowerW.toExponential(4)} W</td>
+            </tr>
+            <tr>
+              <td>deposited electromagnetic energy ∫P dt</td>
+              <td>{view.ledger.deposited.toExponential(4)} J</td>
+            </tr>
+            <tr>
+              <td>thermal energy change Σ ρcV ΔT</td>
+              <td>{view.ledger.thermalChange.toExponential(4)} J</td>
+            </tr>
+            <tr>
+              <td>heat leaving through the boundary</td>
+              <td>{view.ledger.boundaryOut.toExponential(4)} J</td>
+            </tr>
+            <tr>
+              <td>closure ΔU − (deposited − boundary)</td>
+              <td>{view.ledger.closure.toExponential(2)} J</td>
+            </tr>
+            <tr>
+              <td>
+                max / mean ΔT after {view.hours} h (E0 = {view.E0} V/m, h = {view.hConv})
+              </td>
+              <td>
+                {Math.max(...view.dT).toExponential(3)} / {(view.dT.reduce((a, b) => a + b, 0) / view.dT.length).toExponential(3)} K
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      ) : null}
+    </div>
+  );
+}
+
 /* -------------------------------------------------------------------------------------------- the card */
 export function FiniteRegionCard() {
   const [mode, setMode] = useState<FrMode>("sphere-vs-mie");
@@ -427,6 +514,7 @@ export function FiniteRegionCard() {
   const [result, setResult] = useState<{ r: FrResult; key: string; ordering: Ordering } | null>(null);
   const [busy, setBusy] = useState<{ it: number; res: number; started: number } | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const [thermal, setThermal] = useState<ThermalView | null>(null);
   const [orderings, setOrderings] = useState<{ ordering: Ordering; pAbs: number; meanP: number; spread: number }[]>([]);
   const worker = useRef<Worker | null>(null);
   const job = useRef<Job | null>(null);
@@ -466,6 +554,7 @@ export function FiniteRegionCard() {
       } else if (m.type === "done" && m.result) {
         const r = m.result;
         setResult({ r, key: job.current.key, ordering: job.current.ordering });
+        setThermal(null);
         setBusy(null);
         let worst = -1;
         if (r.ok && r.N) {
@@ -494,6 +583,19 @@ export function FiniteRegionCard() {
   };
 
   const r = result?.r;
+  const runHeat = (E0: number, hours: number, hConv: number) => {
+    if (!r || r.qualification.status !== "QUALIFIED") return;
+    const N = r.N;
+    const idx = new Int32Array(3 * N);
+    for (let j = 0; j < N; j++) for (let a = 0; a < 3; a++) idx[3 * j + a] = Math.round((r.cells.pos[3 * j + a] - r.cells.pos[a]) / r.d);
+    const imp = importAbsorption({ status: r.qualification.status, d: r.d, idx, absDensity: r.cells.absDensity }, E0);
+    const fx = THERMAL_FIXTURES.syntheticDielectric;
+    const grid = { h: r.d, idx, rho: new Float64Array(N).fill(fx.rho), cp: new Float64Array(N).fill(fx.cp), k: new Float64Array(N).fill(fx.k), bc: hConv > 0 ? { kind: "convective" as const, h: hConv, Tinf: 300 } : { kind: "insulated" as const } };
+    const run = runThermal({ grid, T0: 300, q: imp.q, dt: (hours * 3600) / 48, steps: 48, theta: 0.5 });
+    const cabsV = r.ledger.find((l) => l.label.startsWith("C_abs (cell-field"))?.value ?? NaN;
+    setThermal({ dT: Float64Array.from(run.T, (T) => T - 300), ledger: run.ledger, powerW: imp.powerW, emPowerW: cabsV * E0 * E0 / (2 * Math.sqrt(1.25663706212e-6 / 8.854187817e-12)), E0, hours, hConv });
+    setColorMode("temperature");
+  };
   return (
     <div className="bureau-immersed bureau-finite" data-finite-mode={mode}>
       <p className="kicker">The Finite Region · supporting electromagnetic–material experiment (CC-R2-C4)</p>
@@ -655,10 +757,11 @@ export function FiniteRegionCard() {
                     <option value="phase">phase of p̃ (dominant component)</option>
                     <option value="absorption">absorption density</option>
                     <option value="carrier">carrier phase, slow motion</option>
+                    {thermal ? <option value="temperature">temperature rise (Living Continuum)</option> : null}
                   </select>
                 </label>
               </div>
-              <Geometry3D r={r} colorMode={colorMode} selected={sel} onSelect={setSel} animate={colorMode === "carrier"} />
+              <Geometry3D r={r} colorMode={colorMode} selected={sel} onSelect={setSel} animate={colorMode === "carrier"} extra={thermal?.dT} />
             </>
           ) : null}
           {r.slice ? <Slices r={r} part={part} /> : null}
@@ -686,6 +789,7 @@ export function FiniteRegionCard() {
             </table>
           </div>
           {r.N ? <Choir r={r} j={sel} compare={mode === "triad" ? orderings : []} /> : null}
+          {r.N ? <LivingContinuum r={r} view={thermal} onRun={runHeat} /> : null}
         </div>
       ) : null}
       {r && r.feasibility.length ? (

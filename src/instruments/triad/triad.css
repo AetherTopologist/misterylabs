@@ -893,3 +893,15 @@
   .triad-root .fr-slices { grid-template-columns: minmax(0, 1fr); }
   .triad-root .fr-choir table { font-size: 0.66rem; }
 }
+/* CC-R2-C4 experiment index */
+.triad-root .bureau-index { border: 1px solid #263040; border-radius: 4px; padding: 0.3rem 0.5rem; margin: 0.4rem 0; font-size: 0.76rem; }
+.triad-root .bureau-index summary { cursor: pointer; font-weight: 700; }
+.triad-root .index-list { margin: 0.3rem 0 0 1.1rem; padding: 0; }
+.triad-root .index-list li { margin-bottom: 0.4rem; }
+.triad-root .index-head { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
+.triad-root .index-status { font-size: 0.66rem; border: 1px solid #3a4a60; border-radius: 3px; padding: 0 0.25rem; }
+.triad-root .index-domain { opacity: 0.7; font-size: 0.68rem; }
+.triad-root .index-list dl { display: grid; grid-template-columns: max-content 1fr; gap: 0 0.5rem; margin: 0.15rem 0 0; }
+.triad-root .index-list dt { opacity: 0.7; }
+.triad-root .index-list dd { margin: 0; }
+.triad-root .btn-small { padding: 0.05rem 0.45rem; font-size: 0.7rem; }

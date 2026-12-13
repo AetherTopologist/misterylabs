@@ -10,6 +10,7 @@ import { useTriad } from "../sim/store";
 import { ImmersedCard } from "./ImmersedCard";
 import { BoundaryCard } from "./BoundaryCard";
 import { FiniteRegionCard } from "./FiniteRegionCard";
+import { ExperimentIndex } from "./ExperimentIndex";
 import type { Params } from "../sim/types";
 
 function still(extra: Partial<Params>) {
@@ -291,6 +292,7 @@ export function FieldBureau() {
         ) : null}
       </div>
       {settings.spectro && spectro ? <SpectroCard view={spectro} /> : null}
+      <ExperimentIndex />
       <div className="bureau-actions">
         <button className="btn" data-bureau="medium" data-on={settings.medium} onClick={() => setMedium({ medium: !settings.medium })}>
           {settings.medium ? "Medium gate on" : "Medium gate"}

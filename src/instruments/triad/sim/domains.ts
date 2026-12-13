@@ -104,28 +104,54 @@ export const RIDE_DOMAINS: { id: RideId; title: string; reads: DomainId[]; mustL
   },
   {
     id: "the-living-continuum",
-    role: "future conceptual",
+    role: "supporting experiment",
     title: "The Living Continuum",
     reads: ["L-M", "L-F", "X"],
-    mustLabel: "conceptual coupled field–material dynamics ride (CC-R3-D0 design only); NOT IMPLEMENTED; no material flow is shown until a qualified continuum model and rate data exist",
-    dependsOn: "CC-R3 stages A–F (see research/triad/cc-r2-c3/r3-d0-living-continuum.md) and qualified collision/rate data",
+    mustLabel: "STAGE A ONLY (CC-R3-A): heat conduction in a STATIONARY prescribed material with one-way imported electromagnetic absorption; declared synthetic thermal fixture; NO material motion, ionization, plasma or permittivity feedback",
+    dependsOn: "stages B–F (CC-R3-D0 design) and qualified collision/rate data for anything beyond conduction",
   },
 ];
 
+export type StageStatus = "available" | "reference only" | "stage A only" | "not implemented";
+export type FlagshipStage = {
+  stage: number;
+  name: string;
+  domain: DomainId[];
+  experiment: string;
+  /** Field Bureau card that opens this stage, if any */
+  opens?: "medium" | "immersed" | "boundary" | "finiteRegion";
+  status: StageStatus;
+  inputs: string;
+  outputs: string;
+  limitations: string;
+};
+
 /**
- * CC-R2-C3 flagship progression (Parting the Continuum). Status is honest: "available" means an implemented,
- * qualified reference exists (not that the engine computes it at its operating point).
+ * CC-R2-C4 experiment index for Parting the Continuum. Navigation only: stages are ordered for understanding, and
+ * moving from one to the next implies NO causal coupling between domains. Status is honest: "available" means an
+ * implemented, qualified computation exists, not that the engine computes it at its operating point.
  */
-export const FLAGSHIP_STAGES: { stage: number; name: string; status: "available" | "reference only" | "not implemented" }[] = [
-  { stage: 1, name: "Sources and phase (L-G, L-Φ)", status: "available" },
-  { stage: 2, name: "Vacuum fields, harmonics, nulls (L-F)", status: "available" },
-  { stage: 3, name: "Prescribed medium diagnostics (L-M)", status: "available" },
-  { stage: 4, name: "Infinite homogeneous medium (The Immersed Field)", status: "available" },
-  { stage: 5, name: "Planar boundaries (The Boundary)", status: "available" },
-  { stage: 6, name: "Finite prescribed region (The Finite Region)", status: "reference only" },
-  { stage: 7, name: "Electromagnetic momentum and stress", status: "reference only" },
-  { stage: 8, name: "Material response and flow (The Living Continuum)", status: "not implemented" },
-  { stage: 9, name: "Metric / spacetime (Parting the Waters, independent lane)", status: "not implemented" },
+export const FLAGSHIP_INDEX: FlagshipStage[] = [
+  { stage: 1, name: "Source geometry", domain: ["L-G"], experiment: "the instrument view (formation, airframes, frames)", status: "available", inputs: "formation radius, orbit, airframe model", outputs: "source positions and frames", limitations: "rigid kinematics; airframes do not scatter" },
+  { stage: 2, name: "Phase organization", domain: ["L-Φ"], experiment: "instrument phase controls; Three Clocks diagnostic (scripts)", status: "available", inputs: "phases A–C, winding, controller", outputs: "imposed source phases", limitations: "imposed phases are not material rotation and not a time crystal" },
+  { stage: 3, name: "Interference", domain: ["L-F"], experiment: "Field Bureau survey: fields, harmonics, nulls, q-classes", status: "available", inputs: "engine dipoles (fixed moments)", outputs: "vacuum phasor fields; squared-field-norm q weights", limitations: "frozen positions; no mutual impedance or back-reaction" },
+  { stage: 4, name: "Constitutive response", domain: ["L-M", "L-F"], experiment: "Medium Gate; The Immersed Field", opens: "immersed", status: "available", inputs: "prescribed medium state / ε", outputs: "constitutive diagnostics; fields in an infinite homogeneous medium", limitations: "prescribed, non-evolving; no finite region" },
+  { stage: 5, name: "Boundaries", domain: ["L-B"], experiment: "The Boundary", opens: "boundary", status: "available", inputs: "prescribed planar media, plane wave", outputs: "R, T, absorption ledger, BC residuals", limitations: "planar interfaces only" },
+  { stage: 6, name: "Finite regions", domain: ["L-B", "L-F"], experiment: "The Finite Region (modes A–D) and The Molecular Choir", opens: "finiteRegion", status: "reference only", inputs: "prescribed region ε, shape, resolution; plane wave or engine source snapshot", outputs: "solved cell dipoles, slices, ledgers, qualification", limitations: "global accuracy qualified only for |m| ≤ 1.6, |m|kd ≤ 0.3 (C4 holdout); surface and near fields not qualified at 3 %; 100 MHz formation refused" },
+  { stage: 7, name: "Energy and momentum transfer", domain: ["L-F", "X"], experiment: "ledgers in The Finite Region; force/torque scripts (C4)", opens: "finiteRegion", status: "reference only", inputs: "a solved finite region", outputs: "absorbed power; vacuum-stress force and torque on the material", limitations: "force on the sources and the system total are NOT computed; no thrust" },
+  { stage: 8, name: "Material evolution", domain: ["L-M", "X"], experiment: "The Living Continuum, stage A (heat conduction)", opens: "finiteRegion", status: "stage A only", inputs: "QUALIFIED absorption snapshot, declared thermal fixture, E0", outputs: "temperature rise; deposited / stored / boundary-flow ledger", limitations: "stationary material; no flow, ionization or permittivity feedback" },
+];
+
+/** Independent research wings: not stages of the flagship and not coupled to it. */
+export const RESEARCH_WINGS: { name: string; domain: DomainId; status: StageStatus; note: string }[] = [
+  { name: "Parting the Waters", domain: "L-S", status: "not implemented", note: "prescribed Natário metric (design in cc-r2-c3/lanes); no link to L-F or L-M" },
+  { name: "The Temporal Crystal", domain: "L-T", status: "not implemented", note: "comparison framework (design); TRIAD phases are imposed, not a time crystal" },
+];
+
+/** CC-R2-C3 progression, kept for continuity and now derived from the C4 index. */
+export const FLAGSHIP_STAGES: { stage: number; name: string; status: StageStatus }[] = [
+  ...FLAGSHIP_INDEX.map((s) => ({ stage: s.stage, name: s.name, status: s.status })),
+  { stage: 9, name: "Metric / spacetime (Parting the Waters, independent wing)", status: "not implemented" },
 ];
 
 /**
@@ -145,6 +171,6 @@ export const RIDE_ACCESS: Record<RideId, string> = {
   "immersed-field": "flagship → Field Bureau → 'The Immersed Field' (off by default)",
   "the-boundary": "flagship → Field Bureau → 'The Boundary' (off by default)",
   "molecular-choir": "not reachable (future conceptual; blocked on qualified collision data)",
-  "the-finite-region": "no UI entry point in CC-R2-C3 (Bureau card designed, not built); solver reachable through tests and research scripts only",
-  "the-living-continuum": "not reachable (future conceptual; CC-R3-D0 design only)",
+  "the-finite-region": "flagship → Field Bureau → 'The Finite Region' (off by default; CC-R2-C4); also the experiment index",
+  "the-living-continuum": "flagship → Field Bureau → 'The Finite Region' → Living Continuum section (stage A, enabled only for a QUALIFIED snapshot)",
 };
