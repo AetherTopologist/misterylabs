@@ -13,12 +13,12 @@ import {
   journeyTFor,
   nearestMilestone,
   pulseHaptic,
+  quantityLabel,
   zenoPartition,
   type ReceptorId,
 } from "./model";
 import "./prime.css";
-import baseUrl from "./hand/base.webp";
-import thumbUrl from "./hand/thumb.webp";
+import { Descent } from "./panels";
 
 type Tab = "corpuscles" | "zeno" | "bounds";
 
@@ -27,32 +27,6 @@ const TABS: { id: Tab; label: string }[] = [
   { id: "zeno", label: "Zeno" },
   { id: "bounds", label: "Bounds" },
 ];
-
-/** Degrees, CSS clockwise. Negative opens the gap. Zero is the seed, near contact. */
-const THUMB_OPEN = -5;
-const MACRO_T = journeyTFor(0.015);
-
-function Hand({ t }: { t: number }) {
-  const along = Math.min(1, Math.max(0, (t - MACRO_T) / (1 - MACRO_T)));
-  const angle = THUMB_OPEN * (1 - along);
-  return (
-    <div
-      className="prime-sculpture"
-      role="img"
-      aria-label="Shuni mudra in teal marble. Thumb and middle finger almost meet. Index, ring, and little finger stay extended."
-    >
-      <img src={baseUrl} alt="" />
-      <img
-        className="prime-thumb"
-        data-testid="prime-thumb"
-        data-angle={angle.toFixed(2)}
-        src={thumbUrl}
-        alt=""
-        style={{ transform: `rotate(${angle}deg)` }}
-      />
-    </div>
-  );
-}
 
 function Raster({ rate }: { rate: number }) {
   const bars = rate <= 0 ? 0 : Math.min(36, Math.max(1, Math.round(rate / 8)));
@@ -128,12 +102,15 @@ export function PrimeRide({ fromWorld }: { fromWorld: boolean }) {
 
       <section id="ride" className="prime-stage" aria-label="Continuous descent of the gap">
         <div className="prime-hand-wrap">
-          <Hand t={t} />
+          <Descent t={t} rate={rate} receptor={receptor} />
         </div>
         <div className="prime-readout">
           <p className="prime-kicker">{frame.kicker}</p>
           <h1 className="prime-title">{frame.title}</h1>
           <p className="prime-distance" data-testid="prime-gap">
+            <span className="prime-quantity" data-testid="prime-quantity">
+              {quantityLabel(frame.quantity)}
+            </span>
             {formatGap(gap)}
           </p>
           <p className="prime-note">{frame.note}</p>
@@ -261,8 +238,9 @@ export function PrimeRide({ fromWorld }: { fromWorld: boolean }) {
           <div className="prime-panel" role="tabpanel">
             <h2>Zeno’s partition</h2>
             <p>
-              Halve the remaining gap, then halve what is left. The pieces are infinite. Their sum is the finite gap you are already looking at.
-              Subdivision is a description. It is not a reason the fingers never meet.
+              {frame.quantity === "pinch"
+                ? "Halve the remaining fingertip gap, then halve what is left. The pieces are infinite. Their sum is the finite gap you are already looking at. Subdivision is a description. It is not a reason the fingers never meet."
+                : "This number is still view distance or reach. It is not the separation of thumb and middle finger. Descend into the gesture before the partition describes a fingertip gap."}
             </p>
             <label className="prime-slider">
               <span>
