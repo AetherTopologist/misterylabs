@@ -5,7 +5,7 @@
  *   energy balance: far-field C_sca vs C_ext − C_abs within 1e-6 (independent quadrature);
  *   reference model: |Q − Q_Mie|/Q_Mie ≤ 2 % for the cases below (CM + radiation-reaction self term). [CC-R2-C4 note: this
  *   header previously said "|m| ≤ 2, x ≤ 2", which did not match the C3 report (|m| ≤ 1.6, |m|kd ≤ 0.5); the C4 holdout
- *   then failed inside that domain and the label is now |m|kd ≤ 0.3: see finiteRegionView.QUALIFIED_DOMAIN.]
+ *   then failed inside that domain and the label is now |m|kd ≤ 0.3: see finiteRegionView.CANDIDATE_DOMAIN.]
  */
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
@@ -55,7 +55,7 @@ describe("C3-B benchmarks", () => {
     assert.ok(worst < 0.35, `worst cell ${worst} (surface staircase)`);
   });
 
-  it("Rayleigh and Mie spheres: Q_ext, Q_abs within 2 % in the QUALIFIED domain (|m| ≤ 1.6, x ≤ 2, 16 across); residual < 1e-9", () => {
+  it("Rayleigh and Mie spheres (C3 reference cases |m| ≤ 1.6, x ≤ 2, 16 across; NOT a qualified domain, see header): Q_ext, Q_abs within 2 %; residual < 1e-9", () => {
     for (const [m, x] of [[[1.5, 0], 0.1], [[1.5, -0.1], 1], [[1.33, 0], 1], [[1.33, 0], 2]] as [[number, number], number][]) {
       const s = ddaSolve({ lattice: sphere(m, 16), k0: x, incident: X, tol: 1e-11 });
       const mie = mieSolve({ a: 1, k0: x, epsS: sq(m) });

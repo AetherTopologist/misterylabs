@@ -42,7 +42,7 @@ export type FrSpec = {
   triad?: { dipoles: { r: V3; p: Cx[] }[]; centre: V3; orient: [V3, V3, V3]; freqHz: number; formationDiameterM: number };
 };
 
-export type FrQualification = { status: "QUALIFIED" | "REFERENCE" | "NOT QUALIFIED" | "NO INDEPENDENT REFERENCE" | "REFUSED"; lines: string[] };
+export type FrQualification = { status: "CANDIDATE DOMAIN" | "REFERENCE" | "NOT QUALIFIED" | "NO INDEPENDENT REFERENCE" | "REFUSED"; lines: string[] };
 
 export type FrResult = {
   ok: boolean;
@@ -82,14 +82,16 @@ const empty = (spec: FrSpec, refused: string, feas: Feasibility[] = []): FrResul
 });
 
 /**
- * Qualified domain. C3 declared |m| ≤ 1.6, |m|kd ≤ 0.5, ≥ 16 cells. The CC-R2-C4 pre-registered holdout FAILED inside
+ * CANDIDATE domain (CC-SEAL-R1 terminology: this was labelled "qualified" in C4, which overstated it). C3 declared |m| ≤ 1.6, |m|kd ≤ 0.5, ≥ 16 cells. The CC-R2-C4 pre-registered holdout FAILED inside
  * that domain (case H5, m = 1.55, x = 2.5: ΔQ_ext up to −4.9 % at |m|kd 0.48 and −2.5 % at 0.32), so the label is
  * NARROWED to |m|kd ≤ 0.3, where every holdout variant stayed within 0.94 %. The narrowing is chosen from holdout
- * data (post hoc) and is itself not yet validated on a fresh holdout. It is never widened here.
+ * data (post hoc) and is itself not yet validated on a fresh holdout, so results inside it carry the status
+ * "CANDIDATE DOMAIN", never "QUALIFIED". The only finite-region observable that passed the pre-registered holdout across
+ * the whole C3 domain is the absorption efficiency Q_abs (70/70). It is never widened here.
  */
-export const QUALIFIED_DOMAIN = { absM: 1.6, absMkd: 0.3, minCells: 16 } as const;
-export function inQualifiedDomain(absM: number, kd: number, nAcross: number) {
-  return absM <= QUALIFIED_DOMAIN.absM && absM * kd <= QUALIFIED_DOMAIN.absMkd && nAcross >= QUALIFIED_DOMAIN.minCells;
+export const CANDIDATE_DOMAIN = { absM: 1.6, absMkd: 0.3, minCells: 16 } as const;
+export function inCandidateDomain(absM: number, kd: number, nAcross: number) {
+  return absM <= CANDIDATE_DOMAIN.absM && absM * kd <= CANDIDATE_DOMAIN.absMkd && nAcross >= CANDIDATE_DOMAIN.minCells;
 }
 
 export function computeFiniteRegion(spec: FrSpec, onIteration?: (it: number, r: number) => boolean | void): FrResult {
@@ -213,17 +215,18 @@ export function computeFiniteRegion(spec: FrSpec, onIteration?: (it: number, r: 
         { label: "source loading / back-reaction", value: NaN, unit: "", kind: "computed" },
       ];
   const qual: FrQualification = { status: "NOT QUALIFIED", lines: [] };
-  const dom = inQualifiedDomain(absM, kd, spec.nAcross);
+  const dom = inCandidateDomain(absM, kd, spec.nAcross);
   if (spec.mode === "sphere-vs-mie") {
     const m = mie!;
     const dQ = s.Cext / Math.PI / m.Qext - 1;
     ledger.push({ label: "Mie Q_ext", value: m.Qext, unit: "", kind: "reference" }, { label: "reference discrepancy ΔQ_ext", value: dQ, unit: "", kind: "residual" });
-    qual.status = dom ? "QUALIFIED" : "NOT QUALIFIED";
-    qual.lines.push(dom ? `inside the C4 domain (|m| ≤ 1.6, |m|kd ≤ 0.3, ≥ 16 cells; |m|kd here ${(absM * kd).toFixed(2)}): global Q_ext within 2 % (holdout max 0.94 %)` : `outside the C4 domain (|m|kd here ${(absM * kd).toFixed(2)}; C4 holdout failed at |m|kd 0.32–0.48): shown for study, not qualified`);
+    qual.status = dom ? "CANDIDATE DOMAIN" : "NOT QUALIFIED";
+    qual.lines.push(dom ? `inside the post-hoc C4 CANDIDATE domain (|m| ≤ 1.6, |m|kd ≤ 0.3, ≥ 16 cells; |m|kd here ${(absM * kd).toFixed(2)}); not yet validated on a fresh holdout. Holdout rows inside it stayed within 0.94 % on Q_ext; this solve's own Mie discrepancy is in the ledger` : `outside the C4 domain (|m|kd here ${(absM * kd).toFixed(2)}; C4 holdout failed at |m|kd 0.32–0.48): shown for study, not qualified`);
+    qual.lines.push("total absorbed power: Q_abs passed the pre-registered C4 holdout in 70/70 variants (the one holdout-qualified finite-region observable); its SPATIAL distribution inherits the local-field caveat below");
     qual.lines.push("local fields: interior RMS within 4.5 % of |E0| in the holdout (|m|kd ≤ 0.3), but SURFACE cells reach 24 % and the 3 % near-field criterion was NOT met (up to 6.9 %); see the difference view");
   } else if (spec.mode === "shape") {
     qual.status = dom ? "NO INDEPENDENT REFERENCE" : "NOT QUALIFIED";
-    qual.lines.push(dom ? "numerical result inside the sphere-qualified domain; no independent reference exists for this shape" : "outside the qualified domain");
+    qual.lines.push(dom ? "numerical result inside the sphere candidate domain; no independent reference exists for this shape" : "outside the candidate domain");
     qual.lines.push("thin dimensions need ≥ 8 cells (C4 spheroid holdout passed at ≥ 8 thin-axis cells, Rayleigh regime only)");
   } else {
     qual.status = dom ? "NO INDEPENDENT REFERENCE" : "NOT QUALIFIED";

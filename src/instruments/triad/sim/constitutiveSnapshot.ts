@@ -1,5 +1,6 @@
 /**
- * CC-R2-C4 read-only export of a qualified constitutive-region snapshot, schema "triad.constitutive-region/0.1"
+ * CC-R2-C4 read-only export of a solved constitutive-region snapshot (its qualification status is recorded, not implied),
+ * schema "triad.constitutive-region/0.2" (CC-SEAL-R1: 0.1 → 0.2 because the status value "QUALIFIED" became "CANDIDATE DOMAIN")
  * (design: research/triad/cc-r2-c3/designs/xprimeray-contract.md). The xPRIMEray repository is not modified.
  *
  * RULES ENFORCED HERE
@@ -11,7 +12,7 @@
  */
 import type { FrResult } from "./finiteRegionView";
 
-export const SNAPSHOT_SCHEMA = "triad.constitutive-region/0.1";
+export const SNAPSHOT_SCHEMA = "triad.constitutive-region/0.2";
 
 export type ConstitutiveSnapshot = {
   schema: typeof SNAPSHOT_SCHEMA;

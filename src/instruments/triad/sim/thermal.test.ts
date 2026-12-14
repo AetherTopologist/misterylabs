@@ -123,10 +123,10 @@ describe("R3-A refusals and the one-way EM import", () => {
     assert.throws(() => runThermal({ grid: boxGrid([2, 2, 2], 0.1, U, { kind: "insulated" }), T0: 0, dt: 1, steps: 1, theta: 0.3 }));
     const snap = { status: "REFUSED", d: 0.1, idx: new Int32Array(3), absDensity: new Float64Array(1) };
     assert.throws(() => importAbsorption(snap, 1));
-    assert.throws(() => importAbsorption({ ...snap, status: "QUALIFIED" }, 0));
+    assert.throws(() => importAbsorption({ ...snap, status: "CANDIDATE DOMAIN" }, 0));
   });
   it("imported power = E0² Σ density · d³", () => {
-    const r = importAbsorption({ status: "QUALIFIED", d: 0.2, idx: new Int32Array(6), absDensity: Float64Array.from([1, 3]) }, 10);
+    const r = importAbsorption({ status: "CANDIDATE DOMAIN", d: 0.2, idx: new Int32Array(6), absDensity: Float64Array.from([1, 3]) }, 10);
     assert.ok(Math.abs(r.powerW - 100 * 4 * 0.008) < 1e-12);
   });
 });

@@ -9,7 +9,7 @@ import { ddaDipoleForce, ddaSolve, ddaStress, ldrS, polarizability, polarizabili
 import { mieSolve, stressForce } from "./mie";
 import { C_ } from "./interface";
 import { EPS0 } from "./fields";
-import { computeFiniteRegion, FR_DEFAULT, inQualifiedDomain } from "./finiteRegionView";
+import { computeFiniteRegion, FR_DEFAULT, inCandidateDomain } from "./finiteRegionView";
 import { buildSnapshot, canonicalJson, epsAt, sha256Hex, validateSnapshot } from "./constitutiveSnapshot";
 import { mieCartesian, cdiff } from "./finiteRegionCompare";
 
@@ -97,11 +97,16 @@ describe("C4 Finite Region card compute", () => {
     assert.equal(r.ok, false);
     assert.match(r.refused!, /source/);
   });
-  it("C4 qualified domain is narrowed (|m|kd ≤ 0.3), never widened", () => {
-    assert.equal(inQualifiedDomain(1.55, 0.32 / 1.55, 24), false);
-    assert.equal(inQualifiedDomain(1.5, 0.29 / 1.5, 16), true);
-    assert.equal(inQualifiedDomain(1.7, 0.1, 24), false);
-    assert.equal(inQualifiedDomain(1.2, 0.1, 12), false);
+  it("C4 candidate domain is narrowed (|m|kd ≤ 0.3), never widened, and is never labelled QUALIFIED", () => {
+    assert.equal(inCandidateDomain(1.55, 0.32 / 1.55, 24), false);
+    assert.equal(inCandidateDomain(1.5, 0.29 / 1.5, 16), true);
+    assert.equal(inCandidateDomain(1.7, 0.1, 24), false);
+    assert.equal(inCandidateDomain(1.2, 0.1, 12), false);
+    // CC-SEAL-R1: a post-hoc domain is a CANDIDATE, not a qualification
+    const b = computeFiniteRegion({ ...FR_DEFAULT, nAcross: 16 });
+    assert.equal(b.qualification.status, "CANDIDATE DOMAIN");
+    assert.ok(b.qualification.lines.some((l) => /not yet validated on a fresh holdout/.test(l)));
+    assert.ok(b.qualification.lines.some((l) => /Q_abs passed the pre-registered C4 holdout/.test(l)));
   });
 });
 

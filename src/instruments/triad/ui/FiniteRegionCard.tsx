@@ -7,7 +7,8 @@ import { FR_BANNER, FR_DEFAULT, type FrIncidence, type FrMode, type FrResult, ty
 import type { Polarizability, V3 } from "../sim/volumeIntegral";
 import { MASK_LOW, SEQ, cyclic, dim, diverging, ramp, type RGB } from "./fieldColor";
 import { sci } from "./format";
-import { importAbsorption, runThermal, THERMAL_FIXTURES, type ThermalLedger } from "../sim/thermal";
+import { THERMAL_FIXTURES, type ThermalLedger } from "../sim/thermal";
+import { livingContinuumAllowed, runLivingContinuum } from "../sim/livingContinuum";
 
 /**
  * CC-R2-C4 The Finite Region Bureau. Supporting experiment, off by default. Solves run on demand in a Web Worker
@@ -417,7 +418,7 @@ function LivingContinuum({ r, view, onRun }: { r: FrResult; view: ThermalView | 
   const [E0, setE0] = useState(1000);
   const [hours, setHours] = useState(24);
   const [hConv, setHConv] = useState(10);
-  const qualified = r.qualification.status === "QUALIFIED";
+  const qualified = livingContinuumAllowed(r) === null;
   const fx = THERMAL_FIXTURES.syntheticDielectric;
   return (
     <div className="boundary-ledger fr-living" data-fr-living>
@@ -427,7 +428,7 @@ function LivingContinuum({ r, view, onRun }: { r: FrResult; view: ThermalView | 
       </p>
       {!qualified ? (
         <p className="bureau-note" data-fr-living-refused>
-          REFUSED: only a QUALIFIED finite-region snapshot (mode B inside the C4 domain) may be imported. This result is “{r.qualification.status}”.
+          REFUSED: only a mode-B snapshot inside the C4 candidate domain (checked against Mie in the same solve) may be imported. This result is “{r.qualification.status}”.
         </p>
       ) : (
         <>
@@ -584,16 +585,10 @@ export function FiniteRegionCard() {
 
   const r = result?.r;
   const runHeat = (E0: number, hours: number, hConv: number) => {
-    if (!r || r.qualification.status !== "QUALIFIED") return;
-    const N = r.N;
-    const idx = new Int32Array(3 * N);
-    for (let j = 0; j < N; j++) for (let a = 0; a < 3; a++) idx[3 * j + a] = Math.round((r.cells.pos[3 * j + a] - r.cells.pos[a]) / r.d);
-    const imp = importAbsorption({ status: r.qualification.status, d: r.d, idx, absDensity: r.cells.absDensity }, E0);
-    const fx = THERMAL_FIXTURES.syntheticDielectric;
-    const grid = { h: r.d, idx, rho: new Float64Array(N).fill(fx.rho), cp: new Float64Array(N).fill(fx.cp), k: new Float64Array(N).fill(fx.k), bc: hConv > 0 ? { kind: "convective" as const, h: hConv, Tinf: 300 } : { kind: "insulated" as const } };
-    const run = runThermal({ grid, T0: 300, q: imp.q, dt: (hours * 3600) / 48, steps: 48, theta: 0.5 });
-    const cabsV = r.ledger.find((l) => l.label.startsWith("C_abs (cell-field"))?.value ?? NaN;
-    setThermal({ dT: Float64Array.from(run.T, (T) => T - 300), ledger: run.ledger, powerW: imp.powerW, emPowerW: cabsV * E0 * E0 / (2 * Math.sqrt(1.25663706212e-6 / 8.854187817e-12)), E0, hours, hConv });
+    if (!r) return;
+    const run = runLivingContinuum(r, { E0, hours, hConv });
+    if (!run.ok || !run.ledger) return;
+    setThermal({ dT: run.dT, ledger: run.ledger, powerW: run.powerW, emPowerW: run.emPowerW, E0, hours, hConv });
     setColorMode("temperature");
   };
   return (
