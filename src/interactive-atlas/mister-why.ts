@@ -23,6 +23,7 @@ import {
   eyeForLook,
 } from "./framing";
 import { clearBoom, keepGarden, sampleGround } from "./terrain";
+import { clearGatewayBoom } from "./lunar-gate";
 import { fitBoom, inStairMouth, placeCenotaphCamera } from "./ascent";
 import { FOOT, PLACES, projectOut } from "./world";
 
@@ -416,6 +417,8 @@ export function createWalker(scene: THREE.Scene): Walker {
         boom = clearBoom(x, z, boom);
         desired.set(boom.x, boom.y, boom.z);
       }
+      const cleared = clearGatewayBoom(x, z, { x: desired.x, y: desired.y, z: desired.z });
+      desired.set(cleared.x, cleared.y, cleared.z);
       if (reduced || (view !== "follow" && view !== "vista")) camera.position.copy(desired);
       else camera.position.lerp(desired, damp);
       camera.lookAt(look);
