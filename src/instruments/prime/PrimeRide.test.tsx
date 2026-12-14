@@ -1,4 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 import { PrimeRide } from "./PrimeRide";
@@ -75,5 +77,20 @@ describe("PRIME ride", () => {
     mount(false);
     expect(screen.queryByRole("link", { name: "Return to Interactive Atlas" })).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Atlas" })).toBeInTheDocument();
+  });
+
+  it("keeps the picture, the readout, and the slider in separate mobile tracks", () => {
+    mount();
+    const css = readFileSync(resolve(process.cwd(), "src/instruments/prime/prime.css"), "utf8");
+    const mobile = css.split("@media (min-width: 960px)")[0];
+    const small = mobile.split("@media (max-width: 959px)")[1];
+    expect(small).toContain("100dvh");
+    expect(small).toMatch(/grid-template-rows:\s*minmax\(96px,\s*46%\)/);
+    expect(small).toMatch(/\.prime-readout\s*\{[^}]*overflow:\s*auto/);
+    expect(small).not.toMatch(/position:\s*sticky/);
+    const desktop = css.split("@media (min-width: 960px)")[1];
+    expect(desktop).toMatch(/\.prime-viewport\s*\{[^}]*width:\s*100%/);
+    expect(desktop).toMatch(/max-height:\s*72vh/);
+    expect(screen.getByRole("slider", { name: "Descend the gap" }).getAttribute("aria-valuetext")).toBeTruthy();
   });
 });
