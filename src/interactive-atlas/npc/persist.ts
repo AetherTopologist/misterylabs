@@ -16,6 +16,7 @@ export function emptySave(): AtlasSave {
 function writeSave(save: AtlasSave) {
   if (typeof localStorage === "undefined") return;
   localStorage.setItem(SAVE_KEY, JSON.stringify(save));
+  if (typeof window !== "undefined") window.dispatchEvent(new Event("mistery-atlas-save"));
 }
 
 export function loadSave(): AtlasSave {
