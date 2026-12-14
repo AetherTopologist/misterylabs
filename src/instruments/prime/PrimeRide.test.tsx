@@ -1,4 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 import { PrimeRide } from "./PrimeRide";
@@ -75,5 +77,15 @@ describe("PRIME ride", () => {
     mount(false);
     expect(screen.queryByRole("link", { name: "Return to Interactive Atlas" })).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Atlas" })).toBeInTheDocument();
+  });
+
+  it("keeps the picture inside the viewport beside the descent slider", () => {
+    const css = readFileSync(resolve(process.cwd(), "src/instruments/prime/prime.css"), "utf8");
+    const mobile = css.split("@media (min-width: 960px)")[0];
+    expect(mobile).toMatch(/width:\s*min\(100%,\s*calc\(54vh \* 3 \/ 4\)\)/);
+    expect(mobile).toMatch(/\.prime-hand-wrap\s*\{[^}]*position:\s*sticky/);
+    const desktop = css.split("@media (min-width: 960px)")[1];
+    expect(desktop).toMatch(/\.prime-viewport\s*\{[^}]*width:\s*100%/);
+    expect(desktop).toMatch(/max-height:\s*72vh/);
   });
 });
