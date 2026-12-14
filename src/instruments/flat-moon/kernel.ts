@@ -166,7 +166,12 @@ function miss(beta: number, path: number): Hit {
   return { kind: "miss", x: 0, y: 0, z: 0, theta: Number.NaN, path, beta };
 }
 
-function traceStraight(origin: V, dir: V, beta: number): Hit {
+function remember(pts: V[] | undefined, x: number, y: number, z: number) {
+  if (pts) pts.push({ x, y, z });
+}
+
+function traceStraight(origin: V, dir: V, beta: number, pts?: V[]): Hit {
+  remember(pts, origin.x, origin.y, origin.z);
   const tMoon = raySphere(origin, dir, R);
   const tFlag = rayAabb(origin, dir, 1e6);
   let flagHit: Hit | null = null;
@@ -178,13 +183,14 @@ function traceStraight(origin: V, dir: V, beta: number): Hit {
     );
   }
   if (tMoon != null && (flagHit == null || tMoon <= tFlag!)) {
-    return classifySphere(
-      { x: origin.x + dir.x * tMoon, y: origin.y + dir.y * tMoon, z: origin.z + dir.z * tMoon },
-      tMoon,
-      beta,
-    );
+    const p = { x: origin.x + dir.x * tMoon, y: origin.y + dir.y * tMoon, z: origin.z + dir.z * tMoon };
+    remember(pts, p.x, p.y, p.z);
+    return classifySphere(p, tMoon, beta);
   }
-  if (flagHit) return flagHit;
+  if (flagHit) {
+    remember(pts, flagHit.x, flagHit.y, flagHit.z);
+    return flagHit;
+  }
   return miss(beta, 0);
 }
 
@@ -239,7 +245,7 @@ function outsideShell(cfg: Cfg, p: V) {
   return Math.abs(indexAt(cfg, p) - 1) < 1e-10 && hypot3(g.x, g.y, g.z) < 1e-10;
 }
 
-function traceGrin(cfg: Cfg, origin: V, dir: V, beta: number): Hit {
+function traceGrin(cfg: Cfg, origin: V, dir: V, beta: number, pts?: V[]): Hit {
   let x = origin.x;
   let y = origin.y;
   let z = origin.z;
@@ -250,6 +256,7 @@ function traceGrin(cfg: Cfg, origin: V, dir: V, beta: number): Hit {
   let py = dir.y;
   let pz = dir.z;
   let guard = 0;
+  remember(pts, x, y, z);
   while (traveled < limit && guard < 200000) {
     guard += 1;
     const here = { x, y, z };
@@ -270,22 +277,24 @@ function traceGrin(cfg: Cfg, origin: V, dir: V, beta: number): Hit {
         const next = events.find((e) => e.t > EPS);
         if (!next || traveled + next.t > limit + 1e-6) return miss(beta, traveled);
         if (next.what === "moon") {
-          return classifySphere(
-            { x: x + fly.x * next.t, y: y + fly.y * next.t, z: z + fly.z * next.t },
-            traveled + next.t,
-            beta,
-          );
+          const p = { x: x + fly.x * next.t, y: y + fly.y * next.t, z: z + fly.z * next.t };
+          remember(pts, p.x, p.y, p.z);
+          return classifySphere(p, traveled + next.t, beta);
         }
         if (next.what === "flag") {
           const p = { x: x + fly.x * next.t, y: y + fly.y * next.t, z: z + fly.z * next.t };
           const flag = classifyFlag(p, traveled + next.t, beta);
-          if (flag) return flag;
+          if (flag) {
+            remember(pts, p.x, p.y, p.z);
+            return flag;
+          }
         }
         const t = Math.max(h, next.t - h * 0.25);
         x += fly.x * t;
         y += fly.y * t;
         z += fly.z * t;
         traveled += t;
+        remember(pts, x, y, z);
         const n = indexAt(cfg, { x, y, z });
         px = fly.x * n;
         py = fly.y * n;
@@ -300,11 +309,9 @@ function traceGrin(cfg: Cfg, origin: V, dir: V, beta: number): Hit {
     if (r0 > 1 && r1 <= 1) {
       const span = r0 - r1 || 1;
       const t = (r0 - 1) / span;
-      return classifySphere(
-        { x: x + (s1.x - x) * t, y: y + (s1.y - y) * t, z: z + (s1.z - z) * t },
-        traveled + h * t,
-        beta,
-      );
+      const p = { x: x + (s1.x - x) * t, y: y + (s1.y - y) * t, z: z + (s1.z - z) * t };
+      remember(pts, p.x, p.y, p.z);
+      return classifySphere(p, traveled + h * t, beta);
     }
     const segLen = hypot3(s1.x - x, s1.y - y, s1.z - z);
     if (segLen > 1e-8) {
@@ -313,7 +320,10 @@ function traceGrin(cfg: Cfg, origin: V, dir: V, beta: number): Hit {
       if (tFlag != null) {
         const p = { x: x + udir.x * tFlag, y: y + udir.y * tFlag, z: z + udir.z * tFlag };
         const flag = classifyFlag(p, traveled + tFlag, beta);
-        if (flag) return flag;
+        if (flag) {
+          remember(pts, p.x, p.y, p.z);
+          return flag;
+        }
       }
     }
     x = s1.x;
@@ -323,6 +333,7 @@ function traceGrin(cfg: Cfg, origin: V, dir: V, beta: number): Hit {
     py = s1.py;
     pz = s1.pz;
     traveled += h;
+    remember(pts, x, y, z);
     if (hypot3(x, y, z) > cfg.distance + cfg.radius + 40) return miss(beta, traveled);
   }
   return miss(beta, traveled);
@@ -333,6 +344,15 @@ export function trace(cfg: Cfg, beta: number, phi = 0): Hit {
   const dir = direction(beta, phi);
   if (shellStrength(cfg) === 0) return traceStraight(origin, dir, beta);
   return traceGrin(cfg, origin, dir, beta);
+}
+
+/** Same hit as trace(). The points are only for drawing. */
+export function tracePath(cfg: Cfg, beta: number, phi = 0): { hit: Hit; pts: V[] } {
+  const pts: V[] = [];
+  const origin = { x: -cfg.distance, y: 0, z: 0 };
+  const dir = direction(beta, phi);
+  const hit = shellStrength(cfg) === 0 ? traceStraight(origin, dir, beta, pts) : traceGrin(cfg, origin, dir, beta, pts);
+  return { hit, pts };
 }
 
 export type Stopped = "miss" | "jump" | "fold" | "straight" | "edge";
