@@ -1,0 +1,363 @@
+{
+ "seal": "triad.seal/CC-SEAL-R1",
+ "presentationContract": "triad.presentation/1.0.0",
+ "snapshotSchema": "triad.constitutive-region/0.2",
+ "baseline": {
+  "parentEvidenceTip": "798b10a",
+  "implementationCommit": "d748e9e",
+  "branch": "ccr-34f5446e-480y3b-seal-r1",
+  "defaultEngineUnchangedSince": "8820c3f"
+ },
+ "rule": "A and B: scientific owner only; C: owned by science, consumed by presentation; E: coordinated changes; evidence: append-only (research/triad/MANIFEST.sha256)",
+ "groups": {
+  "A.solvers": [
+   {
+    "path": "src/instruments/triad/sim/engine.ts",
+    "sha256": "9f4504895847b6af1221ecb9393cf7a70fecf049d50122c98a9e6d098f4e3dea"
+   },
+   {
+    "path": "src/instruments/triad/sim/fields.ts",
+    "sha256": "499e214907b1f4cb3c12cb881a40832c81693534e7611a07057ebb60b3ef6725"
+   },
+   {
+    "path": "src/instruments/triad/sim/qed.ts",
+    "sha256": "f62e6dbfbcb0d52dd2dcb70d344989c70cb59178847371e095193bce974e62cb"
+   },
+   {
+    "path": "src/instruments/triad/sim/airframe.ts",
+    "sha256": "df6361cdef0e9596af981237e76a5527cf280e70f498b5805209d9e1ebce1399"
+   },
+   {
+    "path": "src/instruments/triad/sim/types.ts",
+    "sha256": "57d72eea0d6de5969b997399d97009efc03a939782240598156399598c713e8e"
+   },
+   {
+    "path": "src/instruments/triad/sim/store.ts",
+    "sha256": "860ffa90e769ab3122032b636ec292c098a36a3c42026ce5c3ecdd9384472fcb"
+   },
+   {
+    "path": "src/instruments/triad/sim/intent.ts",
+    "sha256": "10052ea5b347191a68ca298dc5c62b9f99a87aa2a1c559fecd72e18401906916"
+   },
+   {
+    "path": "src/instruments/triad/sim/topology.ts",
+    "sha256": "bfb62a48a6392fc1d3bfa8dca4a13796d292b6970235f11bd3b5d295cf92f3d5"
+   },
+   {
+    "path": "src/instruments/triad/sim/symmetry.ts",
+    "sha256": "2bae2c2d8ecf1ab00baa2df81e5e7d7963c50b365db7730d9e0ef876c39ccd2d"
+   },
+   {
+    "path": "src/instruments/triad/sim/harmonics.ts",
+    "sha256": "7c2fbb971347e5f9be3038114a1753696959fde6be165b7357b548229948530b"
+   },
+   {
+    "path": "src/instruments/triad/sim/qualify.ts",
+    "sha256": "4658730b044b8ecbe750c1d60c29d3c3a35d5b65c8a9d70ecdaf071137039807"
+   },
+   {
+    "path": "src/instruments/triad/sim/sampling.ts",
+    "sha256": "3770d442a761817bbe86b5af593d14427e5c276c04bd5e48348390f1b5ecfa8c"
+   },
+   {
+    "path": "src/instruments/triad/sim/presets.ts",
+    "sha256": "084c3b3d1b0eb6d62022232e4b8b4eab6fde03938cc19e1543e95c42e342d05c"
+   },
+   {
+    "path": "src/instruments/triad/sim/experimentRun.ts",
+    "sha256": "a9ecd89584c21f867ed27b0c51a63d110a9650066019a64a2aaecc9ed90aa471"
+   },
+   {
+    "path": "src/instruments/triad/sim/experimentHost.ts",
+    "sha256": "524fc5d9ad01fd0e3109e361197862f5c21d150ebe70901cb18bbce844d78560"
+   },
+   {
+    "path": "src/instruments/triad/sim/runResult.ts",
+    "sha256": "a8b440bfeb7767296d38892e114fa4c4f5b9288c1c820dc2638c829c30bd319b"
+   },
+   {
+    "path": "src/instruments/triad/sim/medium.ts",
+    "sha256": "1f1d379f0b9412a1d79f5aa6bee5c182c91b993d30de0ff919c14cee5b5f55b2"
+   },
+   {
+    "path": "src/instruments/triad/sim/collisions.ts",
+    "sha256": "29257d452ec98ee8672862bcf33e786221c841c716ecc998e0c63ad2bb75b6a9"
+   },
+   {
+    "path": "src/instruments/triad/sim/phys.ts",
+    "sha256": "5a6c2d92f54c3287087da5b6549640dee60c43324a1b85badd59fa6a1f430961"
+   },
+   {
+    "path": "src/instruments/triad/sim/immersed.ts",
+    "sha256": "efe6fbf57cc171df27b6d06d33209a7a1cce95b96ab9e48f3affd8a79d1f3a25"
+   },
+   {
+    "path": "src/instruments/triad/sim/immersedCompare.ts",
+    "sha256": "65acdfb82fbe0c11da24758a7a88ffd05ec2dc5748e80ee0f38e0d0ac5bb0d1a"
+   },
+   {
+    "path": "src/instruments/triad/sim/interface.ts",
+    "sha256": "5841f2911c040094aad6e2da3ce6ba226be31e3c51e013c01fa3b6c578cf4f38"
+   },
+   {
+    "path": "src/instruments/triad/sim/dipoleBoundary.ts",
+    "sha256": "4ec6114c3b19c248c0eefc76db99d60f77d542ed3be6b1f3a081bce38305c2f2"
+   },
+   {
+    "path": "src/instruments/triad/sim/boundaryView.ts",
+    "sha256": "85afd9cf2d262cb68c2937626ab5a2e338588c65a83629c307e0f83cc58deaaa"
+   },
+   {
+    "path": "src/instruments/triad/sim/mie.ts",
+    "sha256": "4c75aee7f544cdeb664df7ff1155c93dd599c6106deb098a9a9e2d561e76df4b"
+   },
+   {
+    "path": "src/instruments/triad/sim/volumeIntegral.ts",
+    "sha256": "628027867f437f3971e7660e9d7a9e0b7ec484290c88f29b9a5222e37cdef08a"
+   },
+   {
+    "path": "src/instruments/triad/sim/finiteRegion.ts",
+    "sha256": "28f9bb4a732b79c48aae18ed645392e85b86b5f57776b9fdcaa7df9a6317b31e"
+   },
+   {
+    "path": "src/instruments/triad/sim/finiteRegionCompare.ts",
+    "sha256": "298bee41910724eca012a14e67a05db7d7d823bbbe9cc1c864560cfb8276cf08"
+   },
+   {
+    "path": "src/instruments/triad/sim/finiteRegionDiagnostics.ts",
+    "sha256": "46142a5b7dd2f39584579b34455adca35fbdc8d66ebb09cb46df3dfec82d9e91"
+   },
+   {
+    "path": "src/instruments/triad/sim/finiteRegionView.ts",
+    "sha256": "a39b2f2289bab01d36624969413b98d245221fee552649ba6466f44ae2239616"
+   },
+   {
+    "path": "src/instruments/triad/sim/thermal.ts",
+    "sha256": "90012eac54156d26911b6befe53e95e5190c09ddab2325b19ba8cd264d0f9105"
+   },
+   {
+    "path": "src/instruments/triad/sim/livingContinuum.ts",
+    "sha256": "e6b43adc341cffeebf974b820d5e74304506f061d4946cb012e3be63c38f1436"
+   },
+   {
+    "path": "src/instruments/triad/sim/constitutiveSnapshot.ts",
+    "sha256": "3c3bea2c18bf1f7549323eaed0decf0e8af626013312a3d033c68b71dee00f76"
+   },
+   {
+    "path": "src/instruments/triad/sim/bureau.ts",
+    "sha256": "99850911a2df0d8688cadb7f0914df4251cc1e0e1b62aa48d4cfe6b71512eaf8"
+   },
+   {
+    "path": "src/instruments/triad/sim/ledger.ts",
+    "sha256": "1501e63c8528c680cdb5f5eaa94f89c4350dcebf94b4688b132dca431b01f986"
+   },
+   {
+    "path": "src/instruments/triad/sim/domains.ts",
+    "sha256": "33f8d0a9fedb93918cda43424da26f6ef5e5f80c00c22378e7c6b5d6c2145064"
+   },
+   {
+    "path": "src/instruments/triad/sim/research.ts",
+    "sha256": "09d676436b252e0d10ed2ae09d92bb7aa05be3a79c949101de6956fd957edb68"
+   },
+   {
+    "path": "src/instruments/triad/ui/finiteRegion.worker.ts",
+    "sha256": "cdff93392a0c38f5d8507cc24ac8066272ab81106f039596841732d02e6fd039"
+   }
+  ],
+  "B.qualification-tests": [
+   {
+    "path": "src/instruments/triad/sim/airframe.test.ts",
+    "sha256": "c6c0aa9771c7241bb0feacca99a60782c3c53b3669a123ace308b92b5e9a5745"
+   },
+   {
+    "path": "src/instruments/triad/sim/boundaryView.test.ts",
+    "sha256": "e01e56fd45c6569808ce18e5dde6ed89367b20f3a725b23d19aa17c3e3ef4383"
+   },
+   {
+    "path": "src/instruments/triad/sim/collisions.test.ts",
+    "sha256": "39c002012ad4c7c034fd0c10e6895ad24e33172ab94ace780ac7dcfb2920955f"
+   },
+   {
+    "path": "src/instruments/triad/sim/dipoleBoundary.test.ts",
+    "sha256": "72287b0935e6312dbcba14f781772df86a4126233415947bdc9581a7ee4260c0"
+   },
+   {
+    "path": "src/instruments/triad/sim/finiteRegionC4.test.ts",
+    "sha256": "34a3d95dd669980b0f2445423edc864ddfaf5dbbbf7ea4f4fde7dcb217419b3d"
+   },
+   {
+    "path": "src/instruments/triad/sim/harmonics.test.ts",
+    "sha256": "d2898c6a9233fab76180e3bdd08c43f0143453432197326c056ddcf64c1496cf"
+   },
+   {
+    "path": "src/instruments/triad/sim/immersed.test.ts",
+    "sha256": "3bab82b3c8be3d975c7fce7310bd098ca427c8c7a58061a9a53dd3b3de4b395c"
+   },
+   {
+    "path": "src/instruments/triad/sim/immersedQuality.test.ts",
+    "sha256": "2f30e17da47821e43ff80ef61fb55c6739d339bc9bcdca5c43eef56943283e09"
+   },
+   {
+    "path": "src/instruments/triad/sim/interface.test.ts",
+    "sha256": "90e80aa89649224339c0aff7c6d2eb0f0c4c21eebc3ec8460f7ff4459bdad127"
+   },
+   {
+    "path": "src/instruments/triad/sim/layers.test.ts",
+    "sha256": "0d8e5d90e580ff94291bb5b2de2791349f48aff06f407461cdfaeda69011df0e"
+   },
+   {
+    "path": "src/instruments/triad/sim/medium.test.ts",
+    "sha256": "197bc99daca213b732eb588c9dc2ec702654b52cf679ccf59675f17b341101bd"
+   },
+   {
+    "path": "src/instruments/triad/sim/mie.test.ts",
+    "sha256": "ce933b48b5f8a7da0826a4acb8113104ec246de32cfe833eed3222c40a8d738f"
+   },
+   {
+    "path": "src/instruments/triad/sim/parity.test.ts",
+    "sha256": "a0a322eee8f200406491180f6b8d0203ae66290adc9f7a26b111f6eb221169ef"
+   },
+   {
+    "path": "src/instruments/triad/sim/presets.test.ts",
+    "sha256": "dfd9599522038d760fa9b4d20fe79199323a4fc6d66e6fe7d9b503309b6a7b30"
+   },
+   {
+    "path": "src/instruments/triad/sim/qed.test.ts",
+    "sha256": "519ff54cd1717fc74307cbd8669ef213634381334ac88590c88a83beeebd31cb"
+   },
+   {
+    "path": "src/instruments/triad/sim/qualify.test.ts",
+    "sha256": "69ae33daafc3122f1059ef027e5348ec7dacbf02fbbee9f8c4176102cd4a36db"
+   },
+   {
+    "path": "src/instruments/triad/sim/sampling.test.ts",
+    "sha256": "e61ec2fa3ac18b166660f6ff003730686b048d5d1715dbd33d15e2dad0a637ae"
+   },
+   {
+    "path": "src/instruments/triad/sim/symmetry.test.ts",
+    "sha256": "f54ffc497d064285eda12d9fff0482f4789ddb0122ebba72c50113a219d72fbd"
+   },
+   {
+    "path": "src/instruments/triad/sim/thermal.test.ts",
+    "sha256": "49ac8b14cf690d645393b564b3634e1785ecf72e6c23d6bcd7f298942b1bd99d"
+   },
+   {
+    "path": "src/instruments/triad/sim/topology.test.ts",
+    "sha256": "bad4d849c49a69b3a6cf9b18d09377a946713b9a5e11f31f3fed81f4b961652b"
+   },
+   {
+    "path": "src/instruments/triad/sim/volumeIntegral.test.ts",
+    "sha256": "f50f353c2cb3d4a47bbd66e291c7b29ca2fc899cb630a109bc0929776a15f530"
+   },
+   {
+    "path": "src/instruments/triad/presentation/contract.test.ts",
+    "sha256": "e779ec8802447a22cbc75afd3a9fdf25919848753a22e399e9c0fae09ade97c7"
+   }
+  ],
+  "C.presentation-contract": [
+   {
+    "path": "src/instruments/triad/presentation/contract.ts",
+    "sha256": "44d735f353dc1f1b632ea573e0e7a48a956f18141c3787f46de8ea84f3e5be6f"
+   },
+   {
+    "path": "src/instruments/triad/presentation/registry.ts",
+    "sha256": "bf22b00cd8171eeaef73495fe1208fe7e4c242e943eacb1f249118cc4795127e"
+   },
+   {
+    "path": "src/instruments/triad/presentation/adapters.ts",
+    "sha256": "2fed5f4f090eefee1acc72c243b3daafbb1a081e007d5605372889fd96824f2d"
+   },
+   {
+    "path": "src/instruments/triad/presentation/runner.ts",
+    "sha256": "0fb76a63fd9f4d7625aa89ca683c787880196664f851aae3e73dc43098405896"
+   },
+   {
+    "path": "src/instruments/triad/presentation/validate.ts",
+    "sha256": "cbb4cec7435c704e76ff435597bf0c8afd47590587877fbf56227bf86dae3c62"
+   },
+   {
+    "path": "src/instruments/triad/presentation/index.ts",
+    "sha256": "77d5edb5154fbaee638a304645c5f2ecdc297d5f343b52d3265e02affbc9f930"
+   }
+  ],
+  "E.coordinated": [
+   {
+    "path": "src/instruments/triad/ui/FieldBureau.tsx",
+    "sha256": "b39397d7f8591b921dd887cfbee359195181b8145e3d4000f653d7498058d0f0"
+   },
+   {
+    "path": "src/instruments/triad/ui/FiniteRegionCard.tsx",
+    "sha256": "dad0ffc44617ddfd196aa099be739d0c461366a5d7ed96dab8a9e874452e8746"
+   },
+   {
+    "path": "src/instruments/triad/ui/BoundaryCard.tsx",
+    "sha256": "f7fec9772571eb53e496d86ce7415a8c7bfcc8ce78c827dbd621df90d3756858"
+   },
+   {
+    "path": "src/instruments/triad/ui/ImmersedCard.tsx",
+    "sha256": "cc7a3e8a14d8c086534d7561e3f5f414442e016d90ac60e749702cf5cad53b13"
+   },
+   {
+    "path": "src/instruments/triad/ui/rideControl.test.ts",
+    "sha256": "143bf0ba475e7c17607d6c927e80ad5af4d30d3a5fadc4ccc952606e09c964bd"
+   }
+  ]
+ },
+ "evidence": [
+  {
+   "folder": "research/triad/cc-r0",
+   "files": 4,
+   "treeSha256": "f26c3c1956163d7ffb09db842ea034997d322fde78f997f69e400ddb2e71f555"
+  },
+  {
+   "folder": "research/triad/cc-r1a",
+   "files": 22,
+   "treeSha256": "76c285531e3a8021b239b7bc563a9e1d70a05c1aac0de8336a9e30b2acefb124"
+  },
+  {
+   "folder": "research/triad/cc-r1b",
+   "files": 31,
+   "treeSha256": "2cc4f10d6e7a23f692eb1456723c734c3080af987ed654ff0bf0908b9857c9f2"
+  },
+  {
+   "folder": "research/triad/cc-r2-a",
+   "files": 19,
+   "treeSha256": "f34435d3aef3f042a70bf4d4ddc16ee79ffe8b5b120b6fbc3e091d9d9ffeb831"
+  },
+  {
+   "folder": "research/triad/cc-r2-b",
+   "files": 29,
+   "treeSha256": "325ea19801bc200f2baceb17db4bfa4ee09c97da5df067dc82e75e9edd1f5aea"
+  },
+  {
+   "folder": "research/triad/cc-r2-c1",
+   "files": 27,
+   "treeSha256": "8493141af7572f41cd445fb37295e4ffbd7fab0847b81d613b29df899d076d24"
+  },
+  {
+   "folder": "research/triad/cc-r2-c2",
+   "files": 49,
+   "treeSha256": "b46bdaa13b7aca128f3815a0d6f9e08bebb812047d6c1e42cde3fe31c974babb"
+  },
+  {
+   "folder": "research/triad/cc-r2-c3",
+   "files": 23,
+   "treeSha256": "fac38dc286aec1986b8af42c7676896230106a94de644f4c36eda9f2bfe5c327"
+  },
+  {
+   "folder": "research/triad/cc-r2-c4",
+   "files": 48,
+   "treeSha256": "d22911dfecd885366f2807d95c731d4cafa86ab743ebe21e1697598e1f9ce4a6"
+  },
+  {
+   "folder": "research/triad/cc-r2-d0",
+   "files": 4,
+   "treeSha256": "e7cd2b5388309d371bac3c438ce81a008cf61593d0953b76d55e41b31cc318be"
+  },
+  {
+   "folder": "research/triad/cc-r3-a",
+   "files": 3,
+   "treeSha256": "2dd9fc34f4fd92b1d071ae4d9f0ea0ad5967230b81db97e5259388862356b9fc"
+  }
+ ]
+}

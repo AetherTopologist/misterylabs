@@ -1,0 +1,1 @@
+git diff 8820c3f -- src/instruments/triad/sim/{fields,engine}.ts: 0 lines (empty = default engine unchanged)

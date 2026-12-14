@@ -1,0 +1,32 @@
+{
+ "contract": "triad.presentation/1.0.0",
+ "experimentId": "finite-region",
+ "requestKey": "e8445d1ebea701a830e5b2f62356224bf5b12727a03c7b4c7b0fd05793563e99",
+ "status": "refused",
+ "refusal": {
+  "code": "invalid-request",
+  "reason": "Material ε′ = 0.5 is outside [1, 4]"
+ },
+ "scalars": [],
+ "fields": [],
+ "points": [],
+ "qualification": {
+  "tier": "candidate-domain",
+  "status": "REFUSED",
+  "lines": [
+   "Material ε′ = 0.5 is outside [1, 4]"
+  ]
+ },
+ "provenance": {
+  "contract": "triad.presentation/1.0.0",
+  "experimentId": "finite-region",
+  "adapter": "presentation/adapters.ts",
+  "solverModules": [],
+  "elapsedMs": 0
+ },
+ "banners": [
+  "PRESCRIBED FINITE REGION · STATIONARY MATERIAL · NO MATERIAL MOTION COMPUTED",
+  "Arrows are electromagnetic energy flux, not air flow. Cells are discretized material elements, not molecules.",
+  "Not the TRIAD 100 MHz operating point (refused: ≈ 225 GB)."
+ ]
+}

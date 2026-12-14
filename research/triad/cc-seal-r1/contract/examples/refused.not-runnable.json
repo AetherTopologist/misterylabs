@@ -1,0 +1,30 @@
+{
+ "contract": "triad.presentation/1.0.0",
+ "experimentId": "parting-the-waters",
+ "requestKey": "5e6a570942cfd5d9906b94bd61416764ede0d581750ed629c18ab90b92dd3b02",
+ "status": "refused",
+ "refusal": {
+  "code": "not-runnable",
+  "reason": "Parting the Waters (prescribed metric laboratory) is not implemented: nothing to run"
+ },
+ "scalars": [],
+ "fields": [],
+ "points": [],
+ "qualification": {
+  "tier": "not-implemented",
+  "status": "REFUSED",
+  "lines": [
+   "Parting the Waters (prescribed metric laboratory) is not implemented: nothing to run"
+  ]
+ },
+ "provenance": {
+  "contract": "triad.presentation/1.0.0",
+  "experimentId": "parting-the-waters",
+  "adapter": "presentation/adapters.ts",
+  "solverModules": [],
+  "elapsedMs": 0
+ },
+ "banners": [
+  "Independent wing. No link from TRIAD fields or materials to spacetime geometry is computed or implied."
+ ]
+}

@@ -1,0 +1,239 @@
+{
+ "contract": "triad.presentation/1.0.0",
+ "experimentId": "living-continuum-a",
+ "requestKey": "3098e690e3b9c43076981d1d2ca5d72513e6d5ca645385da6e39b672800150fd",
+ "status": "ok",
+ "scalars": [
+  {
+   "key": "powerW",
+   "label": "imported absorbed power",
+   "value": 396.6404,
+   "unit": "W",
+   "kind": "computed"
+  },
+  {
+   "key": "emPowerW",
+   "label": "EM ledger absorbed power (independent)",
+   "value": 396.6404,
+   "unit": "W",
+   "kind": "independent"
+  },
+  {
+   "key": "deposited",
+   "label": "deposited energy",
+   "value": 34269730,
+   "unit": "J",
+   "kind": "computed"
+  },
+  {
+   "key": "thermalChange",
+   "label": "thermal energy change",
+   "value": 23258870,
+   "unit": "J",
+   "kind": "computed"
+  },
+  {
+   "key": "boundaryOut",
+   "label": "heat out through the boundary",
+   "value": 11010860,
+   "unit": "J",
+   "kind": "computed"
+  },
+  {
+   "key": "closure",
+   "label": "ledger closure ΔU − (deposited − boundary)",
+   "value": -0.00009566918,
+   "unit": "J",
+   "kind": "residual"
+  },
+  {
+   "key": "maxDT",
+   "label": "max temperature rise",
+   "value": 9.94142,
+   "unit": "K",
+   "kind": "computed"
+  },
+  {
+   "key": "meanDT",
+   "label": "mean temperature rise",
+   "value": 5.552646,
+   "unit": "K",
+   "kind": "computed"
+  }
+ ],
+ "fields": [],
+ "points": [
+  {
+   "key": "cells",
+   "label": "temperature rise per cell [EXAMPLE TRUNCATED to 24 of 2176 points]",
+   "positions": [
+    -0.0621985,
+    -0.3109925,
+    -0.9329775,
+    0.0621985,
+    -0.3109925,
+    -0.9329775,
+    -0.1865955,
+    -0.1865955,
+    -0.9329775,
+    -0.0621985,
+    -0.1865955,
+    -0.9329775,
+    0.0621985,
+    -0.1865955,
+    -0.9329775,
+    0.1865955,
+    -0.1865955,
+    -0.9329775,
+    -0.3109925,
+    -0.0621985,
+    -0.9329775,
+    -0.1865955,
+    -0.0621985,
+    -0.9329775,
+    -0.0621985,
+    -0.0621985,
+    -0.9329775,
+    0.0621985,
+    -0.0621985,
+    -0.9329775,
+    0.1865955,
+    -0.0621985,
+    -0.9329775,
+    0.3109925,
+    -0.0621985,
+    -0.9329775,
+    -0.3109925,
+    0.0621985,
+    -0.9329775,
+    -0.1865955,
+    0.0621985,
+    -0.9329775,
+    -0.0621985,
+    0.0621985,
+    -0.9329775,
+    0.0621985,
+    0.0621985,
+    -0.9329775,
+    0.1865955,
+    0.0621985,
+    -0.9329775,
+    0.3109925,
+    0.0621985,
+    -0.9329775,
+    -0.1865955,
+    0.1865955,
+    -0.9329775,
+    -0.0621985,
+    0.1865955,
+    -0.9329775,
+    0.0621985,
+    0.1865955,
+    -0.9329775,
+    0.1865955,
+    0.1865955,
+    -0.9329775,
+    -0.0621985,
+    0.3109925,
+    -0.9329775,
+    0.0621985,
+    0.3109925,
+    -0.9329775
+   ],
+   "channels": [
+    {
+     "key": "dT",
+     "label": "ΔT",
+     "unit": "K",
+     "values": [
+      1.377176,
+      1.377176,
+      1.612875,
+      2.312051,
+      2.312051,
+      1.612875,
+      1.473356,
+      2.362535,
+      2.732353,
+      2.732353,
+      2.362535,
+      1.473356,
+      1.473356,
+      2.362535,
+      2.732353,
+      2.732353,
+      2.362535,
+      1.473356,
+      1.612875,
+      2.312051,
+      2.312051,
+      1.612875,
+      1.377176,
+      1.377176
+     ]
+    }
+   ],
+   "flags": [
+    {
+     "key": "surface",
+     "values": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+     ]
+    }
+   ],
+   "provenance": "livingContinuum.ts (thermal.ts, Crank–Nicolson)"
+  }
+ ],
+ "qualification": {
+  "tier": "candidate-domain",
+  "status": "CANDIDATE DOMAIN",
+  "lines": [
+   "thermal fixture: declared SYNTHETIC (ρ = 1000, c = 1000, k = 0.5); not a catalogued material",
+   "heat-conduction solver reference-qualified (CC-R3-A); total imported power inherits the holdout-qualified Q_abs; the spatial distribution inherits the candidate-domain local-field caveat",
+   "inside the post-hoc C4 CANDIDATE domain (|m| ≤ 1.6, |m|kd ≤ 0.3, ≥ 16 cells; |m|kd here 0.19); not yet validated on a fresh holdout. Holdout rows inside it stayed within 0.94 % on Q_ext; this solve's own Mie discrepancy is in the ledger",
+   "total absorbed power: Q_abs passed the pre-registered C4 holdout in 70/70 variants (the one holdout-qualified finite-region observable); its SPATIAL distribution inherits the local-field caveat below",
+   "local fields: interior RMS within 4.5 % of |E0| in the holdout (|m|kd ≤ 0.3), but SURFACE cells reach 24 % and the 3 % near-field criterion was NOT met (up to 6.9 %); see the difference view",
+   "prescribed, stationary material: NO MATERIAL MOTION COMPUTED",
+   "grid placement / orientation can move Q_ext by up to 1.4 % at 16 cells (C4 holdout invariance check)"
+  ]
+ },
+ "provenance": {
+  "contract": "triad.presentation/1.0.0",
+  "experimentId": "living-continuum-a",
+  "adapter": "presentation/adapters.ts#livingContinuumToResult",
+  "solverModules": [
+   "src/instruments/triad/sim/livingContinuum.ts",
+   "src/instruments/triad/sim/thermal.ts",
+   "src/instruments/triad/sim/finiteRegionView.ts"
+  ],
+  "commit": "d748e9e",
+  "elapsedMs": 0
+ },
+ "banners": [
+  "Stationary material; heat conduction only. No temperature feedback into permittivity; no motion, ionization or plasma.",
+  "Declared SYNTHETIC thermal fixture (ρ = 1000 kg/m³, c = 1000 J/(kg·K), k = 0.5 W/(m·K)); not a catalogued material."
+ ]
+}

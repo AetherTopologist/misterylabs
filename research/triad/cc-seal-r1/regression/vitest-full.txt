@@ -1,0 +1,295 @@
+
+ RUN  v3.2.4 /home/user/misterylabs
+
+ ❯ src/instruments/higher-dimensional/mask-geometry.test.ts (8 tests | 2 failed) 361ms
+   ✓ hollow relief geometry > moves vertices when making the concave shell 2ms
+   ✓ hollow relief geometry > is not a normal reversal of the same vertices 0ms
+   × hollow relief geometry > turns the supplied Einstein relief inward 4ms
+     → ENOENT: no such file or directory, open '/workspace/attachments/EinsteinMask_Decimate013.glb'
+   × hollow relief geometry > turns the supplied Tesla relief inward 1ms
+     → ENOENT: no such file or directory, open '/workspace/attachments/TeslaMask_Decimate010.glb'
+   ✓ hollow relief geometry > rotates normals with the world matrix and keeps winding in agreement 2ms
+   ✓ hollow relief geometry > flips winding when the world matrix mirrors the shell 1ms
+   ✓ hollow relief geometry > centers away a translation without touching normal direction 1ms
+   ✓ hollow relief geometry > bakes the shipped masks as convex shells whose normals face the front  350ms
+ ✓ src/instruments/triad/sim/volumeIntegral.test.ts (10 tests) 5141ms
+   ✓ C3-B benchmarks > electrostatic sphere: interior field ≈ uniform 3/(ε+2) E0 at x = 0.01  470ms
+   ✓ C3-B benchmarks > Rayleigh and Mie spheres (C3 reference cases |m| ≤ 1.6, x ≤ 2, 16 across; NOT a qualified domain, see header): Q_ext, Q_abs within 2 %; residual < 1e-9  1202ms
+   ✓ C3-B benchmarks > OUTSIDE the qualified domain: m = 2 − 0.5j, x = 0.5, 16 across misses 2 % (measured 2.9 %); error falls with resolution  641ms
+   ✓ C3-B benchmarks > energy balance: independent far-field C_sca equals C_ext − C_abs (lossless and absorbing)  1018ms
+   ✓ C3-B benchmarks > scattered near field outside the sphere agrees with Mie within 3 % (x = 1, m = 1.5)  318ms
+   ✓ C3-B benchmarks > rotated incidence: cubic-symmetric lattice gives identical Q for z/x incidence; diagonal incidence within 1 %  942ms
+   ✓ C3-B benchmarks > two interacting spheres: the coupling term C_ext(pair) − 2 C_ext(one) decays with separation  501ms
+ ✓ src/instruments/triad/sim/presets.test.ts (12 tests) 5718ms
+   ✓ experiment presets > replays the control cliff as the same ω sequence and crosses saturation without arming the bore  1086ms
+   ✓ experiment presets > sweeps amplitude through E/Es = 1 without arming the vacuum bore or the anchor  675ms
+   ✓ experiment result cards > replays the cliff card identically, including at 0.25×  1642ms
+   ✓ experiment result cards > keeps phase fixed on the seat bend and seats fixed on the phase break  764ms
+   ✓ experiment result cards > reports Schwinger crossings without a transport transition  589ms
+   ✓ experiment result cards > flags only the selected null variable and copies a citation record  326ms
+ ✓ src/instruments/triad/sim/mie.test.ts (16 tests) 1651ms
+   ✓ C3-A benchmarks > 6, 8. scattering by angular integration and by scattered-field Poynting flux; extinction and absorption by total-field flux  303ms
+   ✓ C3-A benchmarks > 11. independent volumetric absorption from internal fields equals Q_ext − Q_sca  1036ms
+ ✓ src/instruments/triad/sim/dipoleBoundary.test.ts (12 tests) 1773ms
+   ✓ CC-R2-C2 C2-C Sommerfeld vertical dipole > quasi-static limit: the Sommerfeld reflected field approaches the K-image near field as k·h → 0 (and only then)  650ms
+   ✓ CC-R2-C2 C2-C Sommerfeld vertical dipole > energy closure: Poynting flux through a closed surface in the source medium equals the fixed-moment power drawn at the source  856ms
+Browserslist: browsers data (caniuse-lite) is 7 months old. Please run:
+  npx update-browserslist-db@latest
+  Why you should do it regularly: https://github.com/browserslist/update-db#readme
+stderr | src/instruments/higher-dimensional/rides.interaction.test.tsx
+THREE.WARNING: Multiple instances of Three.js being imported.
+
+ ✓ src/instruments/triad/sim/finiteRegionC4.test.ts (11 tests) 12613ms
+   ✓ C4 self terms and backends > matrix-free direct backend reproduces the FFT backend to 1e-12  3012ms
+   ✓ C4 stress force and torque on finite-region solutions > stress integral = coupled-dipole force formula to 1e-6; within 3 % of Mie; transverse force ~ 0  2072ms
+   ✓ C4 stress force and torque on finite-region solutions > circular polarization: torque = −C_abs I/ω within 3 %; linear polarization: zero torque  2524ms
+   ✓ C4 Finite Region card compute > mode A is analytical; mode B compares at identical points; mode D refuses 100 MHz  1625ms
+   ✓ C4 Finite Region card compute > C4 candidate domain is narrowed (|m|kd ≤ 0.3), never widened, and is never labelled QUALIFIED  2397ms
+   ✓ C4 constitutive snapshot export > a solved result exports a valid snapshot; tampering, refusal and out-of-band queries are caught  635ms
+stderr | src/instruments/higher-dimensional/rides.interaction.test.tsx > higher-dimensional routes > navigates from the collection index to each ride and back
+⚠️ React Router Future Flag Warning: React Router will begin wrapping state updates in `React.startTransition` in v7. You can use the `v7_startTransition` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_starttransition.
+⚠️ React Router Future Flag Warning: Relative route resolution within Splat routes is changing in v7. You can use the `v7_relativeSplatPath` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_relativesplatpath.
+
+stderr | src/instruments/higher-dimensional/rides.interaction.test.tsx > higher-dimensional routes > navigates from the collection index to each ride and back
+Warning: A suspended resource finished loading inside a test, but the event was not wrapped in act(...).
+
+When testing, code that resolves suspended data should be wrapped into act(...):
+
+act(() => {
+  /* finish loading suspended data */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+Warning: A suspended resource finished loading inside a test, but the event was not wrapped in act(...).
+
+When testing, code that resolves suspended data should be wrapped into act(...):
+
+act(() => {
+  /* finish loading suspended data */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+Warning: A suspended resource finished loading inside a test, but the event was not wrapped in act(...).
+
+When testing, code that resolves suspended data should be wrapped into act(...):
+
+act(() => {
+  /* finish loading suspended data */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+Warning: A suspended resource finished loading inside a test, but the event was not wrapped in act(...).
+
+When testing, code that resolves suspended data should be wrapped into act(...):
+
+act(() => {
+  /* finish loading suspended data */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+
+stderr | src/interactive-atlas/interactive-atlas.test.tsx > hollow genius exhibit plate > names the hall up close and links into the ride without leaving on its own
+⚠️ React Router Future Flag Warning: React Router will begin wrapping state updates in `React.startTransition` in v7. You can use the `v7_startTransition` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_starttransition.
+⚠️ React Router Future Flag Warning: Relative route resolution within Splat routes is changing in v7. You can use the `v7_relativeSplatPath` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_relativesplatpath.
+
+ ✓ src/instruments/triad/presentation/contract.test.ts (12 tests) 8219ms
+   ✓ results > finite region, default preset: typed result, candidate-domain tier, shared scales, cells, banners, stale key  2666ms
+   ✓ results > mode A is reference-qualified; mode C has no independent reference  419ms
+   ✓ results > the Living Continuum: ledger closes, power matches the EM ledger, and non-candidate snapshots are refused  5017ms
+ ✓ src/instruments/higher-dimensional/rides.interaction.test.tsx (15 tests) 1923ms
+   ✓ inside-out laboratories > shares the net, chirality, face, and fold progress across the cube laboratory  493ms
+stderr | src/interactive-atlas/interactive-atlas.test.tsx > cenotaph visitor hud > refreshes tier, light count, and shader log without another click
+Warning: An update to InteractiveAtlas inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at InteractiveAtlas (/home/user/misterylabs/src/interactive-atlas/InteractiveAtlas.tsx:56:45)
+    at Router (/home/user/misterylabs/node_modules/react-router/dist/umd/react-router.development.js:1203:17)
+    at MemoryRouter (/home/user/misterylabs/node_modules/react-router/dist/umd/react-router.development.js:1097:7)
+
+ ✓ src/interactive-atlas/interactive-atlas.test.tsx (14 tests) 1251ms
+ ✓ src/instruments/triad/sim/immersed.test.ts (20 tests) 808ms
+   ✓ CC-R2-C1 energy accounting > multi-source closure (engine geometry at 10 MHz, interference included): shell enclosing all sources closes; single-source powers do not add  556ms
+ ✓ src/instruments/triad/sim/thermal.test.ts (9 tests) 686ms
+   ✓ R3-A Gaussian heat diffusion (3D) > matches the free-space Gaussian within 2 % of the initial peak; insulated box conserves energy  457ms
+ ✓ src/instruments/triad/sim/qualify.test.ts (14 tests) 676ms
+ ✓ src/instruments/triad/sim/medium.test.ts (29 tests) 515ms
+ ✓ src/instruments/triad/sim/immersedQuality.test.ts (6 tests) 388ms
+stderr | src/instruments/higher-dimensional/cubic-worm.interaction.test.tsx > cubic worm instrument > keeps the rotation across modes and does not claim a physical throat
+⚠️ React Router Future Flag Warning: React Router will begin wrapping state updates in `React.startTransition` in v7. You can use the `v7_startTransition` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_starttransition.
+⚠️ React Router Future Flag Warning: Relative route resolution within Splat routes is changing in v7. You can use the `v7_relativeSplatPath` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_relativesplatpath.
+
+ ✓ src/instruments/higher-dimensional/cubic-worm.interaction.test.tsx (2 tests) 278ms
+stderr | src/instruments/prime/PrimeRide.test.tsx > PRIME ride > opens on the 1.50 cm approach and descends in one control
+⚠️ React Router Future Flag Warning: React Router will begin wrapping state updates in `React.startTransition` in v7. You can use the `v7_startTransition` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_starttransition.
+⚠️ React Router Future Flag Warning: Relative route resolution within Splat routes is changing in v7. You can use the `v7_relativeSplatPath` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_relativesplatpath.
+
+ ✓ src/instruments/triad/sim/harmonics.test.ts (13 tests) 194ms
+ ✓ src/lib/polar-grin/rays.test.ts (8 tests) 228ms
+ ✓ src/instruments/prime/PrimeRide.test.tsx (6 tests) 323ms
+ ✓ src/interactive-atlas/north-passage.test.ts (3 tests) 121ms
+stderr | src/pages/observatory/HollowGenius.return.test.tsx > hollow genius return to the atlas > offers the walkable world only when the visitor came from it
+⚠️ React Router Future Flag Warning: React Router will begin wrapping state updates in `React.startTransition` in v7. You can use the `v7_startTransition` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_starttransition.
+⚠️ React Router Future Flag Warning: Relative route resolution within Splat routes is changing in v7. You can use the `v7_relativeSplatPath` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_relativesplatpath.
+
+ ✓ src/instruments/triad/sim/boundaryView.test.ts (13 tests) 136ms
+ ✓ src/pages/observatory/HollowGenius.return.test.tsx (2 tests) 127ms
+ ✓ src/instruments/triad/sim/parity.test.ts (5 tests) 91ms
+stderr | src/pages/observatory/Hypercross.return.test.tsx > hypercross return to the atlas > offers the walkable world only when the visitor came from it
+⚠️ React Router Future Flag Warning: React Router will begin wrapping state updates in `React.startTransition` in v7. You can use the `v7_startTransition` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_starttransition.
+⚠️ React Router Future Flag Warning: Relative route resolution within Splat routes is changing in v7. You can use the `v7_relativeSplatPath` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_relativesplatpath.
+
+ ✓ src/pages/observatory/Hypercross.return.test.tsx (2 tests) 113ms
+stderr | src/pages/observatory/CubicWorm.return.test.tsx > cubic worm return to the atlas > offers the walkable world only when the visitor came from it
+⚠️ React Router Future Flag Warning: React Router will begin wrapping state updates in `React.startTransition` in v7. You can use the `v7_startTransition` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_starttransition.
+⚠️ React Router Future Flag Warning: Relative route resolution within Splat routes is changing in v7. You can use the `v7_relativeSplatPath` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_relativesplatpath.
+
+ ✓ src/pages/observatory/CubicWorm.return.test.tsx (2 tests) 120ms
+ ✓ src/instruments/higher-dimensional/hypercross-math.test.ts (8 tests) 96ms
+ ✓ src/instruments/triad/sim/symmetry.test.ts (20 tests) 84ms
+stderr | src/pages/observatory/InsideOutUniverse.return.test.tsx > inside-out return to the atlas > offers the walkable world only when the visitor came from it
+⚠️ React Router Future Flag Warning: React Router will begin wrapping state updates in `React.startTransition` in v7. You can use the `v7_startTransition` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_starttransition.
+⚠️ React Router Future Flag Warning: Relative route resolution within Splat routes is changing in v7. You can use the `v7_relativeSplatPath` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_relativesplatpath.
+
+ ✓ src/pages/observatory/InsideOutUniverse.return.test.tsx (2 tests) 107ms
+ ✓ src/instruments/triad/sim/collisions.test.ts (21 tests) 64ms
+stderr | src/pages/observatory/AmbiguousDancer.return.test.tsx > ambiguous dancer return to the atlas > offers the walkable world only when the visitor came from it
+⚠️ React Router Future Flag Warning: React Router will begin wrapping state updates in `React.startTransition` in v7. You can use the `v7_startTransition` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_starttransition.
+⚠️ React Router Future Flag Warning: Relative route resolution within Splat routes is changing in v7. You can use the `v7_relativeSplatPath` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_relativesplatpath.
+
+ ✓ src/pages/observatory/AmbiguousDancer.return.test.tsx (2 tests) 102ms
+ ✓ src/instruments/triad/ui/rideControl.test.ts (3 tests) 80ms
+ ✓ src/lib/cavendish/physics.test.ts (3 tests) 69ms
+ ✓ src/interactive-atlas/terrace.test.ts (2 tests) 82ms
+ ✓ src/instruments/higher-dimensional/cubic-worm-math.test.ts (10 tests) 74ms
+ ✓ src/instruments/triad/sim/layers.test.ts (11 tests) 47ms
+ ✓ src/instruments/higher-dimensional/fold-cube.test.ts (4 tests) 57ms
+ ✓ src/interactive-atlas/ascent.test.ts (11 tests) 66ms
+ ✓ src/interactive-atlas/follow-camera.test.ts (11 tests) 46ms
+ ✓ src/interactive-atlas/dome-floor.test.ts (4 tests) 29ms
+stderr | src/interactive-atlas/eightfold.test.ts > eightfold cross > builds the unfolded net, rigidly, on the existing renderer
+Error: Not implemented: HTMLCanvasElement.prototype.getContext (without installing the canvas npm package)
+    at module.exports (/home/user/misterylabs/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at HTMLCanvasElementImpl.getContext (/home/user/misterylabs/node_modules/jsdom/lib/jsdom/living/nodes/HTMLCanvasElement-impl.js:42:5)
+    at HTMLCanvasElement.getContext (/home/user/misterylabs/node_modules/jsdom/lib/jsdom/living/generated/HTMLCanvasElement.js:131:58)
+    at plaqueTexture (/home/user/misterylabs/src/interactive-atlas/eightfold-cross.ts:60:20)
+    at Module.buildEightfoldCross (/home/user/misterylabs/src/interactive-atlas/eightfold-cross.ts:227:19)
+    at /home/user/misterylabs/src/interactive-atlas/eightfold.test.ts:129:19
+    at file:///home/user/misterylabs/node_modules/@vitest/runner/dist/chunk-hooks.js:155:11
+    at file:///home/user/misterylabs/node_modules/@vitest/runner/dist/chunk-hooks.js:752:26
+    at file:///home/user/misterylabs/node_modules/@vitest/runner/dist/chunk-hooks.js:1897:20
+    at new Promise (<anonymous>) [90mundefined[39m
+
+ ✓ src/interactive-atlas/eightfold.test.ts (5 tests) 37ms
+ ✓ src/instruments/triad/sim/topology.test.ts (6 tests) 29ms
+ ✓ src/instruments/triad/sim/interface.test.ts (17 tests) 29ms
+stderr | src/interactive-atlas/unfolding.test.ts > house of unfolding > folds the classic cross on the existing renderer
+Error: Not implemented: HTMLCanvasElement.prototype.getContext (without installing the canvas npm package)
+    at module.exports (/home/user/misterylabs/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at HTMLCanvasElementImpl.getContext (/home/user/misterylabs/node_modules/jsdom/lib/jsdom/living/nodes/HTMLCanvasElement-impl.js:42:5)
+    at HTMLCanvasElement.getContext (/home/user/misterylabs/node_modules/jsdom/lib/jsdom/living/generated/HTMLCanvasElement.js:131:58)
+    at plaqueTexture (/home/user/misterylabs/src/interactive-atlas/house-of-unfolding.ts:37:20)
+    at Module.buildHouseOfUnfolding (/home/user/misterylabs/src/interactive-atlas/house-of-unfolding.ts:325:19)
+    at /home/user/misterylabs/src/interactive-atlas/unfolding.test.ts:97:19
+    at file:///home/user/misterylabs/node_modules/@vitest/runner/dist/chunk-hooks.js:155:11
+    at file:///home/user/misterylabs/node_modules/@vitest/runner/dist/chunk-hooks.js:752:26
+    at file:///home/user/misterylabs/node_modules/@vitest/runner/dist/chunk-hooks.js:1897:20
+    at new Promise (<anonymous>) [90mundefined[39m
+
+ ✓ src/interactive-atlas/unfolding.test.ts (5 tests) 33ms
+ ✓ src/interactive-atlas/walk-camera.test.ts (7 tests) 39ms
+ ✓ src/interactive-atlas/human-scale.test.ts (5 tests) 24ms
+ ✓ src/lib/dome-inversion/optics.test.ts (4 tests) 14ms
+ ✓ src/lib/polar-grin/field.test.ts (7 tests) 21ms
+stderr | src/interactive-atlas/throat.test.ts > square throat > builds one frozen projection on the existing renderer
+Error: Not implemented: HTMLCanvasElement.prototype.getContext (without installing the canvas npm package)
+    at module.exports (/home/user/misterylabs/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at HTMLCanvasElementImpl.getContext (/home/user/misterylabs/node_modules/jsdom/lib/jsdom/living/nodes/HTMLCanvasElement-impl.js:42:5)
+    at HTMLCanvasElement.getContext (/home/user/misterylabs/node_modules/jsdom/lib/jsdom/living/generated/HTMLCanvasElement.js:131:58)
+    at plaqueTexture (/home/user/misterylabs/src/interactive-atlas/square-throat-pavilion.ts:44:20)
+    at Module.buildSquareThroat (/home/user/misterylabs/src/interactive-atlas/square-throat-pavilion.ts:258:19)
+    at /home/user/misterylabs/src/interactive-atlas/throat.test.ts:98:19
+    at file:///home/user/misterylabs/node_modules/@vitest/runner/dist/chunk-hooks.js:155:11
+    at file:///home/user/misterylabs/node_modules/@vitest/runner/dist/chunk-hooks.js:752:26
+    at file:///home/user/misterylabs/node_modules/@vitest/runner/dist/chunk-hooks.js:1897:20
+    at new Promise (<anonymous>) [90mundefined[39m
+
+ ✓ src/interactive-atlas/throat.test.ts (5 tests) 22ms
+stderr | src/interactive-atlas/pavilion.test.ts > pavilion of turning shadows > is a procedural silhouette on the existing renderer
+Error: Not implemented: HTMLCanvasElement.prototype.getContext (without installing the canvas npm package)
+    at module.exports (/home/user/misterylabs/node_modules/jsdom/lib/jsdom/browser/not-implemented.js:9:17)
+    at HTMLCanvasElementImpl.getContext (/home/user/misterylabs/node_modules/jsdom/lib/jsdom/living/nodes/HTMLCanvasElement-impl.js:42:5)
+    at HTMLCanvasElement.getContext (/home/user/misterylabs/node_modules/jsdom/lib/jsdom/living/generated/HTMLCanvasElement.js:131:58)
+    at plaqueTexture (/home/user/misterylabs/src/interactive-atlas/pavilion-of-turning-shadows.ts:36:20)
+    at Module.buildPavilionOfTurningShadows (/home/user/misterylabs/src/interactive-atlas/pavilion-of-turning-shadows.ts:179:19)
+    at /home/user/misterylabs/src/interactive-atlas/pavilion.test.ts:80:19
+    at file:///home/user/misterylabs/node_modules/@vitest/runner/dist/chunk-hooks.js:155:11
+    at file:///home/user/misterylabs/node_modules/@vitest/runner/dist/chunk-hooks.js:752:26
+    at file:///home/user/misterylabs/node_modules/@vitest/runner/dist/chunk-hooks.js:1897:20
+    at new Promise (<anonymous>) [90mundefined[39m
+
+ ✓ src/interactive-atlas/pavilion.test.ts (5 tests) 23ms
+ ✓ src/instruments/higher-dimensional/worm-tube.test.ts (2 tests) 15ms
+ ✓ src/interactive-atlas/cenotaph-lamps.test.ts (2 tests) 12ms
+ ✓ src/interactive-atlas/garden.test.ts (1 test) 11ms
+ ✓ src/interactive-atlas/npc/halpatine.test.ts (7 tests) 9ms
+ ✓ src/interactive-atlas/cenotaph-budget.test.ts (8 tests) 10ms
+ ✓ src/interactive-atlas/stone-continuity.test.ts (3 tests) 7ms
+ ✓ src/instruments/prime/model.test.ts (8 tests) 6ms
+ ✓ src/instruments/triad/sim/sampling.test.ts (4 tests) 8ms
+ ✓ src/instruments/higher-dimensional/dancer-session.test.ts (5 tests) 7ms
+ ✓ src/instruments/triad/sim/airframe.test.ts (3 tests) 10ms
+ ✓ src/interactive-atlas/fairground.test.ts (6 tests) 6ms
+ ✓ src/photon/physics.test.ts (10 tests) 4ms
+ ✓ src/interactive-atlas/prime.test.ts (3 tests) 4ms
+ ✓ src/instruments/higher-dimensional/dancer-audio.test.ts (1 test) 4ms
+ ✓ src/interactive-atlas/stone-normals.test.ts (1 test) 3ms
+ ✓ src/lib/polar-grin/geometry.test.ts (6 tests) 4ms
+ ✓ src/interactive-atlas/prometheus.test.ts (3 tests) 8ms
+ ✓ src/lib/polar-grin/frame.test.ts (5 tests) 4ms
+ ✓ src/instruments/higher-dimensional/tesseract-math.test.ts (4 tests) 4ms
+ ✓ src/instruments/flat-moon/kernel.test.ts (4 tests) 5ms
+ ✓ src/photon/cockpit.test.ts (8 tests) 3ms
+ ✓ src/instruments/triad/sim/qed.test.ts (4 tests) 3ms
+ ✓ src/lib/saturn-polygon/wave.test.ts (4 tests) 4ms
+ ✓ src/instruments/higher-dimensional/camera-frame.test.ts (2 tests) 2ms
+ ✓ src/instruments/higher-dimensional/dancer-motion.test.ts (3 tests) 2ms
+ ✓ src/instruments/higher-dimensional/render-loop.test.ts (2 tests) 2ms
+ ✓ src/test/example.test.ts (1 test) 2ms
+ ✓ src/interactive-atlas/cenotaph-seat.test.ts (6 tests) 299ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/instruments/higher-dimensional/mask-geometry.test.ts > hollow relief geometry > turns the supplied Einstein relief inward
+Error: ENOENT: no such file or directory, open '/workspace/attachments/EinsteinMask_Decimate013.glb'
+ ❯ decodeGlb src/instruments/higher-dimensional/mask-geometry.test.ts:48:16
+
+ ❯ src/instruments/higher-dimensional/mask-geometry.test.ts:158:17
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  src/instruments/higher-dimensional/mask-geometry.test.ts > hollow relief geometry > turns the supplied Tesla relief inward
+Error: ENOENT: no such file or directory, open '/workspace/attachments/TeslaMask_Decimate010.glb'
+ ❯ decodeGlb src/instruments/higher-dimensional/mask-geometry.test.ts:48:16
+
+ ❯ src/instruments/higher-dimensional/mask-geometry.test.ts:167:17
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed | 75 passed (76)
+      Tests  2 failed | 536 passed (538)
+   Start at  04:02:00
+   Duration  29.30s (transform 3.16s, setup 2.70s, collect 8.72s, tests 45.18s, environment 17.21s, prepare 3.95s)
+
+exit 1

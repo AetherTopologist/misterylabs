@@ -1,0 +1,36 @@
+{
+ "contract": "triad.presentation/1.0.0",
+ "experimentId": "living-continuum-a",
+ "requestKey": "04e2d92f08f2f5e910b2924affa908a3ea783e6ad3a812cb66d7045ffee47e43",
+ "status": "refused",
+ "refusal": {
+  "code": "refused",
+  "reason": "only a mode-B snapshot inside the C4 candidate domain (checked against Mie in the same solve) may be imported; this result is \"NOT QUALIFIED\""
+ },
+ "scalars": [],
+ "fields": [],
+ "points": [],
+ "qualification": {
+  "tier": "candidate-domain",
+  "status": "REFUSED",
+  "lines": [
+   "only a mode-B snapshot inside the C4 candidate domain (checked against Mie in the same solve) may be imported; this result is \"NOT QUALIFIED\""
+  ]
+ },
+ "provenance": {
+  "contract": "triad.presentation/1.0.0",
+  "experimentId": "living-continuum-a",
+  "adapter": "presentation/adapters.ts#livingContinuumToResult",
+  "solverModules": [
+   "src/instruments/triad/sim/livingContinuum.ts",
+   "src/instruments/triad/sim/thermal.ts",
+   "src/instruments/triad/sim/finiteRegionView.ts"
+  ],
+  "commit": "d748e9e",
+  "elapsedMs": 0
+ },
+ "banners": [
+  "Stationary material; heat conduction only. No temperature feedback into permittivity; no motion, ionization or plasma.",
+  "Declared SYNTHETIC thermal fixture (ρ = 1000 kg/m³, c = 1000 J/(kg·K), k = 0.5 W/(m·K)); not a catalogued material."
+ ]
+}

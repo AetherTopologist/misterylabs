@@ -1,4 +1,4 @@
-# TRIAD research archive (CC-R0 to CC-R2-C4 / CC-R3-A)
+# TRIAD research archive (CC-R0 to CC-SEAL-R1)
 
 This folder holds the **historical evidence** behind the TRIAD continuum-coupling review checkpoints: reports, raw outputs, the scripts that produced them, and UI captures.
 
@@ -20,12 +20,18 @@ Files were copied byte-for-byte from the working scratch area of the Claude Code
 | CC-R2-C2 | The Boundary: planar interfaces, layered continua, dipole over a half-space (supporting experiment) | `e6c789e` (implementation checkpoint `ff3c676`) | implementation commit, then evidence commit adding `cc-r2-c2/` | `ccr-34f5446e-480y3b-r2c2` | `cc-r2-c2/` |
 | CC-R2-C3 | The Finite Region: Mie sphere, coupled-dipole finite-region solver, geometries, reduced-size TRIAD integration, Mie Maxwell stress; R3-D0, lane and xPRIMEray designs | `8820c3f` | Mie `b96e441` + evidence `64aa579`; DDA `b717b21`; then evidence commit adding the rest of `cc-r2-c3/` | `ccr-34f5446e-480y3b-r2c3` | `cc-r2-c3/` |
 | CC-R2-C4 / CC-R3-A | Pre-registered holdout (FAILED; label narrowed post hoc), LDR, surface-cell study, scalability, Finite Region Bureau card + Molecular Choir, stress force and torque, thermal stage A, experiment index, snapshot export | `b40e00a` | pre-registration `98c31dd`; implementation `932770a`, `ae4a419`; then evidence commit adding `cc-r2-c4/` and `cc-r3-a/` | `ccr-34f5446e-480y3b-r2c4` | `cc-r2-c4/`, `cc-r3-a/` |
+| CC-SEAL-R1 | Scientific baseline freeze, presentation contract `triad.presentation/1.0.0`, Grok handoff, metric-engineering designs (DMAH register, metric lab, pressure differential, Engineering Gap); no new physics | `798b10a` | implementation `d748e9e`, then evidence commit adding `cc-seal-r1/` | `ccr-34f5446e-480y3b-seal-r1` | `cc-seal-r1/` |
 
 This archive was committed on `ccr-34f5446e-480y3b-r2a`, on top of `65a00e2`, *before* any CC-R2-A implementation commit. Later CC-R2-A evidence goes in `cc-r2-a/`, committed separately.
 
 ## Contents
 
 ```
+cc-seal-r1/ TRIAD-CC-SEAL-R1_report.md, README.md (index), scientific-baseline-inventory.md, qualification-matrix.md,
+            ownership-map.md, presentation-contract.md + contract/examples/ (validated payloads), grok-handoff.md,
+            master-roadmap.md, SEAL-MANIFEST.json (verify: npx tsx research/triad/cc-seal-r1/scripts/seal-manifest.ts
+            --verify), metric/ (DMAH register, wormholes, metric-lab design, pressure differential, Engineering Gap,
+            references, gap-scales script + output), regression/ (SUMMARY.md plus logs)
 cc-r2-c4/   TRIAD-CC-R2-C4_report.md, ride-map.md, holdout/ (PREREGISTRATION.md committed before any run;
             scripts holdout.ts, analyse.ts, surface.ts, posthoc.ts; outputs holdout.md/json, surface.md,
             posthoc.md), force/ (force.ts → force.md), scalability/ (scaling.ts → scaling.md), captures/

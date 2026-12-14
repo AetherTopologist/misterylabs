@@ -1,0 +1,60 @@
+
+ RUN  v3.2.4 /home/user/misterylabs
+
+ ✓ src/instruments/triad/sim/presets.test.ts (12 tests) 5151ms
+   ✓ experiment presets > replays the control cliff as the same ω sequence and crosses saturation without arming the bore  1024ms
+   ✓ experiment presets > sweeps amplitude through E/Es = 1 without arming the vacuum bore or the anchor  519ms
+   ✓ experiment result cards > replays the cliff card identically, including at 0.25×  1373ms
+   ✓ experiment result cards > keeps phase fixed on the seat bend and seats fixed on the phase break  806ms
+   ✓ experiment result cards > reports Schwinger crossings without a transport transition  559ms
+ ✓ src/instruments/triad/presentation/contract.test.ts (12 tests) 7681ms
+   ✓ results > finite region, default preset: typed result, candidate-domain tier, shared scales, cells, banners, stale key  2534ms
+   ✓ results > mode A is reference-qualified; mode C has no independent reference  463ms
+   ✓ results > the Living Continuum: ledger closes, power matches the EM ledger, and non-candidate snapshots are refused  4555ms
+ ✓ src/instruments/triad/sim/dipoleBoundary.test.ts (12 tests) 1642ms
+   ✓ CC-R2-C2 C2-C Sommerfeld vertical dipole > quasi-static limit: the Sommerfeld reflected field approaches the K-image near field as k·h → 0 (and only then)  613ms
+   ✓ CC-R2-C2 C2-C Sommerfeld vertical dipole > energy closure: Poynting flux through a closed surface in the source medium equals the fixed-moment power drawn at the source  751ms
+ ✓ src/instruments/triad/sim/finiteRegionC4.test.ts (11 tests) 10430ms
+   ✓ C4 self terms and backends > matrix-free direct backend reproduces the FFT backend to 1e-12  2445ms
+   ✓ C4 stress force and torque on finite-region solutions > stress integral = coupled-dipole force formula to 1e-6; within 3 % of Mie; transverse force ~ 0  1430ms
+   ✓ C4 stress force and torque on finite-region solutions > circular polarization: torque = −C_abs I/ω within 3 %; linear polarization: zero torque  2223ms
+   ✓ C4 Finite Region card compute > mode A is analytical; mode B compares at identical points; mode D refuses 100 MHz  1388ms
+   ✓ C4 Finite Region card compute > C4 candidate domain is narrowed (|m|kd ≤ 0.3), never widened, and is never labelled QUALIFIED  2057ms
+   ✓ C4 constitutive snapshot export > a solved result exports a valid snapshot; tampering, refusal and out-of-band queries are caught  533ms
+ ✓ src/instruments/triad/sim/volumeIntegral.test.ts (10 tests) 5404ms
+   ✓ C3-B benchmarks > electrostatic sphere: interior field ≈ uniform 3/(ε+2) E0 at x = 0.01  454ms
+   ✓ C3-B benchmarks > Rayleigh and Mie spheres (C3 reference cases |m| ≤ 1.6, x ≤ 2, 16 across; NOT a qualified domain, see header): Q_ext, Q_abs within 2 %; residual < 1e-9  1243ms
+   ✓ C3-B benchmarks > OUTSIDE the qualified domain: m = 2 − 0.5j, x = 0.5, 16 across misses 2 % (measured 2.9 %); error falls with resolution  654ms
+   ✓ C3-B benchmarks > energy balance: independent far-field C_sca equals C_ext − C_abs (lossless and absorbing)  1136ms
+   ✓ C3-B benchmarks > scattered near field outside the sphere agrees with Mie within 3 % (x = 1, m = 1.5)  342ms
+   ✓ C3-B benchmarks > rotated incidence: cubic-symmetric lattice gives identical Q for z/x incidence; diagonal incidence within 1 %  1001ms
+   ✓ C3-B benchmarks > two interacting spheres: the coupling term C_ext(pair) − 2 C_ext(one) decays with separation  537ms
+ ✓ src/instruments/triad/sim/mie.test.ts (16 tests) 1348ms
+   ✓ C3-A benchmarks > 6, 8. scattering by angular integration and by scattered-field Poynting flux; extinction and absorption by total-field flux  338ms
+   ✓ C3-A benchmarks > 11. independent volumetric absorption from internal fields equals Q_ext − Q_sca  755ms
+ ✓ src/instruments/triad/sim/immersed.test.ts (20 tests) 707ms
+   ✓ CC-R2-C1 energy accounting > multi-source closure (engine geometry at 10 MHz, interference included): shell enclosing all sources closes; single-source powers do not add  476ms
+ ✓ src/instruments/triad/sim/thermal.test.ts (9 tests) 618ms
+   ✓ R3-A Gaussian heat diffusion (3D) > matches the free-space Gaussian within 2 % of the initial peak; insulated box conserves energy  414ms
+ ✓ src/instruments/triad/sim/medium.test.ts (29 tests) 458ms
+ ✓ src/instruments/triad/sim/qualify.test.ts (14 tests) 667ms
+ ✓ src/instruments/triad/sim/immersedQuality.test.ts (6 tests) 357ms
+ ✓ src/instruments/triad/sim/harmonics.test.ts (13 tests) 171ms
+ ✓ src/instruments/triad/sim/boundaryView.test.ts (13 tests) 87ms
+ ✓ src/instruments/triad/sim/parity.test.ts (5 tests) 106ms
+ ✓ src/instruments/triad/sim/symmetry.test.ts (20 tests) 87ms
+ ✓ src/instruments/triad/ui/rideControl.test.ts (3 tests) 72ms
+ ✓ src/instruments/triad/sim/collisions.test.ts (21 tests) 80ms
+ ✓ src/instruments/triad/sim/layers.test.ts (11 tests) 43ms
+ ✓ src/instruments/triad/sim/topology.test.ts (6 tests) 39ms
+ ✓ src/instruments/triad/sim/interface.test.ts (17 tests) 29ms
+ ✓ src/instruments/triad/sim/airframe.test.ts (3 tests) 17ms
+ ✓ src/instruments/triad/sim/sampling.test.ts (4 tests) 7ms
+ ✓ src/instruments/triad/sim/qed.test.ts (4 tests) 2ms
+
+ Test Files  23 passed (23)
+      Tests  271 passed (271)
+   Start at  04:02:30
+   Duration  15.83s (transform 862ms, setup 754ms, collect 2.34s, tests 35.20s, environment 4.98s, prepare 1.25s)
+
+exit 0
