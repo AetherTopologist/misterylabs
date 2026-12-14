@@ -110,11 +110,8 @@
 
 .prime-viewport {
   position: relative;
-  /* 3:4 frame, but never taller than 54vh. A phone in landscape used to
-     grow this from width alone and scroll the picture off the slider. */
-  width: min(100%, calc(54vh * 3 / 4));
+  width: 100%;
   aspect-ratio: 3 / 4;
-  margin-inline: auto;
   overflow: hidden;
   border: 1px solid var(--line);
   background: #07080c;
@@ -592,11 +589,58 @@
   background: linear-gradient(90deg, var(--teal), var(--gold));
 }
 
+.prime-screen {
+  display: contents;
+}
+
 @media (max-width: 959px) {
+  .prime-screen {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+  }
+
+  .prime-stage {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+    grid-template-rows: minmax(96px, 46%) minmax(0, 1fr) auto;
+  }
+
   .prime-hand-wrap {
-    position: sticky;
-    top: 52px;
-    z-index: 5;
+    position: relative;
+    z-index: 1;
+    min-height: 0;
+  }
+
+  .prime-viewport {
+    width: auto;
+    height: 100%;
+    max-width: 100%;
+    max-height: 100%;
+    margin-inline: auto;
+  }
+
+  .prime-readout,
+  .prime-beads {
+    position: relative;
+    z-index: 2;
+    background: var(--ink);
+  }
+
+  .prime-readout {
+    overflow: auto;
+    min-height: 0;
+  }
+
+  .prime-beads {
+    flex-wrap: nowrap;
+  }
+
+  .prime-dock {
+    flex: none;
   }
 }
 

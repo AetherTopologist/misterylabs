@@ -73,6 +73,7 @@ export function PrimeRide({ fromWorld }: { fromWorld: boolean }) {
 
   return (
     <main className="prime-instrument">
+      <div className="prime-screen">
       <header className="prime-bar">
         <div className="prime-brand">
           <span className="prime-mark" aria-hidden="true" />
@@ -148,6 +149,7 @@ export function PrimeRide({ fromWorld }: { fromWorld: boolean }) {
           aria-valuetext={formatGap(gap)}
           onChange={(event) => setT(Number(event.target.value) / 1000)}
         />
+      </div>
       </div>
 
       <section className="prime-cockpit" aria-label="Instrument controls" hidden={!sheet}>
