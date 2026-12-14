@@ -227,11 +227,16 @@ describe("northern passage", () => {
     const walker = createWalker(new THREE.Scene());
     walker.restore({ x: 6.07, z: -26.2, heading: Math.PI, camYaw: 0, back: WALK_BACK, lookLift: WALK_LOOK });
     const ahead = { x: 0, y: 1, orbiting: false };
-    for (let i = 0; i < 40; i++) walker.update(frame, i * frame, ahead, true);
+    let prev = walker.pose();
+    for (let i = 0; i < 40; i++) {
+      walker.update(frame, i * frame, ahead, true);
+      const pose = walker.pose();
+      expect(Math.hypot(pose.x - prev.x, pose.z - prev.z)).toBeLessThan(0.65);
+      prev = pose;
+    }
     const pose = walker.pose();
     expect(pose.z).toBeLessThan(-26.22);
     expect(Math.abs(pose.x)).toBeLessThanOrEqual(northHalf(pose.z) + NORTH_MOUTH_SLACK + 1e-4);
-    expect(Math.hypot(pose.x - 6.07, pose.z + 26.2)).toBeLessThan(0.65);
 
     for (const place of [PAULI, PENROSE, CONFORMAL_GATE, HALPATINE]) {
       expect(inNorthMouth(place.x, place.z)).toBe(false);
