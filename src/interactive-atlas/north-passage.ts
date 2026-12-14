@@ -39,6 +39,8 @@ export const NORTH_JOIN_Z = -19.45;
  * instead of being thrown back onto the inner disc.
  */
 export const NORTH_MOUTH_Z = -18.35;
+/** Accepted overhang past the nominal wall. inNorthMouth uses it; a short frame must be able to shed it. */
+export const NORTH_MOUTH_SLACK = 0.03;
 /** Last verified standing on the outer landing. */
 export const NORTH_END_Z = -96.2;
 /** Cap surface along the northern tongue, before the step. */
@@ -118,7 +120,7 @@ export function inNorthMouth(x: number, z: number, inset = 0) {
   if (!northRouteOpen()) return false;
   if (z > NORTH_MOUTH_Z || z < NORTH_END_Z) return false;
   const span = Math.max(0.45, northHalf(z) - inset);
-  return Math.abs(x) <= span + 0.03;
+  return Math.abs(x) <= span + NORTH_MOUTH_SLACK;
 }
 
 /** Boom corridor. A few metres past the porch so Follow can sit behind a visitor facing home. */
