@@ -110,6 +110,7 @@ const App = () => (
           <Route path="/observatory/saturn-polygon"      element={<DemoWrapper><SaturnPolygonPage /></DemoWrapper>} />
           <Route path="/arcade/dome-inversion"           element={<DemoWrapper><DomeInversionPage /></DemoWrapper>} />
           <Route path="/observatory/triad"               element={<DemoWrapper><TriadPage /></DemoWrapper>} />
+          <Route path="/observatory/triad/*"               element={<DemoWrapper><TriadPage /></DemoWrapper>} />
           <Route path="/observatory/hydrogen"            element={<DemoWrapper><HydrogenPage /></DemoWrapper>} />
           <Route path="/observatory/photon-journey"     element={<DemoWrapper><PhotonJourneyPage /></DemoWrapper>} />
           <Route path="/observatory/hydrogen-baseline"   element={<DemoWrapper><HydrogenBaselinePage /></DemoWrapper>} />
