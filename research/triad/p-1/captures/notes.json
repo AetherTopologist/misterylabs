@@ -1,0 +1,207 @@
+{
+  "checks": [
+    {
+      "doorH1": "Could distributed sources shape the region around a vehicle?"
+    },
+    {
+      "name": "desktop-door",
+      "overflow": false,
+      "sw": 1440,
+      "cw": 1440
+    },
+    {
+      "name": "desktop-ch1-formation",
+      "overflow": false,
+      "sw": 1440,
+      "cw": 1440
+    },
+    {
+      "name": "desktop-ch1-relative",
+      "overflow": false,
+      "sw": 1440,
+      "cw": 1440
+    },
+    {
+      "name": "desktop-ch2-boundary",
+      "overflow": false,
+      "sw": 1440,
+      "cw": 1440
+    },
+    {
+      "name": "desktop-ch2-null",
+      "overflow": false,
+      "sw": 1440,
+      "cw": 1440
+    },
+    {
+      "name": "desktop-ch3-region",
+      "overflow": false,
+      "sw": 1440,
+      "cw": 1440
+    },
+    {
+      "name": "desktop-ch3-holdout",
+      "overflow": false,
+      "sw": 1440,
+      "cw": 1440
+    },
+    {
+      "name": "desktop-ch3-thermal",
+      "overflow": false,
+      "sw": 1440,
+      "cw": 1440
+    },
+    {
+      "name": "desktop-ch4-alcubierre",
+      "overflow": false,
+      "sw": 1440,
+      "cw": 1440
+    },
+    {
+      "name": "desktop-ch4-natario",
+      "overflow": false,
+      "sw": 1440,
+      "cw": 1440
+    },
+    {
+      "name": "desktop-ch5-gap",
+      "overflow": false,
+      "sw": 1440,
+      "cw": 1440
+    },
+    {
+      "name": "desktop-ch5-question",
+      "overflow": false,
+      "sw": 1440,
+      "cw": 1440
+    },
+    {
+      "holdout": true
+    },
+    {
+      "gap": true
+    },
+    {
+      "waters": true
+    },
+    {
+      "name": "desktop-depth-explorer-boundary",
+      "overflow": false,
+      "sw": 1440,
+      "cw": 1440
+    },
+    {
+      "explorer": 2
+    },
+    {
+      "name": "desktop-depth-explorer-boundary-ran",
+      "overflow": false,
+      "sw": 1440,
+      "cw": 1440
+    },
+    {
+      "engineerParams": 9
+    },
+    {
+      "name": "desktop-depth-engineer-region",
+      "overflow": false,
+      "sw": 1440,
+      "cw": 1440
+    },
+    {
+      "name": "desktop-wings",
+      "overflow": false,
+      "sw": 1440,
+      "cw": 1440
+    },
+    {
+      "name": "desktop-wing-captive-star",
+      "overflow": false,
+      "sw": 1440,
+      "cw": 1440
+    },
+    {
+      "name": "desktop-wing-temporal",
+      "overflow": false,
+      "sw": 1440,
+      "cw": 1440
+    },
+    {
+      "name": "desktop-wing-wobbelwerk",
+      "overflow": false,
+      "sw": 1440,
+      "cw": 1440
+    },
+    {
+      "bureauStart": 1,
+      "bureauCanvas": 1
+    },
+    {
+      "name": "desktop-depth-bureau",
+      "overflow": false,
+      "sw": 1440,
+      "cw": 1440
+    },
+    {
+      "mobileCtaOnScreen": true
+    },
+    {
+      "name": "mobile-door",
+      "overflow": false,
+      "sw": 390,
+      "cw": 390
+    },
+    {
+      "name": "mobile-ch1-formation",
+      "overflow": false,
+      "sw": 390,
+      "cw": 390
+    },
+    {
+      "name": "mobile-ch3-region",
+      "overflow": false,
+      "sw": 390,
+      "cw": 390
+    },
+    {
+      "name": "mobile-ch4-waters",
+      "overflow": false,
+      "sw": 390,
+      "cw": 390
+    },
+    {
+      "name": "mobile-depth-engineer-region",
+      "overflow": false,
+      "sw": 390,
+      "cw": 390
+    }
+  ],
+  "errors": [],
+  "shots": [
+    "desktop-door",
+    "desktop-ch1-formation",
+    "desktop-ch1-relative",
+    "desktop-ch2-boundary",
+    "desktop-ch2-null",
+    "desktop-ch3-region",
+    "desktop-ch3-holdout",
+    "desktop-ch3-thermal",
+    "desktop-ch4-alcubierre",
+    "desktop-ch4-natario",
+    "desktop-ch5-gap",
+    "desktop-ch5-question",
+    "desktop-depth-explorer-boundary",
+    "desktop-depth-explorer-boundary-ran",
+    "desktop-depth-engineer-region",
+    "desktop-wings",
+    "desktop-wing-captive-star",
+    "desktop-wing-temporal",
+    "desktop-wing-wobbelwerk",
+    "desktop-depth-bureau",
+    "mobile-door",
+    "mobile-ch1-formation",
+    "mobile-ch3-region",
+    "mobile-ch4-waters",
+    "mobile-depth-engineer-region"
+  ]
+}
