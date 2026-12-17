@@ -1,0 +1,29 @@
+{
+  "shots": [
+    "desktop-journey-door",
+    "desktop-sheet-formation",
+    "desktop-sheet-fields",
+    "desktop-sheet-material",
+    "desktop-metric-alcubierre",
+    "desktop-metric-natario",
+    "desktop-expanded",
+    "desktop-waters",
+    "desktop-laboratory",
+    "mobile-door",
+    "mobile-metric",
+    "mobile-expanded"
+  ],
+  "fail": [],
+  "errors": [],
+  "door": "TRIAD",
+  "hud": "E/Es 10^-15.5\n\n120° 0.0°\n\nTrack 17.0 m\n\nRESERVOIR LIMIT · DELIVERED FIELD 51% OF COMMAND",
+  "expand": "Play\nPause\nStop\nRestart\nExit\nESC",
+  "escClosed": true,
+  "mobileCta": {
+    "x": 16.1875,
+    "y": 401.265625,
+    "width": 141.34375,
+    "height": 44
+  },
+  "mobileCtaOnScreen": true
+}

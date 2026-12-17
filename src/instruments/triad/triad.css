@@ -586,7 +586,8 @@
   background: rgba(7, 11, 16, 0.78);
   border: 1px solid #d7263d;
   padding: 0.2rem 0.35rem;
-  white-space: nowrap;
+  white-space: normal;
+  max-width: 12rem;
   text-align: center;
 }
 
@@ -905,3 +906,102 @@
 .triad-root .index-list dt { opacity: 0.7; }
 .triad-root .index-list dd { margin: 0; }
 .triad-root .btn-small { padding: 0.05rem 0.45rem; font-size: 0.7rem; }
+
+/* P-2 observatory: one aircraft, sheets beside it, HUD on the edge. */
+.triad-root .viewport-hud {
+  position: absolute;
+  z-index: 5;
+  top: 0.4rem;
+  right: 0.4rem;
+  width: min(15rem, 46%);
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.25rem;
+  pointer-events: none;
+}
+.triad-root .viewport-hud .hud-chip,
+.triad-root .viewport-hud .banner,
+.triad-root .viewport-hud .event-mark {
+  margin: 0;
+  padding: 0.15rem 0.4rem;
+  font-size: 0.68rem;
+  line-height: 1.25;
+  background: color-mix(in srgb, var(--color-bg) 82%, transparent);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-sm);
+}
+.triad-root .viewport-hud .hud-chip span { color: var(--color-muted); margin-right: 0.35rem; }
+.triad-root .viewport-hud .banner.is-hyp,
+.triad-root .viewport-hud .event-mark {
+  border-color: var(--color-hyp);
+  color: var(--color-model);
+}
+.triad-root .expand-dock {
+  position: absolute;
+  z-index: 7;
+  left: 0.4rem;
+  right: 0.4rem;
+  bottom: 0.4rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  align-items: center;
+  pointer-events: auto;
+}
+.triad-root .expand-dock button {
+  min-height: 2.75rem;
+  padding: 0.3rem 0.7rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-line);
+  background: color-mix(in srgb, var(--color-bg) 88%, transparent);
+}
+.triad-root .expand-dock [data-p2-esc],
+.triad-root .ride-esc {
+  color: var(--color-muted);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-size: 0.72rem;
+}
+.triad-root .sheet-dock {
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  padding: 0.2rem 0.2rem 1rem;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--color-surface) 92%, transparent);
+}
+.triad-root .sheet-tabs,
+.triad-root .sheet-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0.35rem 0 0.6rem;
+}
+.triad-root .sheet-tabs button,
+.triad-root .sheet-row button,
+.triad-root .sheet-dock > section > button {
+  min-height: 2.5rem;
+}
+.triad-root .sheet-dock h2 {
+  font-family: Palatino, Georgia, serif;
+  font-weight: 500;
+  font-size: 1.35rem;
+  margin: 0.2rem 0 0.4rem;
+}
+.triad-root .sheet-dock p { color: var(--color-muted); overflow-wrap: anywhere; }
+@media (min-width: 64rem) {
+  .triad-root .stage.is-observatory {
+    grid-template-columns: minmax(0, 1.45fr) minmax(18rem, 0.72fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .triad-root .stage.is-observatory .ride-dock { grid-column: 1; grid-row: 1; }
+  .triad-root .stage.is-observatory .viewport-frame { grid-column: 1; grid-row: 2; height: auto; }
+  .triad-root .stage.is-observatory .sheet-dock { grid-column: 2; grid-row: 1 / span 2; max-height: 100%; }
+}
+@media (max-width: 63.99rem) {
+  .triad-root .stage.is-observatory { display: flex; }
+  .triad-root .stage.is-observatory .viewport-frame { order: 2; height: 48dvh; }
+  .triad-root .stage.is-observatory .sheet-dock { order: 3; max-height: none; }
+}

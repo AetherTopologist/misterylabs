@@ -6,6 +6,7 @@ import { AIRFRAME_MESH, B777, airframeExtent } from "../sim/airframe";
 import { BORE_LEAD, BORE_MAX, BORE_RING, engine } from "../sim/engine";
 import { PAL } from "../sim/palette";
 import { displayWeights } from "./displayFocus";
+import { getSheetView, useSheetView } from "./sheetView";
 import { FieldLines } from "./FieldLines";
 
 const FIELD_N = 52;
@@ -14,6 +15,11 @@ const LOCUS_RGB: [number, number, number][] = [
   [0.62, 0.7, 0.78],
   [0.78, 0.84, 0.9],
 ];
+
+function metricStageOn() {
+  const view = getSheetView();
+  return view.sheet === "metric" || view.metric !== "off";
+}
 
 function Aircraft() {
   const ref = useRef<THREE.Group>(null);
@@ -66,6 +72,7 @@ function Aircraft() {
         <meshStandardMaterial color={PAL.obs} />
       </mesh>
       <NoseLead />
+      <BodyAxis />
     </group>
   );
 }
@@ -77,7 +84,7 @@ function NoseLead() {
   const len = 36;
   useFrame(() => {
     const mesh = ref.current;
-    if (mesh) mesh.visible = engine.params.vacuumBore === true;
+    if (mesh) mesh.visible = engine.params.vacuumBore === true && metricStageOn();
   });
   return (
     <mesh ref={ref} visible={false} position={[0, 0, tip + len / 2]} rotation={[Math.PI / 2, 0, 0]}>
@@ -303,8 +310,9 @@ function BoreHistory() {
       (bead.material as THREE.PointsMaterial).opacity = 0.95 * locus;
     });
     (tube.material as THREE.MeshBasicMaterial).opacity = 0.28 * Math.max(locus, 0.35);
+    const showBore = d.vacuumBore && metricStageOn();
     const windowS = Math.max(1, engine.params.historyS);
-    ringLines.visible = d.boreOn && n > 0;
+    ringLines.visible = showBore && d.boreOn && n > 0;
     const rPos = ringLines.geometry.getAttribute("position") as THREE.BufferAttribute;
     const rCol = ringLines.geometry.getAttribute("color") as THREE.BufferAttribute;
     let seg = 0;
@@ -331,7 +339,7 @@ function BoreHistory() {
 
     trails.forEach((entry, i) => {
       const line = entry.line;
-      line.visible = d.boreOn && n > 1;
+      line.visible = showBore && d.boreOn && n > 1;
       const pos = line.geometry.getAttribute("position") as THREE.BufferAttribute;
       const col = line.geometry.getAttribute("color") as THREE.BufferAttribute;
       const dark = d.nodeDark[i];
@@ -358,7 +366,7 @@ function BoreHistory() {
 
     const lead = d.vacuumBore ? d.leadCount : 0;
     const rings = (d.vacuumBore ? n : 0) + (d.vacuumBore ? 1 : 0) + lead;
-    tube.visible = d.vacuumBore && rings > 1;
+    tube.visible = showBore && rings > 1;
     if (!tube.visible) return;
     const pos = tube.geometry.getAttribute("position") as THREE.BufferAttribute;
     const writeRing = (slot: number, src: Float32Array, srcRing: number) => {
@@ -601,11 +609,30 @@ function Rig() {
   const camera = useThree((s) => s.camera);
   const controls = useThree((s) => s.controls) as { target: THREE.Vector3 } | null;
   const prev = useRef<string>("");
+  const guideNonce = useRef(0);
   const lock = useRef(true);
   useFrame(() => {
-    const vp = engine.params.viewpoint;
+    const guide = getSheetView();
     const d = engine.display;
     const targetY = d.acY;
+    if (guide.nonce !== guideNonce.current && guide.camera) {
+      guideNonce.current = guide.nonce;
+      const R = Math.max(80, engine.params.orbitRadius * 2.2);
+      const spots: Record<string, [number, number, number]> = {
+        transverse: [d.plane.nx * R, targetY + d.plane.ny * R, d.plane.nz * R],
+        top: [0.2, targetY + R, 0.2],
+        side: [R, targetY + R * 0.12, R * 0.04],
+        nose: [0, targetY + R * 0.06, R * 1.35],
+      };
+      const p = spots[guide.camera];
+      if (p) {
+        camera.position.set(p[0], p[1], p[2]);
+        controls?.target.set(0, targetY, 0);
+        camera.lookAt(0, targetY, 0);
+        lock.current = true;
+      }
+    }
+    const vp = engine.params.viewpoint;
     if (vp !== prev.current) {
       prev.current = vp;
       lock.current = true;
@@ -657,6 +684,93 @@ function Rig() {
   );
 }
 
+function BodyAxis() {
+  const line = useMemo(() => {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.BufferAttribute(new Float32Array([0, 1.4, -34, 0, 1.4, 38]), 3));
+    return new THREE.Line(g, new THREE.LineBasicMaterial({ color: "#d4b36a" }));
+  }, []);
+  return <primitive object={line} />;
+}
+
+function OrbitDisk() {
+  const ring = useMemo(
+    () =>
+      new THREE.Mesh(
+        new THREE.RingGeometry(0.98, 1, 72),
+        new THREE.MeshBasicMaterial({ color: "#9eb6f2", side: THREE.DoubleSide, transparent: true, opacity: 0.75, depthWrite: false }),
+      ),
+    [],
+  );
+  const e1 = useMemo(() => new THREE.Vector3(), []);
+  const e2 = useMemo(() => new THREE.Vector3(), []);
+  const n = useMemo(() => new THREE.Vector3(), []);
+  const basis = useMemo(() => new THREE.Matrix4(), []);
+  useFrame(() => {
+    const p = engine.display.plane;
+    const R = Math.max(8, engine.params.orbitRadius);
+    e1.set(p.e1x, p.e1y, p.e1z);
+    e2.set(p.e2x, p.e2y, p.e2z);
+    n.set(p.nx, p.ny, p.nz);
+    basis.makeBasis(e1, e2, n);
+    ring.quaternion.setFromRotationMatrix(basis);
+    ring.position.set(0, engine.display.acY, 0);
+    ring.scale.set(R, R, 1);
+  });
+  return <primitive object={ring} />;
+}
+
+function MetricSketch() {
+  const view = useSheetView();
+  const ref = useRef<THREE.Group>(null);
+  const pinch = useRef<THREE.Mesh>(null);
+  const rare = useRef<THREE.Mesh>(null);
+  const born = useRef(performance.now());
+  useFrame(() => {
+    const g = ref.current;
+    if (!g) return;
+    const live = getSheetView();
+    g.visible = live.metric !== "off";
+    if (!g.visible) return;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const t = reduced ? 0 : (performance.now() - born.current) / 1000;
+    const slide = live.metric === "natario" ? Math.sin(t * 0.55) * 16 : 0;
+    g.position.set(0, engine.display.acY, slide);
+    const pulse = reduced ? 1 : 0.85 + 0.2 * Math.sin(t * 1.3);
+    if (pinch.current) {
+      pinch.current.visible = live.metric === "alcubierre";
+      pinch.current.scale.set(0.45, pulse, pulse);
+    }
+    if (rare.current) rare.current.visible = live.metric === "alcubierre";
+  });
+  if (view.metric === "off") return null;
+  return (
+    <group ref={ref}>
+      <mesh>
+        <sphereGeometry args={[12, 18, 12]} />
+        <meshBasicMaterial color="#d4b36a" wireframe transparent opacity={0.4} depthWrite={false} />
+      </mesh>
+      <mesh ref={pinch} position={[0, 0, 16]}>
+        <sphereGeometry args={[4.5, 12, 8]} />
+        <meshBasicMaterial color="#ef8d86" wireframe transparent opacity={0.55} depthWrite={false} />
+      </mesh>
+      <mesh ref={rare} position={[0, 0, -16]}>
+        <sphereGeometry args={[7, 12, 8]} />
+        <meshBasicMaterial color="#8fd0cb" wireframe transparent opacity={0.4} depthWrite={false} />
+      </mesh>
+      <Html position={[24, 12, 0]} zIndexRange={[8, 0]} style={{ pointerEvents: "none" }}>
+        <div className="aim-label" data-p2-metric-label>
+          {view.metric === "natario" ? "Natário slide" : "Alcubierre pinch"} · prescribed sketch
+          <br />
+          Separate clock · not the electromagnetic phase
+          <br />
+          Not produced by the orbs · not a vacuum-energy density
+        </div>
+      </Html>
+    </group>
+  );
+}
+
 function Scene() {
   return (
     <>
@@ -665,10 +779,12 @@ function Scene() {
       <directionalLight position={[80, 140, 40]} intensity={1.35} />
       <directionalLight position={[-60, 20, -80]} intensity={0.35} color={PAL.obs} />
       <RangeFloor />
+      <OrbitDisk />
       <BoreHistory />
       <FieldSlice />
       <FieldLines />
       <Aircraft />
+      <MetricSketch />
       <Markers />
       <VelocityTick />
       <PoyntingArrows />

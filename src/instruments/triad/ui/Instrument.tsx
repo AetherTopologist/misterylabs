@@ -123,44 +123,36 @@ export function Overlay() {
     (params.anchor && params.ashton) ||
     params.anchor;
   const event = useExperimentRun((s) => s.event);
+  const eOver =
+    snap.qed.ePeak > 0 ? `10^${Math.log10(snap.qed.eOverEs).toFixed(1)}` : "0";
   return (
-    <div className="pointer-events-none absolute inset-0 flex flex-col justify-between p-2">
-      <div className="flex flex-wrap gap-2">
-        <Chip k="120°" v={`${snap.gapErrDeg.toFixed(1)}°`} tone="obs" />
-        <Chip k="Track" v={`${snap.trackErr.toFixed(1)} m`} tone="model" />
-        <span className="overlay-extra contents">
-          <Chip k="Mode" v={snap.mode} tone="model" />
-          <Chip k="E/Es" v={snap.qed.ePeak > 0 ? `10^${Math.log10(snap.qed.eOverEs).toFixed(1)}` : "0"} tone="model" />
-          <Chip k="Δz120" v={Number.isFinite(snap.dz120) ? `${snap.dz120.toFixed(0)} m` : "∞"} tone="model" />
-          <Chip k="Csweep" v={Number.isFinite(snap.cSweep) ? snap.cSweep.toFixed(2) : "—"} tone="obs" />
-        </span>
-      </div>
-      {event ? <p className="event-mark max-w-md">{event}</p> : null}
-      {snap.saturated && (
-        <p className="banner mt-2 max-w-xl border border-triad-model bg-triad-surface/95 px-2 py-2 text-triad-model">
-          Control saturated · ω²R / a_max = {snap.demandRatio.toFixed(2)}
-        </p>
-      )}
-      <div className="flex max-w-md flex-col gap-1">
-        {snap.maneuverLeft > 0 && (
-          <p className="banner bg-triad-surface/80 px-2 py-1 text-triad-model">Test maneuver · commands overridden · {snap.maneuverLeft.toFixed(0)} s</p>
-        )}
-        {snap.limited && !params.simulateAmplitude && (
-          <p className="banner bg-triad-surface/80 px-2 py-1 text-triad-model">
-            Reservoir limit · delivered field {sci(snap.scale * 100, 0)}% of command
-          </p>
-        )}
-        {params.simulateAmplitude && (
-          <p className="banner bg-triad-hyp-dim/90 px-2 py-1 text-triad-hyp">
-            SIMULATED / HYPOTHETICAL amplitude is in the Maxwell solution. The reservoir is not debited.
-          </p>
-        )}
-        {hypo && (
-          <p className="banner bg-triad-hyp-dim/90 px-2 py-1 text-triad-model">
-            Hypothesis inserted — not derived from the Maxwell solution. Aircraft state is unchanged.
-          </p>
-        )}
-      </div>
+    <div className="viewport-hud" data-p2-hud>
+      <p className="hud-chip">
+        <span>E/Es</span> {eOver}
+      </p>
+      <p className="hud-chip">
+        <span>120°</span> {snap.gapErrDeg.toFixed(1)}°
+      </p>
+      <p className="hud-chip">
+        <span>Track</span> {snap.trackErr.toFixed(1)} m
+      </p>
+      {event ? <p className="event-mark">{event}</p> : null}
+      {snap.saturated ? (
+        <p className="banner">Control saturated · ω²R / a_max = {snap.demandRatio.toFixed(2)}</p>
+      ) : null}
+      {snap.maneuverLeft > 0 ? (
+        <p className="banner">Test maneuver · commands overridden · {snap.maneuverLeft.toFixed(0)} s</p>
+      ) : null}
+      {snap.limited && !params.simulateAmplitude ? (
+        <p className="banner">Reservoir limit · delivered field {sci(snap.scale * 100, 0)}% of command</p>
+      ) : null}
+      {params.simulateAmplitude ? (
+        <p className="banner is-hyp">Simulated amplitude is in the Maxwell solution. The reservoir is not debited.</p>
+      ) : null}
+      {hypo ? (
+        <p className="banner is-hyp">Hypothesis inserted. Not derived from the Maxwell solution. Aircraft state is unchanged.</p>
+      ) : null}
+      {params.vacuumBore ? <p className="banner is-hyp">Vacuum bore hypothesis is on. The graphic is on the Metric sheet.</p> : null}
     </div>
   );
 }

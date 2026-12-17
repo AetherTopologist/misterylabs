@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { experimentById, isStale, type ExperimentDescriptor, type ExperimentRequest, type ExperimentResult, type ParamMeta } from "../presentation";
+import { EmbedContext } from "./embed";
 import { CHAPTERS, DEPTHS, WINGS, chapterById, sceneById, type Depth, type Scene } from "./model";
 import { FailedGates, MustLabels, ProgressRow, ResultView, TierChip } from "./Readout";
 import { loadSealed } from "./sealed";
@@ -247,11 +248,12 @@ export default function Observatory() {
 
   const desc = scene.experimentId ? experimentById(scene.experimentId) : undefined;
   const finite = experimentById("finite-region");
+  const embedded = useContext(EmbedContext);
   const bureauHref = `/observatory/triad/bureau?return=${encodeURIComponent(`${location.pathname}${location.search}`)}`;
   const frozen = chapter.id === "waters" || chapter.id === "gap";
 
   return (
-    <div className="p1" data-p1-root data-p1-depth={depth} data-p1-chapter={atDoor ? "door" : chapter.id} data-p1-scene={atDoor ? "door" : scene.id}>
+    <div className={embedded ? "p1 is-embedded" : "p1"} data-p1-root data-p1-depth={depth} data-p1-chapter={atDoor ? "door" : chapter.id} data-p1-scene={atDoor ? "door" : scene.id}>
       <header className="p1-top">
         <div>
           <p className="p1-kicker">Mister Y Labs · Research observatory</p>

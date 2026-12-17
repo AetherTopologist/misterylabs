@@ -42,6 +42,12 @@ export function handoffManual(): "paused" | "already-paused" | null {
   return null;
 }
 
+export function rideStop() {
+  const run = useExperimentRun.getState();
+  if (run.status === "running") experimentRun.pause();
+  return useExperimentRun.getState().status;
+}
+
 export function shouldLoop(enabled: boolean, status: string) {
   return enabled && status === "done";
 }

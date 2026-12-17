@@ -6,6 +6,7 @@ import { engine } from "../sim/engine";
 import { R_MIN } from "../sim/fields";
 import { PAL } from "../sim/palette";
 import { displayWeights, useDisplayFocus } from "./displayFocus";
+import { useSheetView } from "./sheetView";
 import type { SliceGrid, NullHit } from "../sim/topology";
 import type { Vec } from "../sim/fields";
 
@@ -227,11 +228,16 @@ export function FieldLines() {
   const view = useBureau((s) => s.view);
   const showSlice = useBureau((s) => s.settings.showSlice);
   const focus = useDisplayFocus();
+  const sheet = useSheetView();
   const sliceOn = showSlice || focus === "field";
+  // Fields sheet shows one already-computed grid. It does not rotate the other grid into a new plane.
+  const fields = sheet.sheet === "fields";
+  const orbit = fields ? sheet.slice === "orbit" && view?.slice : sliceOn && view?.slice;
+  const perp = fields ? sheet.slice === "perp" && view?.perp : sliceOn && view?.perp;
   return (
     <>
-      {sliceOn && view?.slice ? <SliceMesh grid={view.slice} perp={false} /> : null}
-      {sliceOn && view?.perp ? <SliceMesh grid={view.perp} perp /> : null}
+      {orbit ? <SliceMesh grid={view.slice!} perp={false} /> : null}
+      {perp ? <SliceMesh grid={view.perp!} perp /> : null}
       <Lines />
       <Arrows />
       <ExclusionAndSymmetry />

@@ -9,4 +9,5 @@ P-1 visitor journey for **Parting the Continuum**. This folder may be redesigned
 The doorway is `Observatory.tsx`, mounted by `TriadPage` at `/observatory/triad`.
 The existing laboratory stays at `/observatory/triad/bureau` (`BureauShell.tsx`, outside this folder).
 
-Read `research/triad/cc-seal-r1/grok-handoff.md` and `research/triad/p-1/REPORT.md`.
+Read `research/triad/cc-seal-r1/grok-handoff.md`, `research/triad/p-1/REPORT.md`, and `research/triad/p-2/REPORT.md`.
+The journey is the Journey sheet. The aircraft viewport and the other sheets live in `ObservatoryFrame.tsx`, outside this folder, so this folder still does not import `sim` or `ui`.

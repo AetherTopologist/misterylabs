@@ -153,3 +153,13 @@
 @media (prefers-reduced-motion: reduce) {
   .p1-orbit { transform: none; }
 }
+
+.p1.is-embedded {
+  min-height: 0;
+  background: transparent;
+  padding: 0.2rem 0 1rem;
+}
+.p1.is-embedded h1 { font-size: clamp(1.4rem, 3vw, 2rem); }
+.p1.is-embedded .p1-stage,
+.p1.is-embedded .p1-metric-frame { min-height: 9rem; }
+
