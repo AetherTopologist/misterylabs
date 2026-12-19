@@ -1,12 +1,13 @@
 import { Link, useSearchParams } from "react-router-dom";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, useCallback } from "react";
 import { CENOTAPH, EXHIBITS, type AtlasApi, type AtlasMode, type AtlasUi, type CenotaphVariant, type WalkCamera, type WalkerPose } from "./destinations";
 import { atCenotaphDoor } from "./ascent";
 import { diagnosticsReport, getDiagnostics, subscribeDiagnostics } from "./cenotaph-diagnostics";
 import type { LightTier } from "./cenotaph-budget";
 import { FairMap, WalkStick } from "./walk-ui";
-import { HalpatineEncounter } from "./npc/encounter";
-import { FLAT_MOON_GATE } from "./npc/place";
+import { AtlasPresence } from "./npc/encounter";
+import { loadSave } from "./npc/persist";
+import { moonPrompt } from "./lunar-gate";
 import "./interactive-atlas.css";
 
 const INITIAL: AtlasUi = {
@@ -61,6 +62,9 @@ function canWebGL() {
 export default function InteractiveAtlas() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const apiRef = useRef<AtlasApi | null>(null);
+  const holdLocomotion = useCallback((held: boolean) => {
+    apiRef.current?.setHeld(held);
+  }, []);
   const [ui, setUi] = useState<AtlasUi>(INITIAL);
   const [failed, setFailed] = useState(() => (typeof document === "undefined" ? false : !canWebGL()));
   const [mapOpen, setMapOpen] = useState(false);
@@ -143,6 +147,13 @@ export default function InteractiveAtlas() {
   const showFull = (exhibit && ui.proximity > 0.56) || (landmark && ui.proximity > 0.4);
 
   const walking = ui.mode === "walk" && ui.walker;
+  const [saveTick, setSaveTick] = useState(0);
+  useEffect(() => {
+    const bump = () => setSaveTick((n) => n + 1);
+    window.addEventListener("mistery-atlas-save", bump);
+    return () => window.removeEventListener("mistery-atlas-save", bump);
+  }, []);
+  const nearMoon = saveTick >= 0 && moonPrompt(walking ? ui.walker : null, loadSave());
   const atDoor = Boolean(walking && ui.walker && atCenotaphDoor(ui.walker.x, ui.walker.z));
   const setMode = (mode: AtlasMode) => apiRef.current?.setMode(mode);
   const setCamera = (camera: WalkCamera) => apiRef.current?.setCamera(camera);
@@ -233,9 +244,14 @@ export default function InteractiveAtlas() {
 
       {ui.mode === "walk" ? (
         <>
-          <p className="ia-sr">Walk with the keys W A S D or the arrows. Drag the ground to look around. E or Enter speaks. The stick on a touch screen moves Mister Why.</p>
+          <p className="ia-sr">Walk with the keys W A S D or the arrows. Drag the ground to look around. E or Enter speaks, and opens the grimoire at the altar. The stick on a touch screen moves Mister Why.</p>
           <WalkStick onChange={(x, y) => apiRef.current?.setMove(x, y)} />
-          <HalpatineEncounter walker={ui.walker} walking={ui.mode === "walk"} />
+          <AtlasPresence
+            walker={ui.walker}
+            walking={ui.mode === "walk"}
+            hold={holdLocomotion}
+            onDepart={() => apiRef.current?.remember()}
+          />
         </>
       ) : null}
 
@@ -311,7 +327,7 @@ export default function InteractiveAtlas() {
           ) : null}
         </div>
         <div className="ia-dock">
-          {walking && ui.walker && Math.hypot(ui.walker.x - FLAT_MOON_GATE.x, ui.walker.z - FLAT_MOON_GATE.z) <= FLAT_MOON_GATE.reach ? (
+          {nearMoon ? (
             <div className="ia-plate">
               <p className="ia-kicker">The Flat Moon</p>
               <p className="ia-question">The far side is not on the map.</p>

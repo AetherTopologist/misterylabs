@@ -1,7 +1,8 @@
 import type { ExhibitId } from "./destinations";
 import { onObservationFloor } from "./dome-floor";
 import { constrainCenotaph } from "./ascent";
-import { HALPATINE } from "./npc/place";
+import { BABEL_SIGN, CONFORMAL_GATE, FLAT_MOON_GATE, HALPATINE, PAULI, PAULI_ALTAR, PENROSE } from "./npc/place";
+import { GATEWAY_BLOCK, lunarGatewaySolid } from "./lunar-gate";
 
 /** One coordinate record for the fair. The scene, the walker, and the map all read this. */
 export const LAYOUT = 6.6;
@@ -113,6 +114,12 @@ export function projectOut(x: number, z: number, vx: number, vz: number, ox = x,
     push(p.x, p.z, p.block);
   }
   push(HALPATINE.x, HALPATINE.z, HALPATINE.block);
+  push(PAULI.x, PAULI.z, PAULI.block);
+  push(PAULI_ALTAR.x, PAULI_ALTAR.z, PAULI_ALTAR.block);
+  push(BABEL_SIGN.x, BABEL_SIGN.z, BABEL_SIGN.block);
+  push(PENROSE.x, PENROSE.z, PENROSE.block);
+  push(CONFORMAL_GATE.x, CONFORMAL_GATE.z, CONFORMAL_GATE.block);
+  if (lunarGatewaySolid()) push(FLAT_MOON_GATE.x, FLAT_MOON_GATE.z, GATEWAY_BLOCK);
   const lim = GROUND_WALK;
   const r = Math.hypot(x, z);
   if (r > lim) {

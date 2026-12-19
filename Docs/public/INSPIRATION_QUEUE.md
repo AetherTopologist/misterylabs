@@ -92,3 +92,43 @@ Captured at the V1 homepage release. Not implemented. Do not treat this entry as
 - Attribution status: artistic and philosophical inspiration only. No equivalence is claimed between Tssui, Hoffman, and the laboratory's instruments. Mathematical models, experimental evidence, interpretation, and artistic metaphor stay distinct.
 - Status: captured
 - Next action: leave unimplemented until a later design review. Do not redesign the avatar, add perceptual modes, or add modules as part of the homepage release.
+
+## Pais patents (sources captured, card unchanged)
+
+- Title: Salvatore Pais — rotating and vibrating charged systems
+- Source / discovery URL: US10144532B2, US10135366B2, US10322827B2, US20190295733A1; IEEE TPS 2019. Dossier: `Docs/public/inspirations/pais/SOURCES.md`
+- Original creator: Salvatore Cezar Pais
+- Concept: Accelerated spin or vibration of charged matter, claimed as extreme electromagnetic energy density
+- What misconception the demonstration dissolves: "A granted patent is a demonstrated propulsion system" and "Pais and Electric Universe are the same theory"
+- Possible MisterY Labs experiment: none in this note. A later sheath or orb toy would be an extrapolation, not a solar replacement
+- Possible xPRIMEray connection: none until a field the engine already owns. Do not add engine semantics for this entry
+- Attribution status: resolved — patents and papers, not Wikipedia
+- Status: captured
+- Next action: leave the live `salvatore-pais` card on its Wikipedia locator until a separate card change. Do not ship Three Suns from this entry
+
+## Schwinger critical field as a scale marker
+
+- Title: Schwinger scale, already inside TRIAD
+- Source / discovery URL: J. Schwinger, Phys. Rev. 82, 664 (1951). Code: `src/instruments/triad/sim/fields.ts` (`ES`) and `src/instruments/triad/sim/qed.ts`
+- Original creator: Julian Schwinger. Solar and magnetar rungs are established observation, listed in `Docs/public/COMMIT_RADAR.md`
+- Concept: The critical field is a mark on a curve. Crossing it is not a new equation and not evidence about the Sun
+- What misconception the demonstration dissolves: "Ordinary solar electromagnetism is already vacuum-pair-production class"
+- Possible MisterY Labs experiment: already published as the TRIAD Schwinger sweep. Do not add a second elevator route
+- Possible xPRIMEray connection: none
+- Attribution status: resolved
+- Status: published
+- Next action: keep the sweep labeled as a constant-field estimate. Do not narrate it as a Pais result
+
+## Three Suns — same glyph, different first cause
+
+- Title: Three Suns
+- Source / discovery URL: Standard Solar Model; Pais dossier above; Electric Universe popular literature as an alternative model only
+- Original creator: mixed — label each cause separately
+- Concept: One photosphere glyph and three causal arrows. Fusion outward, a Pais-inspired sheath local, an external-current model inward
+- What misconception the demonstration dissolves: "If it glows it has one engine"
+- Possible MisterY Labs experiment: not started. It waits until the decade gap is feelable, which TRIAD now makes possible, and it is still not the next commit
+- Possible xPRIMEray connection: none until a real field representation exists
+- Attribution status: mixed, per model
+- Status: captured
+- Next action: do not build it under this recovery. Do not merge Pais with Electric Universe
+

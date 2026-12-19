@@ -1,4 +1,4 @@
-import { gradIndex, indexAt, trace, windowAt, type Cfg } from "./kernel";
+import { gradIndex, indexAt, trace, tracePath, windowAt, type Cfg } from "./kernel";
 import { PRESETS, filmCfg } from "./presets";
 import { analytic, judge } from "./transfer";
 
@@ -17,6 +17,27 @@ describe("flat moon kernel", () => {
     expect(trace(straight, geo.beta * 0.98, 0).kind).toBe("sphere");
     expect(trace(straight, geo.beta * 1.05, 0).kind).toBe("miss");
     expect(trace(straight, 0.02, Math.PI / 2).kind).not.toBe("flag");
+    const nose = trace(straight, 0, 0);
+    expect(Math.hypot(nose.x, nose.y, nose.z)).toBeCloseTo(1, 6);
+    expect(nose.x).toBeLessThan(0);
+  });
+  it("draws the same hit the solver returns, starting at the observer", () => {
+    const drawn = tracePath(straight, 0.12, 0);
+    const hit = trace(straight, 0.12, 0);
+    expect(drawn.hit).toEqual(hit);
+    expect(drawn.pts[0].x).toBeCloseTo(-straight.distance, 8);
+    expect(drawn.pts.length).toBeGreaterThanOrEqual(2);
+    const reach = filmCfg(PRESETS.reach, 4, 22, 0.04);
+    const curved = trace(reach, 0.15, Math.PI / 2);
+    const path = tracePath(reach, 0.15, Math.PI / 2);
+    expect(path.hit.kind).toBe(curved.kind);
+    expect(path.hit.path).toBeCloseTo(curved.path, 8);
+    expect(path.hit.x).toBeCloseTo(curved.x, 8);
+    expect(path.pts[0].x).toBeCloseTo(-4, 8);
+    expect(path.pts.length).toBeGreaterThan(2);
+    if (curved.kind === "sphere" || curved.kind === "patch") {
+      expect(Math.hypot(curved.x, curved.y, curved.z)).toBeCloseTo(1, 5);
+    }
   });
   it("keeps the gaussian window at the stated shape", () => {
     expect(windowAt("gaussian", 0).w).toBeCloseTo(1, 8);

@@ -45,6 +45,7 @@ import { CAP_WALK_R, monumentCapActive, onCapDisc } from "./monument-cap";
 import {
   NORTH_END_Z,
   NORTH_JOIN_Z,
+  NORTH_MOUTH_SLACK,
   inNorthCamera,
   inNorthMouth,
   northCameraHalf,
@@ -217,11 +218,15 @@ type Move = { x: number; z: number; vx: number; vz: number };
 
 /**
  * The step left the northern opening. Ride the measured wall instead of
- * jumping to the far side of the pinch. Sideways travel this frame stays
- * within the length of the step.
+ * jumping to the far side of the pinch. Sideways travel stays within the
+ * step, or within the mouth slack when that step is shorter than the overhang.
  */
 function slideNorth(ox: number, oz: number, x: number, z: number, vx: number, vz: number): Move {
-  const budget = Math.max(Math.hypot(x - ox, z - oz), 1e-3);
+  const seg = Math.hypot(x - ox, z - oz);
+  // inNorthMouth accepts NORTH_MOUTH_SLACK past the wall. A 144 Hz step
+  // from rest is shorter than that overhang, so the budget cannot be
+  // smaller than the slack or the clamp rejects the start and zeroes velocity.
+  const budget = Math.max(seg, NORTH_MOUTH_SLACK);
   const placed = (t: number) => {
     const nz = oz + (z - oz) * t;
     const half = Math.max(0.45, northHalf(nz));

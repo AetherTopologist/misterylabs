@@ -11,6 +11,7 @@ const { remember, api } = vi.hoisted(() => {
     setMode: vi.fn(),
     setCamera: vi.fn(),
     setMove: vi.fn(),
+    setHeld: vi.fn(),
     setLightTier: vi.fn(),
     remember,
   };

@@ -1,0 +1,103 @@
+.evert {
+  min-height: 100vh;
+  background:
+    radial-gradient(ellipse at top, rgba(28, 124, 120, 0.16), transparent 46%),
+    #090c0e;
+  color: #f4efe6;
+  padding: 1.25rem 1rem 4.5rem;
+}
+.evert h1,
+.evert h2,
+.ev-title,
+.ev-motto {
+  font-family: Palatino, "Palatino Linotype", serif;
+  font-weight: 500;
+  letter-spacing: -0.03em;
+}
+.evert h1 {
+  font-size: clamp(3rem, 12vw, 6.4rem);
+  line-height: 0.85;
+  margin: 0.15rem 0 0;
+}
+.ev-title { font-size: clamp(1.15rem, 3vw, 1.7rem); color: #d7efe8; margin: 0.35rem 0 0; }
+.ev-motto {
+  font-size: clamp(1.6rem, 5vw, 2.4rem);
+  color: #f3e2b0;
+  margin: 0.8rem 0 0.4rem;
+}
+.evert h2 { font-size: 1.45rem; margin: 0 0 0.7rem; }
+.ev-bar { display: flex; flex-wrap: wrap; gap: 0.8rem; justify-content: space-between; align-items: flex-end; }
+.ev-kicker,
+.ev-fine,
+.ev-badge,
+.ev-status,
+.ev-numbers dt,
+.ev-stages span,
+.ev-road span {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+.ev-kicker { letter-spacing: 0.16em; text-transform: uppercase; font-size: 0.72rem; color: #8fd0c4; }
+.ev-status {
+  display: inline-block;
+  margin-top: 1rem;
+  border: 1px solid rgba(243, 226, 176, 0.55);
+  color: #f3e2b0;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-size: 0.72rem;
+  padding: 0.45rem 0.6rem;
+}
+.ev-lead { max-width: 42rem; color: #d5cdc0; line-height: 1.5; margin-top: 0.85rem; }
+.ev-plate { margin: 1.2rem 0; max-width: 28rem; }
+.ev-plate img { width: 100%; height: auto; border: 1px solid #24584f; background: #07090b; }
+.ev-plate figcaption, .ev-fine { color: #a79f90; font-size: 0.78rem; line-height: 1.45; }
+.ev-plate figcaption { margin-top: 0.45rem; }
+.ev-layers { display: grid; gap: 0.45rem; margin: 1.3rem 0; }
+@media (min-width: 800px) { .ev-layers { grid-template-columns: 1fr 1fr; } }
+.ev-layers p, .ev-section article {
+  border: 1px solid #24312e;
+  background: rgba(12, 18, 18, 0.72);
+  padding: 0.7rem 0.75rem;
+}
+.ev-layers strong, .ev-badge { display: block; font-size: 0.68rem; letter-spacing: 0.14em; text-transform: uppercase; margin-bottom: 0.25rem; }
+.ev-layers p[data-layer="observation"] strong, .ev-badge[data-layer="observation"] { color: #d5ddd8; }
+.ev-layers p[data-layer="model"] strong, .ev-badge[data-layer="model"] { color: #8fd0c4; }
+.ev-layers p[data-layer="interpretation"] strong, .ev-badge[data-layer="interpretation"] { color: #f3e2b0; }
+.ev-layers p[data-layer="speculation"] strong, .ev-badge[data-layer="speculation"] { color: #e0a090; }
+.ev-section { margin-top: 1.8rem; max-width: 46rem; }
+.ev-section article + article { margin-top: 0.55rem; }
+.ev-section article p:last-child { line-height: 1.5; color: #ebe4d8; }
+.ev-stages, .ev-road, .ev-refs { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.7rem; }
+.ev-stages li, .ev-road li, .ev-refs li {
+  border-top: 1px solid #24312e;
+  padding-top: 0.65rem;
+}
+.ev-stages span, .ev-road span { color: #8fd0c4; font-size: 0.68rem; letter-spacing: 0.12em; text-transform: uppercase; }
+.ev-stages strong, .ev-road strong { display: block; margin: 0.15rem 0; }
+.ev-stages em { color: #e0a090; font-style: normal; font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; }
+.ev-numbers { display: grid; gap: 0.55rem; margin: 0.8rem 0; }
+@media (min-width: 700px) { .ev-numbers { grid-template-columns: 1fr 1fr; } }
+.ev-numbers div { border: 1px solid #24312e; padding: 0.6rem 0.7rem; }
+.ev-numbers dt { color: #a79f90; font-size: 0.68rem; letter-spacing: 0.06em; text-transform: uppercase; }
+.ev-numbers dd { margin: 0.2rem 0 0; font-size: 1.25rem; color: #f3e2b0; }
+.ev-refs a, .ev-back {
+  color: #f4efe6;
+  min-height: 2.75rem;
+  display: inline-flex;
+  align-items: center;
+}
+.ev-back {
+  border: 1px solid #3a4256;
+  background: #141820;
+  padding: 0.4rem 0.75rem;
+  text-decoration: none;
+  font-size: 0.82rem;
+}
+.ev-foot {
+  margin-top: 2rem;
+  max-width: 36rem;
+  color: #8fd0c4;
+  font-family: Palatino, "Palatino Linotype", serif;
+  font-size: 1.15rem;
+  line-height: 1.4;
+}

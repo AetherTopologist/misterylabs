@@ -23,6 +23,7 @@ import {
   eyeForLook,
 } from "./framing";
 import { clearBoom, keepGarden, sampleGround } from "./terrain";
+import { clearGatewayBoom } from "./lunar-gate";
 import { fitBoom, inStairMouth, placeCenotaphCamera } from "./ascent";
 import { FOOT, PLACES, projectOut } from "./world";
 
@@ -49,6 +50,8 @@ export type Walker = {
   active: boolean;
   enter: (focus: THREE.Vector3, camera: THREE.Camera) => void;
   stop: () => void;
+  /** Drop residual velocity without leaving the current stance. */
+  hold: () => void;
   update: (dt: number, time: number, input: WalkInput, reduced: boolean) => void;
   applyCamera: (camera: THREE.PerspectiveCamera, dt: number, reduced: boolean) => void;
   orbit: (dx: number, dy: number) => void;
@@ -263,6 +266,11 @@ export function createWalker(scene: THREE.Scene): Walker {
       torso.position.y = 1.18;
       group.visible = true;
     },
+    hold() {
+      vx = 0;
+      vz = 0;
+      basisHeld = false;
+    },
     update(dt, _time, input, reduced) {
       if (!active) return;
       const step = Math.min(0.05, Math.max(0, dt));
@@ -409,6 +417,8 @@ export function createWalker(scene: THREE.Scene): Walker {
         boom = clearBoom(x, z, boom);
         desired.set(boom.x, boom.y, boom.z);
       }
+      const cleared = clearGatewayBoom(x, z, { x: desired.x, y: desired.y, z: desired.z });
+      desired.set(cleared.x, cleared.y, cleared.z);
       if (reduced || (view !== "follow" && view !== "vista")) camera.position.copy(desired);
       else camera.position.lerp(desired, damp);
       camera.lookAt(look);

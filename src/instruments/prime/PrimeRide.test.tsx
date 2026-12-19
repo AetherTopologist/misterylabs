@@ -1,4 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 import { PrimeRide } from "./PrimeRide";
@@ -15,12 +17,25 @@ describe("PRIME ride", () => {
   it("opens on the 1.50 cm approach and descends in one control", () => {
     mount();
     expect(screen.getByTestId("prime-gap")).toHaveTextContent("1.50 cm");
+    expect(screen.getByTestId("prime-quantity")).toHaveTextContent("Fingertip gap");
     expect(document.querySelectorAll(".prime-raster i")).toHaveLength(0);
     expect(screen.getByRole("img", { name: /middle finger/i })).toBeInTheDocument();
-    expect(screen.getByTestId("prime-thumb").getAttribute("data-angle")).toBe("-5.00");
+    expect(screen.getByTestId("prime-stage-name").getAttribute("data-stage")).toBe("pads");
+    expect(screen.getByTestId("prime-thumb").getAttribute("data-angle")).toBe("-1.50");
+    const gapAtMacro = Number(screen.getByTestId("prime-stage-name").getAttribute("data-gap"));
+    fireEvent.change(screen.getByRole("slider", { name: "Descend the gap" }), { target: { value: "0" } });
+    expect(screen.getByTestId("prime-thumb").getAttribute("data-angle")).toBe("3.50");
+    expect(screen.getByTestId("prime-stage-name").getAttribute("data-stage")).toBe("sculpture");
+    expect(screen.getByTestId("prime-stage-name").getAttribute("data-pip")).toBe("0.00");
+    expect(screen.getByTestId("prime-quantity")).toHaveTextContent("View distance");
+    expect(screen.getByTestId("prime-gap")).toHaveTextContent("2.4 m");
+    const gapAtWitness = Number(screen.getByTestId("prime-stage-name").getAttribute("data-gap"));
+    expect(gapAtWitness).toBeGreaterThan(gapAtMacro);
     fireEvent.change(screen.getByRole("slider", { name: "Descend the gap" }), { target: { value: "1000" } });
-    expect(screen.getByTestId("prime-thumb").getAttribute("data-angle")).toBe("0.00");
-    expect(screen.getByTestId("prime-gap").textContent).not.toBe("1.50 cm");
+    expect(screen.getByTestId("prime-thumb").getAttribute("data-angle")).toBe("-1.50");
+    expect(screen.getByTestId("prime-stage-name").getAttribute("data-stage")).toBe("perception");
+    expect(Number(screen.getByTestId("prime-stage-name").getAttribute("data-gap"))).toBeLessThan(gapAtWitness);
+    expect(screen.getByTestId("prime-gap").textContent).not.toContain("1.50 cm");
     expect(screen.getByRole("heading", { name: "The repulsion wall" })).toBeInTheDocument();
   });
 
@@ -62,5 +77,20 @@ describe("PRIME ride", () => {
     mount(false);
     expect(screen.queryByRole("link", { name: "Return to Interactive Atlas" })).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Atlas" })).toBeInTheDocument();
+  });
+
+  it("keeps the picture, the readout, and the slider in separate mobile tracks", () => {
+    mount();
+    const css = readFileSync(resolve(process.cwd(), "src/instruments/prime/prime.css"), "utf8");
+    const mobile = css.split("@media (min-width: 960px)")[0];
+    const small = mobile.split("@media (max-width: 959px)")[1];
+    expect(small).toContain("100dvh");
+    expect(small).toMatch(/grid-template-rows:\s*minmax\(96px,\s*46%\)/);
+    expect(small).toMatch(/\.prime-readout\s*\{[^}]*overflow:\s*auto/);
+    expect(small).not.toMatch(/position:\s*sticky/);
+    const desktop = css.split("@media (min-width: 960px)")[1];
+    expect(desktop).toMatch(/\.prime-viewport\s*\{[^}]*width:\s*100%/);
+    expect(desktop).toMatch(/max-height:\s*72vh/);
+    expect(screen.getByRole("slider", { name: "Descend the gap" }).getAttribute("aria-valuetext")).toBeTruthy();
   });
 });

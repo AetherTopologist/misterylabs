@@ -4,11 +4,12 @@ import { fallbackInsideMonument, placeCenotaphCamera, stairHeight, constrainCeno
 import { WALK_BACK, WALK_LOOK } from "./framing";
 import { flatDiscCap, setMonumentCap, type CapGrid } from "./monument-cap";
 import { createWalker } from "./mister-why";
-import { NORTH_ARCH_SOFFIT, NORTH_END_Z, NORTH_HALL_Y, inNorthMouth, northHalf, northHeight } from "./north-passage";
+import { NORTH_ARCH_SOFFIT, NORTH_END_Z, NORTH_HALL_Y, NORTH_MOUTH_SLACK, inNorthMouth, northHalf, northHeight } from "./north-passage";
 import { TERRACE_OUT } from "./terrace";
 import { sampleGround, setObservationDisc } from "./terrain";
 import { projectOut } from "./world";
 import { WALK_R } from "./dome-floor";
+import { CONFORMAL_GATE, FLAT_MOON_GATE, HALPATINE, PAULI, PENROSE } from "./npc/place";
 
 function capDisc(): CapGrid {
   const step = 0.5;
@@ -207,5 +208,42 @@ describe("northern passage", () => {
     for (let i = 0; i < 240; i++) shut.update(dt, i * dt, ahead, true);
     expect(shut.pose().z).toBeGreaterThanOrEqual(-WALK_R - 0.05);
     expect(Math.hypot(shut.pose().x, shut.pose().z)).toBeLessThanOrEqual(WALK_R + 0.05);
+  });
+
+  it("walks forward from the accepted mouth edge when the frame is shorter than the clamp", () => {
+    // Codex on #44: (6.07, -26.2) is inside inNorthMouth, outside the nominal
+    // half-width. A 144 Hz step from rest is ~0.007 m, less than the 0.02 m
+    // clamp, and the old budget rejected the start and zeroed velocity.
+    setObservationDisc(13.103);
+    setMonumentCap(flatDiscCap(13.103));
+    expect(inNorthMouth(6.07, -26.2)).toBe(true);
+    expect(6.07).toBeGreaterThan(northHalf(-26.2));
+    const frame = 1 / 144;
+    const step = projectOut(6.07, -26.2 - 0.0068, 0, -0.98, 6.07, -26.2);
+    expect(step.z).toBeLessThan(-26.2);
+    expect(step.vz).toBeLessThan(0);
+    expect(Math.abs(step.x)).toBeLessThanOrEqual(northHalf(step.z) + NORTH_MOUTH_SLACK + 1e-6);
+
+    const walker = createWalker(new THREE.Scene());
+    walker.restore({ x: 6.07, z: -26.2, heading: Math.PI, camYaw: 0, back: WALK_BACK, lookLift: WALK_LOOK });
+    const ahead = { x: 0, y: 1, orbiting: false };
+    let prev = walker.pose();
+    for (let i = 0; i < 40; i++) {
+      walker.update(frame, i * frame, ahead, true);
+      const pose = walker.pose();
+      expect(Math.hypot(pose.x - prev.x, pose.z - prev.z)).toBeLessThan(0.65);
+      prev = pose;
+    }
+    const pose = walker.pose();
+    expect(pose.z).toBeLessThan(-26.22);
+    expect(Math.abs(pose.x)).toBeLessThanOrEqual(northHalf(pose.z) + NORTH_MOUTH_SLACK + 1e-4);
+
+    for (const place of [PAULI, PENROSE, CONFORMAL_GATE, HALPATINE]) {
+      expect(inNorthMouth(place.x, place.z)).toBe(false);
+    }
+    expect(inNorthMouth(FLAT_MOON_GATE.x, FLAT_MOON_GATE.z)).toBe(false);
+
+    setMonumentCap(null);
+    setObservationDisc(null);
   });
 });

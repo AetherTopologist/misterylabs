@@ -1,0 +1,14 @@
+@import url("https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Source+Sans+3:ital,wght@0,400;0,600;1,400&display=swap");
+
+.liminal-grey {
+  --color-brass: #c4a46a;
+  --color-micro: #8ea4b8;
+  --color-muted: #9a9184;
+  --color-fg: #e8e0d2;
+  --color-bg: #12110e;
+  font-family: "Source Sans 3", "Segoe UI", sans-serif;
+}
+
+.liminal-grey .font-display {
+  font-family: "Cormorant Garamond", Georgia, serif;
+}

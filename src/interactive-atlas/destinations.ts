@@ -219,6 +219,8 @@ export type AtlasApi = {
   setMode: (mode: AtlasMode) => void;
   setCamera: (camera: WalkCamera) => void;
   setMove: (x: number, y: number) => void;
+  /** Freeze walk and look while the grimoire is open. The pose stays put. */
+  setHeld: (held: boolean) => void;
   setLightTier: (tier: LightTier) => void;
   /** Remember where the visitor is standing before they leave for an instrument. */
   remember: () => void;
