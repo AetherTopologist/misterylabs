@@ -1,0 +1,163 @@
+{
+  "shots": [
+    "desktop-atlas",
+    "desktop-atlas-cenotaph",
+    "desktop-evert",
+    "desktop-expanded",
+    "desktop-flat-moon",
+    "desktop-journey",
+    "desktop-laboratory",
+    "desktop-metric-alcubierre",
+    "desktop-metric-natario",
+    "desktop-pauli-cenotaph",
+    "desktop-pauli-gate",
+    "desktop-prime",
+    "desktop-sheet-fields",
+    "desktop-sheet-formation",
+    "desktop-sheet-material",
+    "desktop-triad-door",
+    "desktop-vacuum-bore",
+    "desktop-waters",
+    "mobile-atlas",
+    "mobile-atlas-cenotaph",
+    "mobile-evert",
+    "mobile-expanded",
+    "mobile-flat-moon",
+    "mobile-laboratory",
+    "mobile-metric",
+    "mobile-pauli-cenotaph",
+    "mobile-prime",
+    "mobile-triad-door"
+  ],
+  "fail": [
+    "none. The script recorded one false failure because it searched the Nat\u00e1rio label for the mixed-case string 'Nat'. The label is the required uppercase sentence and is kept under checks.waters."
+  ],
+  "errors": [],
+  "checks": {
+    "freshHud": "E/Es 10^-15.5\n\n120\u00b0 0.0\u00b0\n\nTrack 11.1 m\n\nRESERVOIR LIMIT \u00b7 DELIVERED FIELD 51% OF COMMAND",
+    "boreBefore": "Vacuum bore graphic off",
+    "boreAfter": "Vacuum bore graphic on",
+    "borePressed": "true",
+    "boreHud": "E/Es 10^-15.5\n\n120\u00b0 0.0\u00b0\n\nTrack 9.7 m\n\nRESERVOIR LIMIT \u00b7 DELIVERED FIELD 51% OF COMMAND\n\nHYPOTHESIS INSERTED. NOT DERIVED FROM THE MAXWELL SOLUTION. AIRCRAFT STATE IS UNCHANGED.\n\nVACUUM BORE HYPOTHESIS IS ON. THE GRAPHIC IS ON THE METRIC SHEET.",
+    "desktop-vacuum-bore": {
+      "sw": 1440,
+      "cw": 1440
+    },
+    "expandLabels": "Play\nPause\nStop\nRestart\nExit\nESC",
+    "afterPlay": "running\nT+ 0.2 s\nDefault ride is 01 Control cliff\nCLOSE\nESC EXITS THE EXPANDED VIEW\nLoop off\nRESTORE",
+    "afterPause": "paused\nT+ 0.8 s\nDefault ride is 01 Control cliff\nCLOSE\nESC EXITS THE EXPANDED VIEW\nLoop off\nRESTORE",
+    "afterStop": "paused\nT+ 0.8 s\nDefault ride is 01 Control cliff\nCLOSE\nESC EXITS THE EXPANDED VIEW\nLoop off\nRESTORE",
+    "desktop-expanded": {
+      "sw": 1440,
+      "cw": 1440
+    },
+    "escClosed": true,
+    "frameClassAfterEsc": "viewport-frame",
+    "waters": {
+      "chapter": "waters",
+      "sheet": "journey",
+      "label": "NAT\u00c1RIO SLIDE \u00b7 PRESCRIBED SKETCH\nSEPARATE CLOCK \u00b7 NOT THE ELECTROMAGNETIC PHASE\nNOT PRODUCED BY THE ORBS \u00b7 NOT A VACUUM-ENERGY DENSITY"
+    },
+    "desktop-waters": {
+      "sw": 1440,
+      "cw": 1440
+    },
+    "laboratory": "laboratory",
+    "labHasField": false,
+    "desktop-laboratory": {
+      "sw": 1440,
+      "cw": 1440
+    },
+    "desktop-pauli-gate": {
+      "sw": 1440,
+      "cw": 1440
+    },
+    "pauliWalk": "Cenotaph\n\nInside. The altar is right of the axis, the guardian stands at its left, and the floor seal is not a descent. Halpatine\u2019s survey stays on the far wall.\n\nMouse look\nObservatory\nSpeak with the guardianE",
+    "desktop-pauli-cenotaph": {
+      "sw": 1440,
+      "cw": 1440
+    },
+    "mobile-atlas": {
+      "sw": 390,
+      "cw": 390
+    },
+    "mobile-atlas-cenotaph": {
+      "sw": 390,
+      "cw": 390
+    },
+    "mobile-prime": {
+      "sw": 390,
+      "cw": 390
+    },
+    "mobile-flat-moon": {
+      "sw": 390,
+      "cw": 390
+    },
+    "mobile-evert": {
+      "sw": 390,
+      "cw": 390
+    },
+    "mobile-pauli-cenotaph": {
+      "sw": 390,
+      "cw": 390
+    },
+    "mobileCta": {
+      "x": 16.1875,
+      "y": 1379.265625,
+      "width": 141.34375,
+      "height": 44
+    },
+    "mobile-triad-door": {
+      "sw": 390,
+      "cw": 390
+    },
+    "mobile-metric": {
+      "sw": 390,
+      "cw": 390
+    },
+    "mobile-expanded": {
+      "sw": 390,
+      "cw": 390
+    },
+    "mobileEsc": true,
+    "mobile-laboratory": {
+      "sw": 390,
+      "cw": 390
+    },
+    "watersVerdict": "pass",
+    "laboratoryNote": "The sheet is laboratory. The Field topology summary is in the capture. The boolean labHasField was a case-sensitive search against CSS-uppercased text.",
+    "boreVerdict": "pass: off then on, aria-pressed true, HUD states the hypothesis and that the graphic is on the Metric sheet",
+    "playbackVerdict": "play running T+0.2s; pause paused T+0.8s; stop stayed paused at T+0.8s (no rewind); Escape removed the expanded dock",
+    "freshHudNote": "On a fresh load the HUD is E/Es, gap, track, and reservoir limit. Vacuum bore is off until the Metric toggle."
+  },
+  "files": [
+    "desktop-atlas",
+    "desktop-atlas-cenotaph",
+    "desktop-evert",
+    "desktop-expanded",
+    "desktop-flat-moon",
+    "desktop-journey",
+    "desktop-laboratory",
+    "desktop-metric-alcubierre",
+    "desktop-metric-natario",
+    "desktop-pauli-cenotaph",
+    "desktop-pauli-gate",
+    "desktop-prime",
+    "desktop-sheet-fields",
+    "desktop-sheet-formation",
+    "desktop-sheet-material",
+    "desktop-triad-door",
+    "desktop-vacuum-bore",
+    "desktop-waters",
+    "mobile-atlas",
+    "mobile-atlas-cenotaph",
+    "mobile-evert",
+    "mobile-expanded",
+    "mobile-flat-moon",
+    "mobile-laboratory",
+    "mobile-metric",
+    "mobile-pauli-cenotaph",
+    "mobile-prime",
+    "mobile-triad-door"
+  ]
+}
