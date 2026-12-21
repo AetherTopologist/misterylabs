@@ -3,6 +3,7 @@ import { onObservationFloor } from "./dome-floor";
 import { constrainCenotaph } from "./ascent";
 import { BABEL_SIGN, CONFORMAL_GATE, FLAT_MOON_GATE, HALPATINE, PAULI, PAULI_ALTAR, PENROSE } from "./npc/place";
 import { GATEWAY_BLOCK, lunarGatewaySolid } from "./lunar-gate";
+import { XTRINSIC } from "./xtrinsic-station";
 
 /** One coordinate record for the fair. The scene, the walker, and the map all read this. */
 export const LAYOUT = 6.6;
@@ -82,6 +83,8 @@ export const PATHS: Array<{ pts: Array<[number, number, number]>; samples: numbe
   { pts: [at(34, -8), at(44, -9), at(54, -10)], samples: 14, walk: 1.0, glow: 0.2 },
   // Short spur off the front-court centerline. It does not cross x = 0 onto Prometheus.
   { pts: [[0, 0, 186], [-11, 0, 176]], samples: 8, walk: 1.0, glow: 0.2 },
+  // East of the front court, past Halpatine, to the X-trinsic station. Not a new hall.
+  { pts: [[0, 0, 186], [22, 0, 200], [42, 0, 214]], samples: 12, walk: 1.05, glow: 0.22 },
 ];
 
 export function projectOut(x: number, z: number, vx: number, vz: number, ox = x, oz = z) {
@@ -120,6 +123,7 @@ export function projectOut(x: number, z: number, vx: number, vz: number, ox = x,
   push(PENROSE.x, PENROSE.z, PENROSE.block);
   push(CONFORMAL_GATE.x, CONFORMAL_GATE.z, CONFORMAL_GATE.block);
   if (lunarGatewaySolid()) push(FLAT_MOON_GATE.x, FLAT_MOON_GATE.z, GATEWAY_BLOCK);
+  push(XTRINSIC.x, XTRINSIC.z, XTRINSIC.block);
   const lim = GROUND_WALK;
   const r = Math.hypot(x, z);
   if (r > lim) {

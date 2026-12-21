@@ -431,6 +431,16 @@ const DEMO_CARDS: Array<{
   status?: string;
 }> = [
   {
+    href: "/observatory/apollo17",
+    label: "X-TRINSIC",
+    sub: "The Cartographer's Frontier",
+    desc: "Map the curvature yourself on Apollo 17 frame AS17-148-22727. Image-plane bend, a synthetic residual, and model-conditioned H and K stay separate. A photograph does not identify depth.",
+    accent: "text-amber-400/70",
+    border: "border-amber-500/20 hover:border-amber-500/40",
+    maturity: "Experimental",
+    status: "A17-R1",
+  },
+  {
     href: "/observatory/triad",
     label: "TRIAD",
     sub: "Three-node coherence range",

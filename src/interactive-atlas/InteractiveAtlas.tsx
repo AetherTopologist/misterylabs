@@ -8,6 +8,7 @@ import { FairMap, WalkStick } from "./walk-ui";
 import { AtlasPresence } from "./npc/encounter";
 import { loadSave } from "./npc/persist";
 import { moonPrompt } from "./lunar-gate";
+import { KEEPER_ATTRIBUTION, KEEPER_VERSE, xtrinsicPrompt } from "./xtrinsic-station";
 import "./interactive-atlas.css";
 
 const INITIAL: AtlasUi = {
@@ -154,6 +155,8 @@ export default function InteractiveAtlas() {
     return () => window.removeEventListener("mistery-atlas-save", bump);
   }, []);
   const nearMoon = saveTick >= 0 && moonPrompt(walking ? ui.walker : null, loadSave());
+  const nearXtrinsic = xtrinsicPrompt(walking ? ui.walker : null);
+  const [keeperOpen, setKeeperOpen] = useState(false);
   const atDoor = Boolean(walking && ui.walker && atCenotaphDoor(ui.walker.x, ui.walker.z));
   const setMode = (mode: AtlasMode) => apiRef.current?.setMode(mode);
   const setCamera = (camera: WalkCamera) => apiRef.current?.setCamera(camera);
@@ -333,6 +336,23 @@ export default function InteractiveAtlas() {
               <p className="ia-question">The far side is not on the map.</p>
               <Link to="/observatory/flat-moon?from=interactive-atlas" className="ia-enter" onClick={() => apiRef.current?.remember()}>
                 Enter the Flat Moon
+              </Link>
+            </div>
+          ) : nearXtrinsic ? (
+            <div className="ia-plate">
+              <p className="ia-kicker">X-trinsic</p>
+              <p className="ia-hall">The Cartographer's Frontier</p>
+              <p className="ia-question">Map the curvature yourself.</p>
+              <p className="ia-note">{KEEPER_ATTRIBUTION}</p>
+              {keeperOpen ? (
+                <p className="ia-note" style={{ whiteSpace: "pre-line" }}>{KEEPER_VERSE}</p>
+              ) : (
+                <button type="button" className="ia-enter" onClick={() => setKeeperOpen(true)}>
+                  Speak with the Keeper of the Normal
+                </button>
+              )}
+              <Link to="/observatory/apollo17?from=interactive-atlas" className="ia-enter" onClick={() => apiRef.current?.remember()}>
+                Enter the instrument
               </Link>
             </div>
           ) : ui.inside ? (
