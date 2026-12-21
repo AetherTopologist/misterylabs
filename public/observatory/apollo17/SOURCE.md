@@ -1,13 +1,30 @@
-# AS17-148-22727 plate used by X-trinsic
+# Apollo 17 plates used by X-trinsic
 
-File: `as17-148-22727.jpg`
+The instrument hosts two unmodified NASA files. Neither is a depth map.
 
-- SHA-256: `51049ed4e34514880bfbe39d34e2dd2c56e31f55919e7f4f0b34ef1698cb9f50`
-- Dimensions: 3000 × 3002 JPEG
-- NASA frame: AS17-148-22727, 7 December 1972. Public domain.
-- NASA record: https://images.nasa.gov/details/as17-148-22727
-- Wikipedia: https://en.wikipedia.org/wiki/The_Blue_Marble
-- Wikimedia file (byte source): https://commons.wikimedia.org/wiki/File:The_Earth_seen_from_Apollo_17.jpg
-- Direct file: https://upload.wikimedia.org/wikipedia/commons/9/97/The_Earth_seen_from_Apollo_17.jpg
+## SVS 30613 hyperwall PNG
 
-This is not the recovery package's 3600×3600 registration frame, and it is not the manuscript's 3000×3000 raster. The historical 17 control points are not applied to this crop until a visitor declares a registration.
+File: `../nasa/blue_marble_apollo_17_19721207.png`
+
+- SHA-256: `366c491fe1731be3f5dd2f511e2cb96a7eb9f61a0c34d69c1f4721cbd6f980fd`
+- Dimensions: 3600 × 3600
+- Page: https://svs.gsfc.nasa.gov/30613/
+- Credit: Earth Science and Remote Sensing Unit, NASA Johnson Space Center. Frame AS17-148-22727, 7 December 1972. Hyperwall preparation released 2015-07-20.
+
+The checked 17 are placed only after the visitor accepts them on this plate.
+
+## Images Library derivative
+
+File: `../nasa/as17-148-22727~orig.jpg`
+
+- SHA-256: `cb4c3d2da98ee72130ebfd2ea472fc84ede6726002c2a8c9cabd86e4deea9f0f`
+- Dimensions: 4579 × 4579
+- Page: https://images.nasa.gov/details/as17-148-22727
+
+The historical preset is refused here until the visitor declares a transform. Nothing is scaled silently.
+
+## Overworld display reduction
+
+File: `marble-station.jpg`
+
+A 768-pixel JPEG made from the SVS PNG for the Atlas monument only. It is not the plate the control points are measured on. The instrument loads the full PNG.

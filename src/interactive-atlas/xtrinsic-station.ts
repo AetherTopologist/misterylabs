@@ -1,14 +1,22 @@
 import * as THREE from "three";
 
 /**
- * X-trinsic station. Procedural, unlit, and not an exhibit id.
- * The sphere is a picture of the Blue Marble, not a measured globe.
- * The Keeper is fictional. The verse is original Observatory dialogue.
+ * X-trinsic station. Procedural stone, not an exhibit id and not a character model.
+ * The sphere is a picture of the Apollo 17 Blue Marble, not a measured globe.
+ * The four guardians are fictional. The verse is original Observatory dialogue.
  */
 
-export const XTRINSIC = { x: 42, y: 0, z: 214, block: 3.4, reach: 14 };
+export const XTRINSIC = { x: 42, y: 0, z: 214, block: 3.8, reach: 14 };
+
+export const QUARTET = [
+  { id: "monge", quadrant: "Known known", name: "Monge", x: 0, z: -2.85 },
+  { id: "columbia", quadrant: "Known unknown", name: "Columbia", x: 2.85, z: 0 },
+  { id: "sagan", quadrant: "Unknown known", name: "Sagan", x: 0, z: 2.85 },
+  { id: "mary", quadrant: "Unknown unknown", name: "Mother Hearth", x: -2.85, z: 0 },
+] as const;
 
 export const KEEPER_VERSE = [
+  "Mother Earth or Mother Hearth?",
   "Mary, Mary, quite contrary,",
   "How does your marble glow?",
   "With silver rays and sapphire haze,",
@@ -31,9 +39,7 @@ export const KEEPER_VERSE = [
 ].join("\n");
 
 export const KEEPER_ATTRIBUTION =
-  "Original fictional Observatory dialogue. Not a historical quotation from Monge, Gauss, or Mary.";
-
-export const FUTURE_ANCHORS = ["Columbia", "Apollo", "Gauss", "Monge", "Mother Hearth"] as const;
+  "Original fictional Observatory dialogue. Not a historical quotation from Monge, Gauss, Sagan, or Mary.";
 
 export function xtrinsicPrompt(pos: { x: number; z: number } | null) {
   if (!pos) return false;
@@ -50,6 +56,34 @@ function arch(color: number, x: number) {
   return mesh;
 }
 
+function plaque(title: string, quadrant: string) {
+  const canvas = document.createElement("canvas");
+  canvas.width = 512;
+  canvas.height = 256;
+  const pen = canvas.getContext("2d");
+  if (!pen) return null;
+  pen.fillStyle = "#151b21";
+  pen.fillRect(0, 0, 512, 256);
+  pen.strokeStyle = "#c4a46a";
+  pen.lineWidth = 8;
+  pen.strokeRect(8, 8, 496, 240);
+  pen.fillStyle = "#c4a46a";
+  pen.font = "600 36px sans-serif";
+  pen.textAlign = "center";
+  pen.fillText(quadrant.toUpperCase(), 256, 96);
+  pen.fillStyle = "#e6e1d6";
+  pen.font = "56px serif";
+  pen.fillText(title, 256, 172);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const mesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.92, 0.46),
+    new THREE.MeshBasicMaterial({ map: tex, transparent: true }),
+  );
+  mesh.name = `xtrinsic-plaque-${title.toLowerCase().replace(/\s+/g, "-")}`;
+  return { mesh, tex };
+}
+
 export function buildXtrinsicStation(plateUrl: string, keeperUrl: string) {
   const group = new THREE.Group();
   group.name = "xtrinsic-station";
@@ -57,7 +91,7 @@ export function buildXtrinsicStation(plateUrl: string, keeperUrl: string) {
   const stone = new THREE.MeshBasicMaterial({ color: 0x2a3138 });
   const brass = new THREE.MeshBasicMaterial({ color: 0xc4a46a });
 
-  const plinth = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 2.55, 0.28, 28), stone);
+  const plinth = new THREE.Mesh(new THREE.CylinderGeometry(3.5, 3.65, 0.28, 36), stone);
   plinth.position.y = 0.14;
   plinth.name = "xtrinsic-plinth";
   group.add(plinth);
@@ -76,25 +110,36 @@ export function buildXtrinsicStation(plateUrl: string, keeperUrl: string) {
   group.add(frame);
 
   const globeMat = new THREE.MeshBasicMaterial({ color: 0x1d4e89 });
-  const globe = new THREE.Mesh(new THREE.SphereGeometry(0.62, 28, 20), globeMat);
-  globe.position.set(0, 3.55, 0);
+  const globe = new THREE.Mesh(new THREE.SphereGeometry(0.72, 32, 24), globeMat);
+  globe.position.set(0, 3.35, 0);
   globe.name = "xtrinsic-marble";
   group.add(globe);
 
   const keeperMat = new THREE.MeshBasicMaterial({ color: 0x8c7344, side: THREE.DoubleSide });
   const keeper = new THREE.Mesh(new THREE.PlaneGeometry(0.72, 0.96), keeperMat);
-  keeper.position.set(2.05, 1.15, 0.9);
+  keeper.position.set(2.15, 1.15, 1.15);
   keeper.name = "xtrinsic-keeper";
   group.add(keeper);
 
-  FUTURE_ANCHORS.forEach((label, i) => {
-    const peg = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.28, 0.16), brass);
-    peg.position.set(-1.6 + i * 0.8, 0.42, 1.55);
-    peg.name = `xtrinsic-anchor-${label.toLowerCase().replace(/\s+/g, "-")}`;
-    group.add(peg);
-  });
-
   const textures: THREE.Texture[] = [];
+  for (const seat of QUARTET) {
+    const stele = new THREE.Mesh(new THREE.BoxGeometry(0.42, 1.85, 0.32), stone);
+    stele.position.set(seat.x, 1.05, seat.z);
+    stele.name = `xtrinsic-stele-${seat.id}`;
+    group.add(stele);
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.08, 0.4), brass);
+    cap.position.set(seat.x, 2.0, seat.z);
+    cap.name = `xtrinsic-cap-${seat.id}`;
+    group.add(cap);
+    const made = plaque(seat.name, seat.quadrant);
+    if (!made) continue;
+    made.mesh.position.set(seat.x, 1.35, seat.z);
+    made.mesh.lookAt(0, 1.35, 0);
+    made.mesh.rotateY(Math.PI);
+    group.add(made.mesh);
+    textures.push(made.tex);
+  }
+
   const loader = new THREE.TextureLoader();
   loader.load(plateUrl, (tex) => {
     tex.colorSpace = THREE.SRGBColorSpace;

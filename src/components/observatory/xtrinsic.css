@@ -12,13 +12,12 @@
   --color-warn: #b71c1c;
   --font-display: "Fraunces", "Iowan Old Style", Palatino, serif;
   --font-sans: "IBM Plex Sans", "Helvetica Neue", sans-serif;
+
   min-height: 100vh;
   background:
     radial-gradient(1200px 500px at 10% -10%, color-mix(in oklab, var(--color-brass) 12%, transparent), transparent 60%),
     var(--color-bg);
   color: var(--color-fg);
-  font-family: var(--font-sans);
-  overflow-wrap: anywhere;
 }
 
 .obs-bar {
@@ -32,6 +31,7 @@
 }
 
 .obs-kicker {
+  font-family: var(--font-sans);
   letter-spacing: 0.18em;
   text-transform: uppercase;
   font-size: 0.72rem;
@@ -41,40 +41,45 @@
 .obs-title {
   font-family: var(--font-display);
   font-weight: 520;
-  font-size: clamp(1.6rem, 4vw, 2.4rem);
+  font-size: 1.85rem;
   line-height: 1.05;
   letter-spacing: -0.02em;
 }
 
 .obs-sub {
   color: var(--color-muted);
-  font-size: 0.95rem;
-  max-width: 40rem;
+  font-size: 0.92rem;
+  max-width: 38rem;
 }
 
 .obs-body {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(18rem, 24rem);
+  gap: 0;
   align-items: start;
-  min-width: 0;
 }
 
-.obs-stage { padding: 1rem; min-width: 0; }
+.obs-stage {
+  padding: 1rem;
+  min-width: 0;
+}
 
 .obs-frame {
   position: relative;
   background: var(--color-surface);
   border: 1px solid var(--color-line);
   min-height: 22rem;
+  max-width: 100%;
+  overflow: hidden;
 }
 
 .obs-frame canvas,
 .obs-frame img.obs-archive {
   display: block;
   width: 100%;
+  max-width: 100%;
   height: min(72vh, 52rem);
   background: #07090c;
-  touch-action: none;
 }
 
 .obs-readout {
@@ -112,7 +117,6 @@
   display: flex;
   flex-direction: column;
   gap: 0.35rem;
-  min-width: 0;
 }
 
 .obs-module {
@@ -149,7 +153,63 @@
   margin: 0.35rem 0;
 }
 
-.obs-note { color: var(--color-fg); font-size: 0.92rem; line-height: 1.45; }
+.obs-note {
+  color: var(--color-fg);
+  font-size: 0.92rem;
+  line-height: 1.45;
+}
+
+.obs-status {
+  background: color-mix(in oklab, var(--color-brass) 14%, var(--color-surface));
+  border: 1px solid color-mix(in oklab, var(--color-brass) 45%, var(--color-line));
+  color: var(--color-fg);
+  padding: 0.6rem 0.7rem;
+  font-size: 0.88rem;
+  line-height: 1.4;
+}
+
+.obs-module[data-focus="true"] {
+  box-shadow: inset 2px 0 0 var(--color-brass);
+  padding-left: 0.65rem;
+}
+
+.cenotaph {
+  margin-bottom: 0.85rem;
+  padding: 0.85rem 0.85rem 0.7rem;
+  border: 1px solid var(--color-line);
+  background: var(--color-bg);
+}
+
+.cenotaph-lead {
+  margin: 0.2rem 0 0.55rem;
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  line-height: 1.25;
+}
+
+.cenotaph canvas {
+  display: block;
+  width: 100%;
+  height: 16rem;
+  background: var(--color-bg);
+  touch-action: manipulation;
+}
+
+.obs-sigil {
+  width: 4.5rem;
+  height: 4.5rem;
+  border: 1px solid var(--color-brass-dim);
+  background:
+    linear-gradient(var(--color-brass), var(--color-brass)) center / 1px 68% no-repeat,
+    linear-gradient(var(--color-brass), var(--color-brass)) center / 68% 1px no-repeat,
+    var(--color-surface);
+}
+
+.obs-sigil[data-guardian="apollo"],
+.obs-sigil[data-guardian="sagan"],
+.obs-sigil[data-guardian="mary"] {
+  border-radius: 50%;
+}
 
 .obs-warn {
   background: color-mix(in oklab, var(--color-warn) 18%, var(--color-surface));
@@ -158,14 +218,17 @@
   padding: 0.6rem 0.7rem;
   font-size: 0.88rem;
   line-height: 1.4;
-  margin-bottom: 0.6rem;
 }
 
-.obs-row { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.4rem 0; }
+.obs-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0.4rem 0;
+}
 
 .obs-btn,
-.obs-tool,
-.obs-flip {
+.obs-tool {
   min-height: 2.75rem;
   padding: 0.35rem 0.7rem;
   border: 1px solid var(--color-line);
@@ -173,7 +236,6 @@
   color: var(--color-fg);
   font: inherit;
   font-size: 0.85rem;
-  cursor: pointer;
 }
 
 .obs-btn[data-on="true"],
@@ -182,18 +244,9 @@
   color: var(--color-brass);
 }
 
-.obs-flip {
-  border-color: var(--color-brass);
-  color: var(--color-brass);
-  font-weight: 600;
-  letter-spacing: 0.04em;
+.obs-btn:disabled {
+  opacity: 0.45;
 }
-
-.obs-flip[data-on="true"] { background: #1a2740; }
-
-.obs-btn:disabled { opacity: 0.45; cursor: not-allowed; }
-
-.obs a { color: var(--color-brass); }
 
 .obs-field {
   display: flex;
@@ -232,23 +285,76 @@
   width: 100%;
 }
 
-.obs-fine { color: var(--color-muted); font-size: 0.78rem; line-height: 1.45; }
-.obs-fine a { color: var(--color-brass); }
+.obs-fine {
+  color: var(--color-muted);
+  font-size: 0.78rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
 
-.obs-ramp { height: 0.55rem; margin: 0.4rem 0; border: 1px solid var(--color-line); }
+.obs-ramp {
+  height: 0.55rem;
+  margin: 0.4rem 0;
+  border: 1px solid var(--color-line);
+}
 
-.obs-archive-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem; }
-.obs-archive-grid button { text-align: left; }
+.obs-archive-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.4rem;
+}
 
-.obs-checks { display: flex; flex-wrap: wrap; gap: 0.6rem 0.9rem; font-size: 0.82rem; }
-.obs-checks label { display: flex; align-items: center; gap: 0.35rem; min-height: 2.75rem; }
+.obs-archive-grid button {
+  text-align: left;
+}
 
-.obs-back { font-size: 0.78rem; letter-spacing: 0.14em; text-transform: uppercase; text-decoration: none; }
+.obs-checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 0.9rem;
+  font-size: 0.82rem;
+}
+
+.obs-checks label {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 2.75rem;
+}
+
+@media (min-width: 960px) {
+  .cenotaph canvas {
+    height: 22rem;
+  }
+}
 
 @media (max-width: 960px) {
-  .obs-body { grid-template-columns: 1fr; }
-  .obs-rail { border-left: 0; border-top: 1px solid var(--color-line); }
-  .obs-readout { grid-template-columns: 1fr 1fr; }
+  .obs-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .obs-stage,
+  .obs-rail,
+  .obs-module,
+  .cenotaph {
+    max-width: 100%;
+    min-width: 0;
+  }
+  .obs-rail {
+    border-left: 0;
+    border-top: 1px solid var(--color-line);
+  }
+  .obs-readout {
+    grid-template-columns: 1fr 1fr;
+  }
   .obs-frame canvas,
-  .obs-frame img.obs-archive { height: 68vw; min-height: 16rem; }
+  .obs-frame img.obs-archive {
+    height: 68vw;
+    min-height: 16rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .obs * {
+    transition: none !important;
+  }
 }

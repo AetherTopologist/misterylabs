@@ -947,7 +947,7 @@ export function mountObservatory(canvas: HTMLCanvasElement, onChange: (ui: Atlas
   lunar.group.position.set(FLAT_MOON_GATE.x, TERRACE_Y, FLAT_MOON_GATE.z);
   scene.add(lunar.group);
   const base = import.meta.env.BASE_URL || "/";
-  const xtrinsic = buildXtrinsicStation(`${base}observatory/apollo17/as17-148-22727.jpg`, `${base}observatory/keeper.jpg`);
+  const xtrinsic = buildXtrinsicStation(`${base}observatory/apollo17/marble-station.jpg`, `${base}observatory/keeper.jpg`);
   xtrinsic.group.position.set(XTRINSIC.x, XTRINSIC.y, XTRINSIC.z);
   scene.add(xtrinsic.group);
   seatPauli = (y: number) => {
