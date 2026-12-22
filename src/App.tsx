@@ -43,6 +43,7 @@ const PrimePage             = lazy(() => import("./pages/observatory/Prime.tsx")
 const FlatMoonPage          = lazy(() => import("./pages/observatory/FlatMoon.tsx"));
 const LiminalGreyPage      = lazy(() => import("./pages/observatory/LiminalGrey.tsx"));
 const EvertPage             = lazy(() => import("./pages/observatory/Evert.tsx"));
+const Apollo17Page          = lazy(() => import("./pages/observatory/Apollo17.tsx"));
 const InteractiveAtlasPage  = lazy(() => import("./interactive-atlas/InteractiveAtlas.tsx"));
 
 function DemoLoading() {
@@ -121,6 +122,7 @@ const App = () => (
           <Route path="/observatory/flat-moon"        element={<DemoWrapper><FlatMoonPage /></DemoWrapper>} />
           <Route path="/observatory/liminal-grey"    element={<DemoWrapper><LiminalGreyPage /></DemoWrapper>} />
           <Route path="/observatory/evert"          element={<DemoWrapper><EvertPage /></DemoWrapper>} />
+          <Route path="/observatory/apollo17"       element={<DemoWrapper><Apollo17Page /></DemoWrapper>} />
           {/* Unadvertised maintainer surface — no auth gate, not in public nav */}
           <Route path="/mission" element={<Dashboard />} />
           <Route path="/dashboard" element={<Dashboard />} />

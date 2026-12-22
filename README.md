@@ -4,6 +4,8 @@ Public observatory site for MisterY Labs — home of curved optical transport re
 
 Live: https://aethertopologist.github.io/misterylabs/
 
+X-trinsic: https://aethertopologist.github.io/misterylabs/observatory/apollo17
+
 TRIAD range instrument: https://aethertopologist.github.io/misterylabs/observatory/triad
 
 Source map: `src/instruments/triad/AUDIT.md`
