@@ -80,7 +80,8 @@ function tissotReadout(
   if (!field) return "No indicatrix until the plate is fitted.";
   const pointer = hover ? field.probe(hover.x, hover.y) : null;
   const mark = selected ? field.at(selected.lon, selected.lat) : null;
-  return `${tissotLine("Pointer", pointer, field.unit)}. ${tissotLine("Selected", mark, field.unit)}.`;
+  const chart = field.chart === "reflected" ? "Chart reflected, not a local reversal. " : "";
+  return `${chart}${tissotLine("Pointer", pointer, field.unit)}. ${tissotLine("Selected", mark, field.unit)}.`;
 }
 
 export function Instrument() {
