@@ -21,6 +21,7 @@ import {
 } from "@/lib/a17/field";
 import { legendEnds } from "@/lib/a17/legend";
 import { paintFabric } from "@/lib/a17/fabric";
+import { ellipsePoint, type TissotMetric, type TissotSample } from "@/lib/a17/tissot";
 import {
   fitCamera, frameOf, gestureIntent, isoSegments, nudgePlate, screenToWorld, zoomAbout,
   type Camera, type Domain, type Frame, type NavTool,
@@ -61,6 +62,25 @@ function fmt(v: number | null | undefined, digits = 3): string {
   if (a !== 0 && (a < 1e-3 || a >= 1e4)) return v.toExponential(digits);
   const p = 10 ** digits;
   return String(Math.round(v * p) / p);
+}
+
+function tissotLine(label: string, sample: TissotSample | null, unit: string): string {
+  if (!sample) return `${label}: none`;
+  if (!sample.valid) return `${label}: outside the hull or singular`;
+  const ratio = Number.isFinite(sample.anisotropy) ? sample.anisotropy.toFixed(3) : "unbounded";
+  return `${label}: σmax ${sample.sigmaMax.toExponential(2)} ${unit}, σmin ${sample.sigmaMin.toExponential(2)}, anisotropy ${ratio}, area ${sample.areaScale.toExponential(2)}, principal ${sample.principalDeg.toFixed(1)}°, ${sample.orientation}`;
+}
+
+function tissotReadout(
+  stage: StageModel,
+  hover: { x: number; y: number } | null,
+  selected: Landmark | null,
+): string {
+  const field = stage.tissot;
+  if (!field) return "No indicatrix until the plate is fitted.";
+  const pointer = hover ? field.probe(hover.x, hover.y) : null;
+  const mark = selected ? field.at(selected.lon, selected.lat) : null;
+  return `${tissotLine("Pointer", pointer, field.unit)}. ${tissotLine("Selected", mark, field.unit)}.`;
 }
 
 export function Instrument() {
@@ -106,6 +126,14 @@ export function Instrument() {
   const [fabricOpacity, setFabricOpacity] = useState(0.48);
   const [lineWeight, setLineWeight] = useState(1.4);
   const [dotSize, setDotSize] = useState(48);
+  const [showEllipses, setShowEllipses] = useState(true);
+  const [tissotMetric, setTissotMetric] = useState<TissotMetric>("wgs84");
+  const [tissotScale, setTissotScale] = useState<"absolute" | "normalized">("absolute");
+  const [tissotRadius, setTissotRadius] = useState(600);
+  const [ellipseOpacity, setEllipseOpacity] = useState(0.9);
+  const [ellipseColor, setEllipseColor] = useState("#e6c36a");
+  const [ellipseFill, setEllipseFill] = useState(false);
+  const [showAxes, setShowAxes] = useState(true);
   const [showHull, setShowHull] = useState(true);
   const [showDeform, setShowDeform] = useState(false);
   const [showField, setShowField] = useState(true);
@@ -440,6 +468,7 @@ export function Instrument() {
         loo: stage.loo, looRmseKm: stage.looRmseKm, withheld: stage.withheld, withheldRmseKm: stage.withheldRmseKm,
         compare: stage.compare, excess: stage.excess,
         fabric: stage.fabric ? { cells: stage.fabric.cells, lonStep: stage.fabric.lonStep, latStep: stage.fabric.latStep, requestedLonStep: stage.fabric.requestedLonStep, requestedLatStep: stage.fabric.requestedLatStep, orientation: stage.fabric.orientation, subdiv: stage.fabric.subdiv, mode: plateMode, note: stage.fabric.note } : null,
+        tissot: stage.tissot ? { metric: stage.tissot.metric, unit: stage.tissot.unit, ellipses: stage.tissot.samples.length, scale: tissotScale, radius: tissotRadius, note: stage.tissot.note } : null,
         field: stage.grid ? { label: stage.grid.label, unit: stage.grid.unit, caveat: stage.grid.caveat, vlim: stage.grid.vlim, clip: stage.grid.clip } : null,
       },
     };
@@ -466,11 +495,12 @@ export function Instrument() {
       showDeform: view === "plate" && showDeform,
       showField: view === "plate" && (showField || contours),
       weave: view === "plate" && plateMode !== "photo" && (showChecker || showDots),
+      tissotMetric: view === "plate" && plateMode !== "photo" ? tissotMetric : null,
       surface, quantity, normal, sigma, percentile, resolution, probeDeg, sphereRkm: sphereR,
       plateW, plateH, doLoo: view === "plate" && doLoo, brown,
       compare: view === "plate" && compareOn ? { lambdaB, undistortB, locked, maxAbs: bounds } : null,
     });
-  }, [view, bench, quantity, normal, benchR, resolution, points, allowHistorical, draft, lambda, lonStep, latStep, showGraticule, showDeform, showField, contours, surface, sigma, percentile, probeDeg, sphereR, plateW, plateH, doLoo, brown, compareOn, lambdaB, undistortB, locked, bounds, plateMode, showChecker, showDots]);
+  }, [view, bench, quantity, normal, benchR, resolution, points, allowHistorical, draft, lambda, lonStep, latStep, showGraticule, showDeform, showField, contours, surface, sigma, percentile, probeDeg, sphereR, plateW, plateH, doLoo, brown, compareOn, lambdaB, undistortB, locked, bounds, plateMode, showChecker, showDots, tissotMetric]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -569,6 +599,43 @@ export function Instrument() {
       }
       ctx.lineWidth = 1;
     }
+    if (showEllipses && stage.tissot && plateMode !== "photo") {
+      const platePerScreen = Math.max(fr.s, 1e-6);
+      const gain = tissotScale === "absolute" ? (stage.tissot.metric === "raw" ? tissotRadius : tissotRadius * 1000) : 0;
+      ctx.save();
+      ctx.globalAlpha = ellipseOpacity;
+      ctx.lineWidth = 1.6;
+      for (const sample of stage.tissot.samples) {
+        const scale = tissotScale === "normalized" ? tissotRadius / (Math.max(sample.sigmaMax, 1e-12) * platePerScreen) : gain;
+        ctx.beginPath();
+        for (let i = 0; i <= 36; i++) {
+          const offset = ellipsePoint(sample, scale, (2 * Math.PI * i) / 36);
+          const q = toS(sample.x + offset.x, sample.y + offset.y);
+          if (i === 0) ctx.moveTo(q.x, q.y);
+          else ctx.lineTo(q.x, q.y);
+        }
+        ctx.closePath();
+        ctx.fillStyle = ellipseColor;
+        ctx.strokeStyle = sample.orientation === "reversed" ? "#b71c1c" : ellipseColor;
+        if (ellipseFill) ctx.fill();
+        ctx.stroke();
+        if (showAxes) {
+          const major = ellipsePoint(sample, scale, 0);
+          const minor = ellipsePoint(sample, scale, Math.PI / 2);
+          const west = toS(sample.x - major.x, sample.y - major.y);
+          const east = toS(sample.x + major.x, sample.y + major.y);
+          const south = toS(sample.x - minor.x, sample.y - minor.y);
+          const north = toS(sample.x + minor.x, sample.y + minor.y);
+          ctx.beginPath();
+          ctx.moveTo(west.x, west.y);
+          ctx.lineTo(east.x, east.y);
+          ctx.moveTo(south.x, south.y);
+          ctx.lineTo(north.x, north.y);
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+    }
     ctx.strokeStyle = "rgba(196,164,106,0.9)";
     for (const qv of stage.quiver) {
       const p = toS(qv.x, qv.y);
@@ -613,7 +680,7 @@ export function Instrument() {
       ydown: domain.yDown ? "1" : "0",
     });
     paintLoupeRef.current();
-  }, [stage, image, view, zoom, pan, showHull, showField, contours, fieldOpacity, points, selected, allowHistorical, layoutTick, coarse, loupe, plateMode, showChecker, showDots, fabricOpacity, dotSize, lineWeight, plateW, plateH]);
+  }, [stage, image, view, zoom, pan, showHull, showField, contours, fieldOpacity, points, selected, allowHistorical, layoutTick, coarse, loupe, plateMode, showChecker, showDots, fabricOpacity, dotSize, lineWeight, plateW, plateH, showEllipses, tissotScale, tissotRadius, ellipseOpacity, ellipseColor, ellipseFill, showAxes]);
 
   function onPointerDown(ev: ReactPointerEvent<HTMLCanvasElement>) {
     if (view !== "plate") return;
@@ -1089,6 +1156,44 @@ export function Instrument() {
                 <input type="range" min={12} max={140} step={2} value={dotSize} onChange={(e) => setDotSize(Number(e.target.value))} />
               </label>
               <p className="obs-fine">{stage.fabric ? `${stage.fabric.cells} cells, ${stage.fabric.subdiv}×${stage.fabric.subdiv} samples. ${stage.fabric.note}` : "The weave appears once the landmarks are in the fit. Longitude and latitude step set the graticule and the checkerboard."}</p>
+              <p className="obs-kicker">Tissot laboratory</p>
+              <div className="obs-checks">
+                <label><input type="checkbox" checked={showEllipses} onChange={(e) => setShowEllipses(e.target.checked)} /> Deformation ellipses</label>
+                <label><input type="checkbox" checked={ellipseFill} onChange={(e) => setEllipseFill(e.target.checked)} /> Filled</label>
+                <label><input type="checkbox" checked={showAxes} onChange={(e) => setShowAxes(e.target.checked)} /> Principal axes</label>
+              </div>
+              <label className="obs-field">Ellipse metric
+                <select value={tissotMetric} onChange={(e) => {
+                  const next = e.target.value as TissotMetric;
+                  setTissotMetric(next);
+                  if (tissotScale === "absolute") setTissotRadius(next === "raw" ? 2 : 600);
+                }}>
+                  <option value="wgs84">WGS84, metric</option>
+                  <option value="sphere">Sphere, metric</option>
+                  <option value="raw">Raw degrees</option>
+                </select>
+              </label>
+              <label className="obs-field">Scale drawing
+                <select value={tissotScale} onChange={(e) => {
+                  const next = e.target.value as "absolute" | "normalized";
+                  setTissotScale(next);
+                  setTissotRadius(next === "normalized" ? 28 : tissotMetric === "raw" ? 2 : 600);
+                }}>
+                  <option value="absolute">Absolute scale</option>
+                  <option value="normalized">Normalized shape</option>
+                </select>
+              </label>
+              <label className="obs-field">{tissotScale === "normalized" ? "Major axis (screen px)" : tissotMetric === "raw" ? "Circle radius (degrees)" : "Circle radius (km)"}
+                <input type="number" value={tissotRadius} min={0.05} step={tissotMetric === "raw" && tissotScale === "absolute" ? 0.25 : 10} onChange={(e) => setTissotRadius(Number(e.target.value))} />
+              </label>
+              <label className="obs-field">Ellipse opacity
+                <input type="range" min={0.15} max={1} step={0.05} value={ellipseOpacity} onChange={(e) => setEllipseOpacity(Number(e.target.value))} />
+              </label>
+              <label className="obs-field">Ellipse color
+                <input type="color" value={ellipseColor} onChange={(e) => setEllipseColor(e.target.value)} />
+              </label>
+              <p className="obs-fine">{tissotScale === "normalized" ? "Normalized shape is on. Absolute scale is removed from the drawing only. The readout below still reports scale." : "Absolute scale is on. Ellipse size is the image of the reference circle."} {stage.tissot ? stage.tissot.note : "The ellipses appear once the landmarks are in the fit."}</p>
+              <p className="obs-fine">{tissotReadout(stage, hover, points.find((p) => p.id === selected) ?? null)}</p>
               <label className="obs-field">Grid<input type="number" value={resolution} min={24} max={120} step={4} onChange={(e) => setResolution(Number(e.target.value))} /></label>
               {view === "bench" ? (
                 <>
