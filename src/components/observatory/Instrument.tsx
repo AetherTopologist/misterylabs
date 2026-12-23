@@ -1577,7 +1577,7 @@ export function Instrument() {
                   </ul>
                   <p className="obs-fine">A preference for convex faces is not image-plane distortion. Image-plane distortion is not the signed curvature of a synthetic residual or a chosen sphere. None of those is a reconstruction of the Earth's surface. Stretch in this weave is the thin-plate warp of the landmarks you placed.</p>
                   <h3>The Court of Perception</h3>
-                  <p className="obs-fine">Proposed, not built. Hollow Genius, shape from shading, stands on the western spur near (−238, 26). X-trinsic, shape from texture, stands north at (42, 214). A later district could seat the texture station just east of that hall, near (−185, 26), without closing the hall's entrance. The third seat, controlled geometry and optics, is only a name.</p>
+                  <p className="obs-fine">Seated, not a new hall. Hollow Genius, shape from shading, stays on the western spur near (−238, 26), and its entrance from the north remains open. The Court of Perception stands just east of that hall, near (−185, 26): a sign for this instrument, shape from texture, and a reserved Holy Grail plinth farther east. The plinth is not an attraction. The Cenotaph quartet is still the north station at (42, 214). Mother Hearth's stele carries a dedication to Mary Ann.</p>
                 </section>
               ) : null}
               {guardian === "mary" ? (

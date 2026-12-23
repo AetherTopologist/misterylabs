@@ -4,6 +4,7 @@ import { constrainCenotaph } from "./ascent";
 import { BABEL_SIGN, CONFORMAL_GATE, FLAT_MOON_GATE, HALPATINE, PAULI, PAULI_ALTAR, PENROSE } from "./npc/place";
 import { GATEWAY_BLOCK, lunarGatewaySolid } from "./lunar-gate";
 import { XTRINSIC } from "./xtrinsic-station";
+import { COURT, COURT_SIGN, GRAIL } from "./court";
 
 /** One coordinate record for the fair. The scene, the walker, and the map all read this. */
 export const LAYOUT = 6.6;
@@ -67,7 +68,10 @@ export const PATHS: Array<{ pts: Array<[number, number, number]>; samples: numbe
   { pts: [at(-26, 26), at(-36, 18), at(-48, 12)], samples: 18, walk: 1.05, glow: 0.24 },
   // Approach to the Hollow Genius court. Same control points; the walk is
   // lit like the other exhibit spurs so the hall can be found on foot.
+  // The last leg still arrives from +z. The perception court branches east of it.
   { pts: [at(-26, 26), at(-34, 16), at(-36, 4)], samples: 14, walk: 1.05, glow: 0.22 },
+  { pts: [at(-34, 16), [-185, 0, 78], [-185, 0, 26]], samples: 16, walk: 1.0, glow: 0.18 },
+  { pts: [[-185, 0, 26], [-148, 0, 26]], samples: 8, walk: 0.9, glow: 0.14 },
   // Leaves the same spur vertex and turns south-west, clear of the hall plinth.
   { pts: [at(-34, 16), at(-44, 4), at(-50, -8)], samples: 16, walk: 1.05, glow: 0.22 },
   // Continues west, then south, so the house is approached from +z.
@@ -124,6 +128,9 @@ export function projectOut(x: number, z: number, vx: number, vz: number, ox = x,
   push(CONFORMAL_GATE.x, CONFORMAL_GATE.z, CONFORMAL_GATE.block);
   if (lunarGatewaySolid()) push(FLAT_MOON_GATE.x, FLAT_MOON_GATE.z, GATEWAY_BLOCK);
   push(XTRINSIC.x, XTRINSIC.z, XTRINSIC.block);
+  push(COURT.x, COURT.z, COURT.block);
+  push(GRAIL.x, GRAIL.z, GRAIL.block);
+  push(COURT_SIGN.x, COURT_SIGN.z, COURT_SIGN.block);
   const lim = GROUND_WALK;
   const r = Math.hypot(x, z);
   if (r > lim) {

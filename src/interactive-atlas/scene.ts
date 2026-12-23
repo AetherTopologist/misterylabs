@@ -26,6 +26,7 @@ import { buildBabelSign, buildPauliAltar } from "./npc/altar";
 import { buildConformalGate } from "./conformal-gate";
 import { buildLunarGateway } from "./lunar-gateway";
 import { buildXtrinsicStation, XTRINSIC } from "./xtrinsic-station";
+import { buildPerceptionCourt } from "./court";
 import { TERRACE_Y } from "./terrace";
 import { BABEL_SIGN, CONFORMAL_GATE, faceYaw, FLAT_MOON_GATE, GATE_FACE, HALPATINE, PAULI, PAULI_ALTAR, PENROSE, PENROSE_FACE } from "./npc/place";
 import { WALK_BACK, WALK_LOOK } from "./framing";
@@ -950,6 +951,8 @@ export function mountObservatory(canvas: HTMLCanvasElement, onChange: (ui: Atlas
   const xtrinsic = buildXtrinsicStation(`${base}observatory/apollo17/marble-station.jpg`, `${base}observatory/keeper.jpg`);
   xtrinsic.group.position.set(XTRINSIC.x, XTRINSIC.y, XTRINSIC.z);
   scene.add(xtrinsic.group);
+  const perceptionCourt = buildPerceptionCourt();
+  scene.add(perceptionCourt.group);
   seatPauli = (y: number) => {
     pauli.group.position.y = y;
     pauliAltar.group.position.y = y;
@@ -2177,6 +2180,7 @@ export function mountObservatory(canvas: HTMLCanvasElement, onChange: (ui: Atlas
       ro.disconnect();
       lunar.dispose();
       xtrinsic.dispose();
+      perceptionCourt.dispose();
       hall.dispose();
       shadows.dispose();
       house.dispose();

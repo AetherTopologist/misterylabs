@@ -41,6 +41,12 @@ export const KEEPER_VERSE = [
 export const KEEPER_ATTRIBUTION =
   "Original fictional Observatory dialogue. Not a historical quotation from Monge, Gauss, Sagan, or Mary.";
 
+export const MOTHER_HEARTH_DEDICATION = [
+  "For Mary Ann, who made the world feel like home",
+  "before I ever wondered about its shape.",
+  "MrY Labs — Christmas 2026.",
+].join("\n");
+
 export function xtrinsicPrompt(pos: { x: number; z: number } | null) {
   if (!pos) return false;
   return Math.hypot(pos.x - XTRINSIC.x, pos.z - XTRINSIC.z) <= XTRINSIC.reach;
@@ -132,12 +138,42 @@ export function buildXtrinsicStation(plateUrl: string, keeperUrl: string) {
     cap.name = `xtrinsic-cap-${seat.id}`;
     group.add(cap);
     const made = plaque(seat.name, seat.quadrant);
-    if (!made) continue;
-    made.mesh.position.set(seat.x, 1.35, seat.z);
-    made.mesh.lookAt(0, 1.35, 0);
-    made.mesh.rotateY(Math.PI);
-    group.add(made.mesh);
-    textures.push(made.tex);
+    if (made) {
+      made.mesh.position.set(seat.x, 1.35, seat.z);
+      made.mesh.lookAt(0, 1.35, 0);
+      made.mesh.rotateY(Math.PI);
+      group.add(made.mesh);
+      textures.push(made.tex);
+    }
+    if (seat.id === "mary") {
+      const lines = MOTHER_HEARTH_DEDICATION.split("\n");
+      const canvas = document.createElement("canvas");
+      canvas.width = 1024;
+      canvas.height = 420;
+      const pen = canvas.getContext("2d");
+      if (pen) {
+        pen.fillStyle = "#151b21";
+        pen.fillRect(0, 0, 1024, 420);
+        pen.strokeStyle = "#c4a46a";
+        pen.lineWidth = 8;
+        pen.strokeRect(10, 10, 1004, 400);
+        pen.fillStyle = "#e6e1d6";
+        pen.font = "500 36px sans-serif";
+        pen.textAlign = "center";
+        lines.forEach((line, i) => pen.fillText(line, 512, 130 + i * 78));
+        const tex = new THREE.CanvasTexture(canvas);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        textures.push(tex);
+        const plate = new THREE.Mesh(
+          new THREE.PlaneGeometry(1.15, 0.48),
+          new THREE.MeshBasicMaterial({ map: tex, transparent: true }),
+        );
+        plate.position.set(seat.x - 0.28, 0.72, seat.z);
+        plate.rotation.y = Math.PI / 2;
+        plate.name = "xtrinsic-dedication-mary";
+        group.add(plate);
+      }
+    }
   }
 
   const loader = new THREE.TextureLoader();
