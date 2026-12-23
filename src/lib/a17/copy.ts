@@ -12,7 +12,7 @@ export const RHYME = [
 ];
 
 export function keeperLine(args: {
-  view: "plate" | "bench" | "archive";
+  view: "plate" | "bench" | "archive" | "calibrate";
   surface: SurfaceId;
   quantity: string;
   normal: 1 | -1;
@@ -22,6 +22,9 @@ export function keeperLine(args: {
 }): string {
   if (args.view === "archive") {
     return "These are the pictures we already made. They are not the experiment. The scan they were painted on is not in the package.";
+  }
+  if (args.view === "calibrate") {
+    return "These caps are graphs I can differentiate. A dome facing you is positive. The drawing in the image is not that number. Throw the depth away and a hollow can wear the dome's picture. Keep the depth and the picture splits.";
   }
   if (args.normal === -1 && args.quantity !== "K" && args.quantity !== "kappa_parallel" && args.quantity !== "kappa_meridian") {
     return "I have turned about. Mean curvature and both principal curvatures change sign. Gaussian curvature keeps its number. The bend of a line drawn on the film does not consult me.";
