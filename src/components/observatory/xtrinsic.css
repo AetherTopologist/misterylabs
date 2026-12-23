@@ -263,10 +263,36 @@
   scrollbar-width: none;
 }
 
+.obs-stage-tools[data-answers="true"] {
+  flex-wrap: wrap;
+}
+
+.obs-confidence {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 10rem;
+  font-size: 0.75rem;
+  color: var(--color-muted);
+}
+
+.obs-confidence input {
+  flex: 1;
+  min-width: 5rem;
+}
+
 .obs-stage-tools .obs-btn {
   min-height: 2rem;
   padding: 0.15rem 0.5rem;
   font-size: 0.75rem;
+}
+
+.obs-stage-tools .obs-btn.obs-answer {
+  flex: 1 1 7rem;
+  min-height: 2.75rem;
+  padding: 0.45rem 0.75rem;
+  font-size: 0.95rem;
+  font-weight: 600;
 }
 
 .obs-rail {

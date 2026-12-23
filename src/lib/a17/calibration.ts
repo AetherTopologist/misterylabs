@@ -81,7 +81,7 @@ export const HILL_JOHNSTON_2007 = {
 };
 
 export const CALIBRATION_LIMIT =
-  "This bench does not reproduce those experiments. The surfaces are a spherical cap pair and a plane, under an ideal pinhole or an orthographic camera. They are not the published stimulus geometry, lighting, or viewing distances. No perception trial is recorded here. Hollow Genius is untouched.";
+  "This bench does not reproduce those experiments. The surfaces are a spherical cap pair and a plane, under an ideal pinhole or an orthographic camera. They are not the published stimulus geometry, lighting, or viewing distances. An observer session may record a local classification on this page. That record is not a validated experiment. Hollow Genius is untouched.";
 
 /** One albedo for every surface. Sign is not encoded as a paint color. */
 export const SURFACE_ALBEDO: readonly [number, number, number] = [92, 78, 54];
@@ -760,6 +760,7 @@ export function paintCalibration(
   width: number,
   height: number,
   spec: CalibrationSpec,
+  blind = false,
 ): void {
   const summary = summarize(spec);
   const resolved = summary.resolved;
@@ -780,12 +781,14 @@ export function paintCalibration(
     ctx.restore();
     ctx.strokeStyle = "#2c3844";
     ctx.strokeRect(panel.x + 0.5, panel.y + 0.5, panel.w - 1, panel.h - 1);
-    ctx.fillStyle = "#e6e1d6";
-    ctx.font = "600 13px 'IBM Plex Sans', sans-serif";
-    ctx.fillText(panel.title, panel.x + 10, panel.y + 20);
-    ctx.fillStyle = "#8e98a3";
-    ctx.font = "12px 'IBM Plex Sans', sans-serif";
-    ctx.fillText(resolved.projection === "perspective" ? "Perspective" : "Orthographic", panel.x + 10, panel.y + 36);
+    if (!blind) {
+      ctx.fillStyle = "#e6e1d6";
+      ctx.font = "600 13px 'IBM Plex Sans', sans-serif";
+      ctx.fillText(panel.title, panel.x + 10, panel.y + 20);
+      ctx.fillStyle = "#8e98a3";
+      ctx.font = "12px 'IBM Plex Sans', sans-serif";
+      ctx.fillText(resolved.projection === "perspective" ? "Perspective" : "Orthographic", panel.x + 10, panel.y + 36);
+    }
   }
   if (!drew) {
     ctx.fillStyle = "#e6e1d6";
