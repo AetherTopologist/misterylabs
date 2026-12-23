@@ -20,6 +20,7 @@ import {
   type BenchId, type Landmark, type PlateTransform, type QuantityId, type StageModel, type SurfaceId,
 } from "@/lib/a17/field";
 import { legendEnds } from "@/lib/a17/legend";
+import { paintFabric } from "@/lib/a17/fabric";
 import {
   fitCamera, frameOf, gestureIntent, isoSegments, nudgePlate, screenToWorld, zoomAbout,
   type Camera, type Domain, type Frame, type NavTool,
@@ -99,6 +100,12 @@ export function Instrument() {
   const [lonStep, setLonStep] = useState(2);
   const [latStep, setLatStep] = useState(2);
   const [showGraticule, setShowGraticule] = useState(true);
+  const [showChecker, setShowChecker] = useState(true);
+  const [showDots, setShowDots] = useState(true);
+  const [plateMode, setPlateMode] = useState<"photo" | "texture" | "both">("both");
+  const [fabricOpacity, setFabricOpacity] = useState(0.48);
+  const [lineWeight, setLineWeight] = useState(1.4);
+  const [dotSize, setDotSize] = useState(48);
   const [showHull, setShowHull] = useState(true);
   const [showDeform, setShowDeform] = useState(false);
   const [showField, setShowField] = useState(true);
@@ -129,6 +136,7 @@ export function Instrument() {
   const frameRef = useRef<HTMLDivElement | null>(null);
   const loupeRef = useRef<HTMLCanvasElement | null>(null);
   const paintLoupeRef = useRef<() => void>(() => {});
+  const fabricLayer = useRef<{ canvas: HTMLCanvasElement; fabric: StageModel["fabric"]; extra: string } | null>(null);
   const drag = useRef<Drag | null>(null);
   const pointers = useRef<Map<number, { x: number; y: number }>>(new Map());
   const pinch = useRef<Pinch | null>(null);
@@ -428,9 +436,10 @@ export function Instrument() {
       results: {
         errors: stage.errors, trainFwdRmsDeg: stage.trainFwdRmsDeg, trainInvRmsPx: stage.trainInvRmsPx,
         roundtripOnMarksPx: stage.roundtripOnMarksPx, roundtripOffMarksPx: stage.roundtripOffMarksPx,
-        foldNeg: stage.foldNeg, foldSamples: stage.foldSamples, minDet: stage.minDet,
+        foldNeg: stage.foldNeg, localReversals: stage.localReversals, foldSamples: stage.foldSamples, minDet: stage.minDet,
         loo: stage.loo, looRmseKm: stage.looRmseKm, withheld: stage.withheld, withheldRmseKm: stage.withheldRmseKm,
         compare: stage.compare, excess: stage.excess,
+        fabric: stage.fabric ? { cells: stage.fabric.cells, lonStep: stage.fabric.lonStep, latStep: stage.fabric.latStep, requestedLonStep: stage.fabric.requestedLonStep, requestedLatStep: stage.fabric.requestedLatStep, orientation: stage.fabric.orientation, subdiv: stage.fabric.subdiv, mode: plateMode, note: stage.fabric.note } : null,
         field: stage.grid ? { label: stage.grid.label, unit: stage.grid.unit, caveat: stage.grid.caveat, vlim: stage.grid.vlim, clip: stage.grid.clip } : null,
       },
     };
@@ -456,11 +465,12 @@ export function Instrument() {
       showGraticule: view === "plate" && showGraticule,
       showDeform: view === "plate" && showDeform,
       showField: view === "plate" && (showField || contours),
+      weave: view === "plate" && plateMode !== "photo" && (showChecker || showDots),
       surface, quantity, normal, sigma, percentile, resolution, probeDeg, sphereRkm: sphereR,
       plateW, plateH, doLoo: view === "plate" && doLoo, brown,
       compare: view === "plate" && compareOn ? { lambdaB, undistortB, locked, maxAbs: bounds } : null,
     });
-  }, [view, bench, quantity, normal, benchR, resolution, points, allowHistorical, draft, lambda, lonStep, latStep, showGraticule, showDeform, showField, contours, surface, sigma, percentile, probeDeg, sphereR, plateW, plateH, doLoo, brown, compareOn, lambdaB, undistortB, locked, bounds]);
+  }, [view, bench, quantity, normal, benchR, resolution, points, allowHistorical, draft, lambda, lonStep, latStep, showGraticule, showDeform, showField, contours, surface, sigma, percentile, probeDeg, sphereR, plateW, plateH, doLoo, brown, compareOn, lambdaB, undistortB, locked, bounds, plateMode, showChecker, showDots]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -488,7 +498,7 @@ export function Instrument() {
     const b = toS(domain.maxX, domain.yDown ? domain.maxY : domain.minY);
     ctx.strokeStyle = "#2c3844";
     ctx.strokeRect(a.x, a.y, b.x - a.x, b.y - a.y);
-    if (image && view === "plate") ctx.drawImage(image, a.x, a.y, b.x - a.x, b.y - a.y);
+    if (image && view === "plate" && plateMode !== "texture") ctx.drawImage(image, a.x, a.y, b.x - a.x, b.y - a.y);
     if (stage.grid && showField) {
       ctx.save();
       ctx.globalAlpha = fieldOpacity;
@@ -496,6 +506,24 @@ export function Instrument() {
       const g0 = toS(stage.grid.minX, domain.yDown ? stage.grid.minY : stage.grid.maxY);
       const g1 = toS(stage.grid.maxX, domain.yDown ? stage.grid.maxY : stage.grid.minY);
       ctx.drawImage(paint, g0.x, g0.y, g1.x - g0.x, g1.y - g0.y);
+      ctx.restore();
+    }
+    if (plateMode !== "photo" && stage.fabric && (showChecker || showDots)) {
+      const extra = `${showChecker}|${showDots}|${dotSize}|${plateW}|${plateH}`;
+      let layer = fabricLayer.current;
+      if (!layer || layer.fabric !== stage.fabric || layer.extra !== extra) {
+        const canvas = layer?.canvas ?? document.createElement("canvas");
+        const side = Math.min(1400, Math.max(32, plateW));
+        canvas.width = Math.round(side);
+        canvas.height = Math.max(1, Math.round(side * (plateH / Math.max(plateW, 1))));
+        const fctx = canvas.getContext("2d");
+        if (fctx) paintFabric(fctx, canvas.width, canvas.height, plateW, plateH, stage.fabric, { checker: showChecker, dots: showDots, dotR: dotSize });
+        layer = { canvas, fabric: stage.fabric, extra };
+        fabricLayer.current = layer;
+      }
+      ctx.save();
+      ctx.globalAlpha = fabricOpacity;
+      ctx.drawImage(layer.canvas, a.x, a.y, b.x - a.x, b.y - a.y);
       ctx.restore();
     }
     if (contours && stage.grid) {
@@ -527,14 +555,19 @@ export function Instrument() {
       ctx.strokeStyle = "rgba(196,164,106,0.85)";
       ctx.stroke();
     }
-    for (const lineOf of stage.graticule) {
-      ctx.beginPath();
-      lineOf.pts.forEach((p, i) => {
-        const q = toS(p.x, p.y);
-        if (i === 0) ctx.moveTo(q.x, q.y); else ctx.lineTo(q.x, q.y);
-      });
-      ctx.strokeStyle = lineOf.folded ? "rgba(183,28,28,0.95)" : "rgba(230,225,214,0.8)";
-      ctx.stroke();
+    if (showGraticule && plateMode !== "photo") {
+      ctx.lineWidth = lineWeight;
+      ctx.lineJoin = "round";
+      for (const lineOf of stage.graticule) {
+        ctx.beginPath();
+        lineOf.pts.forEach((p, i) => {
+          const q = toS(p.x, p.y);
+          if (i === 0) ctx.moveTo(q.x, q.y); else ctx.lineTo(q.x, q.y);
+        });
+        ctx.strokeStyle = lineOf.folded ? "rgba(183,28,28,0.95)" : "rgba(230,225,214,0.88)";
+        ctx.stroke();
+      }
+      ctx.lineWidth = 1;
     }
     ctx.strokeStyle = "rgba(196,164,106,0.9)";
     for (const qv of stage.quiver) {
@@ -580,7 +613,7 @@ export function Instrument() {
       ydown: domain.yDown ? "1" : "0",
     });
     paintLoupeRef.current();
-  }, [stage, image, view, zoom, pan, showHull, showField, contours, fieldOpacity, points, selected, allowHistorical, layoutTick, coarse, loupe]);
+  }, [stage, image, view, zoom, pan, showHull, showField, contours, fieldOpacity, points, selected, allowHistorical, layoutTick, coarse, loupe, plateMode, showChecker, showDots, fabricOpacity, dotSize, lineWeight, plateW, plateH]);
 
   function onPointerDown(ev: ReactPointerEvent<HTMLCanvasElement>) {
     if (view !== "plate") return;
@@ -1034,6 +1067,28 @@ export function Instrument() {
                 <label className="obs-field">Lon step<input type="number" value={lonStep} min={0.25} step={0.5} onChange={(e) => setLonStep(Number(e.target.value))} /></label>
                 <label className="obs-field">Lat step<input type="number" value={latStep} min={0.25} step={0.5} onChange={(e) => setLatStep(Number(e.target.value))} /></label>
               </div>
+              <p className="obs-kicker">Cartographer's fabric</p>
+              <label className="obs-field">Display
+                <select value={plateMode} onChange={(e) => setPlateMode(e.target.value as "photo" | "texture" | "both")}>
+                  <option value="both">Photograph and texture</option>
+                  <option value="photo">Photograph only</option>
+                  <option value="texture">Texture only</option>
+                </select>
+              </label>
+              <div className="obs-checks">
+                <label><input type="checkbox" checked={showChecker} onChange={(e) => setShowChecker(e.target.checked)} /> Checkerboard</label>
+                <label><input type="checkbox" checked={showDots} onChange={(e) => setShowDots(e.target.checked)} /> Texture dots</label>
+              </div>
+              <label className="obs-field">Texture opacity
+                <input type="range" min={0.05} max={1} step={0.02} value={fabricOpacity} onChange={(e) => setFabricOpacity(Number(e.target.value))} />
+              </label>
+              <label className="obs-field">Line weight
+                <input type="range" min={0.6} max={4} step={0.1} value={lineWeight} onChange={(e) => setLineWeight(Number(e.target.value))} />
+              </label>
+              <label className="obs-field">Texture size
+                <input type="range" min={12} max={140} step={2} value={dotSize} onChange={(e) => setDotSize(Number(e.target.value))} />
+              </label>
+              <p className="obs-fine">{stage.fabric ? `${stage.fabric.cells} cells, ${stage.fabric.subdiv}×${stage.fabric.subdiv} samples. ${stage.fabric.note}` : "The weave appears once the landmarks are in the fit. Longitude and latitude step set the graticule and the checkerboard."}</p>
               <label className="obs-field">Grid<input type="number" value={resolution} min={24} max={120} step={4} onChange={(e) => setResolution(Number(e.target.value))} /></label>
               {view === "bench" ? (
                 <>
@@ -1124,7 +1179,7 @@ export function Instrument() {
           {tab === "metrics" ? (
             <section className="obs-module">
               <h2>Metrics</h2>
-              <p className="obs-fine">Train {fmt(stage.trainFwdRmsDeg)}° forward, {fmt(stage.trainInvRmsPx)} px inverse. Round-trip on marks {fmt(stage.roundtripOnMarksPx)} px; off marks {fmt(stage.roundtripOffMarksPx)} px. Folds {stage.foldNeg}/{stage.foldSamples}, min det {fmt(stage.minDet)}.</p>
+              <p className="obs-fine">Train {fmt(stage.trainFwdRmsDeg)}° forward, {fmt(stage.trainInvRmsPx)} px inverse. Round-trip on marks {fmt(stage.roundtripOnMarksPx)} px; off marks {fmt(stage.roundtripOffMarksPx)} px. Local reversals {stage.localReversals}/{stage.foldSamples}. Raw negative determinants {stage.foldNeg}/{stage.foldSamples}, the expected north-up sign on a downward-positive plate, not a fold. Min det {fmt(stage.minDet)}.</p>
               <label className="obs-checks"><input type="checkbox" checked={doLoo} onChange={(e) => setDoLoo(e.target.checked)} /> Leave-one-out</label>
               <p className="obs-fine">Leave-one-out RMSE {fmt(stage.looRmseKm)} km. The historical run of these 17 points is 418.8 km, dominated by the edge. Residual height is not a depth.</p>
               {stage.loo.slice().sort((a, b) => b.km - a.km).slice(0, 4).map((e) => <p key={e.id} className="obs-fine">{e.name}: {fmt(e.km)} km, {fmt(e.px)} px</p>)}
@@ -1207,6 +1262,20 @@ export function Instrument() {
                   <summary>The Keeper's earlier verse, still fictional</summary>
                   <p className="obs-rhyme">{RHYME.join(" ")}</p>
                 </details>
+              ) : null}
+              {guardian === "sagan" ? (
+                <section className="obs-research">
+                  <h3>Shape from texture</h3>
+                  <p className="obs-fine">The checkerboard is a registered geographic texture. It is not a range image. Three papers stay separate from what this plate can prove.</p>
+                  <ul className="obs-fine">
+                    <li><a href="https://pubmed.ncbi.nlm.nih.gov/17997651/">Todd, Thaler, Dijkstra, Koenderink, and Kappers (2007)</a> measured how viewing angle, camera angle, and the sign of surface curvature change the perception of shape from texture.</li>
+                    <li><a href="https://doi.org/10.1068/p220887">Hill and Bruce (1993)</a> separated lighting, orientation, and stereopsis in the hollow-face illusion.</li>
+                    <li><a href="https://doi.org/10.1068/p5523">Hill and Johnston (2007)</a> asked whether that illusion is object knowledge, a general assumption, or a property of the stimulus.</li>
+                  </ul>
+                  <p className="obs-fine">A preference for convex faces is not image-plane distortion. Image-plane distortion is not the signed curvature of a synthetic residual or a chosen sphere. None of those is a reconstruction of the Earth's surface. Stretch in this weave is the thin-plate warp of the landmarks you placed.</p>
+                  <h3>The Court of Perception</h3>
+                  <p className="obs-fine">Proposed, not built. Hollow Genius, shape from shading, stands on the western spur near (−238, 26). X-trinsic, shape from texture, stands north at (42, 214). A later district could seat the texture station just east of that hall, near (−185, 26), without closing the hall's entrance. The third seat, controlled geometry and optics, is only a name.</p>
+                </section>
               ) : null}
               {guardian === "mary" ? (
                 <ul className="obs-fine">

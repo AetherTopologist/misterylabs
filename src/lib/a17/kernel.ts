@@ -165,7 +165,7 @@ export function tpsGrad(model: Tps1, q: XY): [number, number] {
   return [dxs, dys];
 }
 
-/** det d(x,y)/d(lon,lat). Negative means the inverse graticule has folded. */
+/** det ∂(x,y)/∂(lon,lat). Plate Y is downward-positive, so a north-up chart is negative. The sign alone is not a fold. */
 export function invJacobianDet(model: Bidir, lon: number, lat: number): number {
   const q = { x: lon, y: lat };
   const [xLon, xLat] = tpsGrad(model.invX, q);

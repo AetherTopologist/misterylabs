@@ -31,6 +31,7 @@ import {
   type LL,
   type XY,
 } from "./kernel";
+import { weaveFabric, geographicGrid, orientationOf, singularAbsFrom, EXPECTED_REFERENCE_SIGN, type Fabric } from "./fabric";
 
 export type SurfaceId = "plane" | "residual" | "sphere" | "ellipsoid";
 export type QuantityId = "kappa_parallel" | "kappa_meridian" | "legacy_pca" | "H" | "K" | "k1" | "k2";
@@ -107,6 +108,7 @@ export type StageModel = {
   roundtripOnMarksPx: number | null;
   roundtripOffMarksPx: number | null;
   foldNeg: number;
+  localReversals: number;
   foldSamples: number;
   minDet: number | null;
   loo: PointError[];
@@ -123,6 +125,7 @@ export type StageModel = {
     note: string;
   };
   excess: null | { angles: number[]; sum: number; excess: number; note: string };
+  fabric: Fabric | null;
   sampleAt: (x: number, y: number) => { value: number; lon: number | null; lat: number | null } | null;
 };
 
@@ -139,6 +142,7 @@ const EMPTY: StageModel = {
   roundtripOnMarksPx: null,
   roundtripOffMarksPx: null,
   foldNeg: 0,
+  localReversals: 0,
   foldSamples: 0,
   minDet: null,
   loo: [],
@@ -147,6 +151,7 @@ const EMPTY: StageModel = {
   withheldRmseKm: null,
   compare: null,
   excess: null,
+  fabric: null,
   sampleAt: () => null,
 };
 
@@ -234,6 +239,7 @@ export function computePlate(opts: {
   showGraticule: boolean;
   showDeform: boolean;
   showField: boolean;
+  weave?: boolean;
   surface: SurfaceId;
   quantity: QuantityId;
   normal: 1 | -1;
@@ -296,6 +302,28 @@ export function computePlate(opts: {
   const lat0 = Math.min(...lats) - 0.8;
   const lat1 = Math.max(...lats) + 0.8;
 
+  const gridLines = geographicGrid({ lon0, lon1, lat0, lat1, lonStep: opts.lonStep, latStep: opts.latStep });
+  const probe: { det: number; inside: boolean }[] = [];
+  for (const lon of gridLines.lons) {
+    for (const lat of gridLines.lats) {
+      const det = invJacobianDet(model, lon, lat);
+      const xy = evalInv(model, { lon, lat });
+      const inImg = !safeHull.length || pointInPoly(xy, safeHull);
+      const inGeo = !llHull.length || pointInPoly({ x: lon, y: lat }, llHull);
+      probe.push({ det, inside: inImg && inGeo });
+    }
+  }
+  const singularAbs = singularAbsFrom(probe.map((sample) => Math.abs(sample.det)));
+  let expectedOrients = 0;
+  let reversedOrients = 0;
+  for (const sample of probe) {
+    if (!sample.inside) continue;
+    const orient = orientationOf(sample.det, EXPECTED_REFERENCE_SIGN, singularAbs);
+    if (orient === "expected") expectedOrients++;
+    else if (orient === "reversed") reversedOrients++;
+  }
+  const globalReflection = expectedOrients === 0 && reversedOrients > 0;
+
   const graticule: StageModel["graticule"] = [];
   if (opts.showGraticule) {
     const pushLine = (samples: LL[]) => {
@@ -304,32 +332,39 @@ export function computePlate(opts: {
       const flush = () => {
         if (run.length > 1) graticule.push({ pts: run, folded });
         run = [];
-        folded = false;
       };
       for (const ll of samples) {
         const det = invJacobianDet(model, ll.lon, ll.lat);
         const xy = evalInv(model, ll);
         const inside = !safeHull.length || pointInPoly(xy, safeHull);
-        if (!inside || det < 0) {
-          if (det < 0 && inside) {
-            folded = true;
-            run.push(xy);
-            flush();
-          } else flush();
+        if (!inside) {
+          flush();
+          continue;
+        }
+        const reversal =
+          !globalReflection && orientationOf(det, EXPECTED_REFERENCE_SIGN, singularAbs) === "reversed";
+        if (run.length === 0) {
+          folded = reversal;
+          run.push(xy);
+          continue;
+        }
+        if (reversal !== folded) {
+          run.push(xy);
+          flush();
+          folded = reversal;
+          run.push(xy);
           continue;
         }
         run.push(xy);
       }
       flush();
     };
-    const lonStep = Math.max(0.25, opts.lonStep);
-    const latStep = Math.max(0.25, opts.latStep);
-    for (let lon = Math.ceil(lon0 / lonStep) * lonStep; lon <= lon1 + 1e-6; lon += lonStep) {
+    for (const lon of gridLines.lons) {
       const samples: LL[] = [];
       for (let i = 0; i <= 36; i++) samples.push({ lon, lat: lat0 + ((lat1 - lat0) * i) / 36 });
       pushLine(samples);
     }
-    for (let lat = Math.ceil(lat0 / latStep) * latStep; lat <= lat1 + 1e-6; lat += latStep) {
+    for (const lat of gridLines.lats) {
       const samples: LL[] = [];
       for (let i = 0; i <= 36; i++) samples.push({ lon: lon0 + ((lon1 - lon0) * i) / 36, lat });
       pushLine(samples);
@@ -351,6 +386,7 @@ export function computePlate(opts: {
   }
 
   let foldNeg = 0;
+  let localReversals = 0;
   let foldSamples = 0;
   let minDet: number | null = null;
   const off: number[] = [];
@@ -365,6 +401,7 @@ export function computePlate(opts: {
       const det = invJacobianDet(model, ll.lon, ll.lat);
       foldSamples++;
       if (det < 0) foldNeg++;
+      if (!globalReflection && orientationOf(det, EXPECTED_REFERENCE_SIGN, singularAbs) === "reversed") localReversals++;
       minDet = minDet == null ? det : Math.min(minDet, det);
     }
   }
@@ -502,6 +539,23 @@ export function computePlate(opts: {
     return { value, lon, lat };
   };
 
+  const fabric = opts.weave
+    ? weaveFabric({
+        at: (lon, lat) => {
+          const xy = evalInv(model, { lon, lat });
+          return { x: xy.x, y: xy.y, det: invJacobianDet(model, lon, lat) };
+        },
+        safeHull,
+        llHull,
+        lon0,
+        lon1,
+        lat0,
+        lat1,
+        lonStep: opts.lonStep,
+        latStep: opts.latStep,
+      })
+    : null;
+
   return {
     domain,
     graticule,
@@ -515,6 +569,7 @@ export function computePlate(opts: {
     roundtripOnMarksPx: rms(onMark) == null ? null : Math.max(...onMark),
     roundtripOffMarksPx: off.length ? Math.max(...off) : null,
     foldNeg,
+    localReversals,
     foldSamples,
     minDet,
     loo,
@@ -523,6 +578,7 @@ export function computePlate(opts: {
     withheldRmseKm: rms(withheld.map((e) => e.km)),
     compare,
     excess,
+    fabric,
     sampleAt,
   };
 }
