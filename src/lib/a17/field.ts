@@ -31,6 +31,7 @@ import {
   type LL,
   type XY,
 } from "./kernel";
+import { weaveFabric, type Fabric } from "./fabric";
 
 export type SurfaceId = "plane" | "residual" | "sphere" | "ellipsoid";
 export type QuantityId = "kappa_parallel" | "kappa_meridian" | "legacy_pca" | "H" | "K" | "k1" | "k2";
@@ -123,6 +124,7 @@ export type StageModel = {
     note: string;
   };
   excess: null | { angles: number[]; sum: number; excess: number; note: string };
+  fabric: Fabric | null;
   sampleAt: (x: number, y: number) => { value: number; lon: number | null; lat: number | null } | null;
 };
 
@@ -147,6 +149,7 @@ const EMPTY: StageModel = {
   withheldRmseKm: null,
   compare: null,
   excess: null,
+  fabric: null,
   sampleAt: () => null,
 };
 
@@ -234,6 +237,7 @@ export function computePlate(opts: {
   showGraticule: boolean;
   showDeform: boolean;
   showField: boolean;
+  weave?: boolean;
   surface: SurfaceId;
   quantity: QuantityId;
   normal: 1 | -1;
@@ -502,6 +506,23 @@ export function computePlate(opts: {
     return { value, lon, lat };
   };
 
+  const fabric = opts.weave
+    ? weaveFabric({
+        at: (lon, lat) => {
+          const xy = evalInv(model, { lon, lat });
+          return { x: xy.x, y: xy.y, det: invJacobianDet(model, lon, lat) };
+        },
+        safeHull,
+        llHull,
+        lon0,
+        lon1,
+        lat0,
+        lat1,
+        lonStep: opts.lonStep,
+        latStep: opts.latStep,
+      })
+    : null;
+
   return {
     domain,
     graticule,
@@ -523,6 +544,7 @@ export function computePlate(opts: {
     withheldRmseKm: rms(withheld.map((e) => e.km)),
     compare,
     excess,
+    fabric,
     sampleAt,
   };
 }
