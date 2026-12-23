@@ -23,12 +23,17 @@ import { legendEnds } from "@/lib/a17/legend";
 import { paintFabric } from "@/lib/a17/fabric";
 import { ellipsePoint, type TissotMetric, type TissotSample } from "@/lib/a17/tissot";
 import {
+  CALIBRATION_DEFAULTS, CALIBRATION_LIMIT, HILL_BRUCE_1993, HILL_JOHNSTON_2007, TODD_2007,
+  focalFromFov, fovFromFocal, paintCalibration, probeCalibration, summarize,
+  type CalibrationSpec, type IndicatrixScale, type ShadeKind,
+} from "@/lib/a17/calibration";
+import {
   fitCamera, frameOf, gestureIntent, isoSegments, nudgePlate, screenToWorld, zoomAbout,
   type Camera, type Domain, type Frame, type NavTool,
 } from "@/lib/a17/viewport";
 
-type View = "plate" | "bench" | "archive";
-type TabId = "points" | "layers" | "optics" | "metrics" | "data" | "quartet";
+type View = "plate" | "bench" | "archive" | "calibrate";
+type TabId = "points" | "layers" | "calibrate" | "optics" | "metrics" | "data" | "quartet";
 type Qual = {
   loo_rmse_km: number;
   tps_condition: number;
@@ -43,6 +48,7 @@ type Pinch = { dist: number; cx: number; cy: number; panX: number; panY: number;
 const TABS: { id: TabId; label: string }[] = [
   { id: "points", label: "Points" },
   { id: "layers", label: "Layers" },
+  { id: "calibrate", label: "Calibrate" },
   { id: "optics", label: "Optics" },
   { id: "metrics", label: "Metrics" },
   { id: "data", label: "Data" },
@@ -148,6 +154,13 @@ export function Instrument() {
   const [sphereR, setSphereR] = useState(6371);
   const [bench, setBench] = useState<BenchId>("dome");
   const [benchR, setBenchR] = useState(10);
+  const [cal, setCal] = useState<CalibrationSpec>(CALIBRATION_DEFAULTS);
+  const [calPointer, setCalPointer] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
+  const calibration = useMemo(() => summarize(cal), [cal]);
+  const calibrationProbe = useMemo(
+    () => (calPointer ? probeCalibration(cal, calPointer.w, calPointer.h, calPointer.x, calPointer.y) : null),
+    [cal, calPointer],
+  );
   const [doLoo, setDoLoo] = useState(true);
   const [brown, setBrown] = useState<Brown>(brownZero(1800, 1800, 1800));
   const [opticsNote, setOpticsNote] = useState("Coefficients are zero. This is an ideal pinhole, not a lens calibration.");
@@ -486,6 +499,7 @@ export function Instrument() {
 
   const stage: StageModel = useMemo(() => {
     if (view === "bench") return computeBench({ bench, quantity, normal, R: benchR, resolution });
+    if (view === "calibrate") return computeBench({ bench: "plane", quantity: "H", normal: 1, R: 1, resolution: 24 });
     const ghostPts = !allowHistorical ? transformedGhosts(points, draft) : [];
     return computePlate({
       points: view === "archive" ? [] : points,
@@ -506,7 +520,7 @@ export function Instrument() {
   useEffect(() => {
     const canvas = canvasRef.current;
     const holder = frameRef.current;
-    if (!canvas || !holder || view === "archive") return;
+    if (!canvas || !holder || view === "archive" || view === "calibrate") return;
     const w = holder.clientWidth;
     const h = holder.clientHeight;
     if (w < 40 || h < 40) return;
@@ -683,6 +697,26 @@ export function Instrument() {
     paintLoupeRef.current();
   }, [stage, image, view, zoom, pan, showHull, showField, contours, fieldOpacity, points, selected, allowHistorical, layoutTick, coarse, loupe, plateMode, showChecker, showDots, fabricOpacity, dotSize, lineWeight, plateW, plateH, showEllipses, tissotScale, tissotRadius, ellipseOpacity, ellipseColor, ellipseFill, showAxes]);
 
+  useEffect(() => {
+    if (view !== "calibrate") return;
+    const canvas = canvasRef.current;
+    const holder = frameRef.current;
+    if (!canvas || !holder) return;
+    const w = holder.clientWidth;
+    const h = holder.clientHeight;
+    if (w < 40 || h < 40) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    paintCalibration(ctx, w, h, cal);
+    canvas.dataset.cssw = String(w);
+    canvas.dataset.cssh = String(h);
+    canvas.dataset.view = "calibrate";
+  }, [view, cal, layoutTick]);
+
   function onPointerDown(ev: ReactPointerEvent<HTMLCanvasElement>) {
     if (view !== "plate") return;
     if (ev.button === 1) ev.preventDefault();
@@ -734,6 +768,25 @@ export function Instrument() {
   }
 
   function onPointerMove(ev: ReactPointerEvent<HTMLCanvasElement>) {
+    if (view === "calibrate") {
+      const canvas = canvasRef.current;
+      if (!canvas) return;
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+      const cssw = Number(canvas.dataset.cssw) || rect.width;
+      const cssh = Number(canvas.dataset.cssh) || rect.height;
+      const now = performance.now();
+      if (now - hoverClock.current > 40) {
+        hoverClock.current = now;
+        setCalPointer({
+          x: ((ev.clientX - rect.left) / rect.width) * cssw,
+          y: ((ev.clientY - rect.top) / rect.height) * cssh,
+          w: cssw,
+          h: cssh,
+        });
+      }
+      return;
+    }
     if (pointers.current.has(ev.pointerId)) pointers.current.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
     const wpt = worldFromClient(ev.clientX, ev.clientY);
     if (wpt && view !== "archive") {
@@ -860,7 +913,9 @@ export function Instrument() {
   const line = keeperLine({ view, surface, quantity, normal, bench, looRmseKm: stage.looRmseKm, withheld: stage.withheld.length });
   const ward = guardian === "apollo" ? null : GUARDIANS.find((g) => g.id === guardian) ?? null;
   const wardLine = guardian === "monge" ? line : guardianLine(guardian, qual?.loo_rmse_km ?? stage.looRmseKm);
-  const statusText = registration === "loading"
+  const statusText = view === "calibrate"
+    ? "Calibration bench. Ground-truth curvature is not the image-plane distortion."
+    : registration === "loading"
     ? plateNote
     : sizeMismatch
       ? `Preset refused. Plate ${plateW}×${plateH}, declared frame ${frame.width}×${frame.height}.`
@@ -960,6 +1015,7 @@ export function Instrument() {
         </div>
         <div className="obs-row">
           <button className="obs-btn" data-on={view === "plate"} onClick={() => setView("plate")}>Plate</button>
+          <button className="obs-btn" data-on={view === "calibrate"} onClick={() => { setView("calibrate"); setTab("calibrate"); }}>Calibrate</button>
           <button className="obs-btn" data-on={view === "bench"} onClick={() => setView("bench")}>Known surfaces</button>
           <button className="obs-btn" data-on={view === "archive"} onClick={() => setView("archive")}>Pictures</button>
           <button className="obs-btn" data-on={expanded} onClick={() => setExpanded((v) => !v)}>{expanded ? "Leave bench" : "Expand"}</button>
@@ -1004,6 +1060,13 @@ export function Instrument() {
             </div>
           </div>
           <div className="obs-legend">
+            {view === "calibrate" ? (
+              <>
+                <p className="obs-fine">Ground truth at the apex: H {fmt(calibration.truth.H, 4)}, K {fmt(calibration.truth.K, 4)}, k1 {fmt(calibration.truth.k1, 4)}, k2 {fmt(calibration.truth.k2, 4)}.</p>
+                <p className="obs-fine">Image plane at the apex: anisotropy {calibration.image ? fmt(calibration.image.anisotropy, 3) : "—"}, σmax {calibration.image ? fmt(calibration.image.sigmaMax, 4) : "—"}, σmin {calibration.image ? fmt(calibration.image.sigmaMin, 4) : "—"}. Not the curvature.</p>
+              </>
+            ) : (
+              <>
             <div className="obs-ramp" style={{ background: ramp }} />
             <div className="obs-legend-scale">
               <span>{stage.grid ? `−${fmt(stage.grid.vlim)}` : "—"}</span>
@@ -1012,11 +1075,23 @@ export function Instrument() {
             </div>
             <p className="obs-fine">{legend.low} · {legend.mid} · {legend.high}</p>
             <p className="obs-fine" title={legend.caution}>{legend.normal} {stage.grid ? `Clipped ${(stage.grid.clip * 100).toFixed(1)}%.` : ""} {legend.caution}</p>
+              </>
+            )}
           </div>
           <div className="obs-readout">
+            {view === "calibrate" ? (
+              <>
+                <div><span>Pointer H</span><strong>{calibrationProbe ? fmt(calibrationProbe.truth.H, 4) : fmt(calibration.truth.H, 4)}</strong></div>
+                <div><span>Pointer K</span><strong>{calibrationProbe ? fmt(calibrationProbe.truth.K, 4) : fmt(calibration.truth.K, 4)}</strong></div>
+                <div><span>Image anisotropy</span><strong>{fmt((calibrationProbe?.image ?? calibration.image)?.anisotropy ?? null, 3)}</strong></div>
+              </>
+            ) : (
+              <>
             <div><span>Pointer</span><strong>{hover ? `${fmt(hover.x, 1)}, ${fmt(hover.y, 1)}` : "—"}</strong></div>
             <div><span>Lon / lat</span><strong>{hover?.lon != null ? `${fmt(hover.lon, 3)}°, ${fmt(hover.lat, 3)}°` : "—"}</strong></div>
             <div><span>{stage.grid?.unit ?? "Value"}</span><strong>{fmt(hover?.value ?? null, 4)}</strong></div>
+              </>
+            )}
           </div>
           <div className="obs-row obs-stage-tools">
             <button className="obs-btn" onClick={resetView}>Fit image</button>
@@ -1030,7 +1105,7 @@ export function Instrument() {
         <aside className="obs-rail">
           <div className="obs-tabs" role="tablist">
             {TABS.map((item) => (
-              <button key={item.id} className="obs-btn" role="tab" aria-selected={tab === item.id} data-on={tab === item.id} onClick={() => setTab(item.id)}>{item.label}</button>
+              <button key={item.id} className="obs-btn" role="tab" aria-selected={tab === item.id} data-on={tab === item.id} onClick={() => { setTab(item.id); if (item.id === "calibrate") setView("calibrate"); }}>{item.label}</button>
             ))}
           </div>
           {tab === "points" ? (
@@ -1344,6 +1419,118 @@ export function Instrument() {
                 {(qual?.failures_and_limits ?? ["Single-view depth is not identifiable. Residual height is not a range."]).map((t) => <li key={t}>{t}</li>)}
               </ul>
               <p className="obs-fine">{remoteUsed ? `Source ${remoteUsed}. ` : ""}Gauss for K, Monge for the graph. This plate uses analytic Monge derivatives and the historical local PCA, not a mesh operator on the scan.</p>
+            </section>
+          ) : null}
+          {tab === "calibrate" ? (
+            <section className="obs-module">
+              <h2>Calibrate</h2>
+              <p className="obs-fine">Convex cap, concave cap, and a plane. Same aperture, same curvature magnitude, same camera. The picture is the projection of the graph. It is not a drawing of a checkerboard.</p>
+              <div className="obs-row">
+                <button className="obs-btn" onClick={() => setCal((c) => ({ ...c, projection: "orthographic", angleDeg: 0, compare: true, shade: "texture" }))}>Matched orthographic pair</button>
+                <button className="obs-btn" onClick={() => setCal((c) => ({ ...c, projection: "perspective", angleDeg: 0, compare: true, shade: "texture" }))}>Matched perspective pair</button>
+              </div>
+              <label className="obs-field">Surface
+                <select value={cal.cap} onChange={(e) => setCal((c) => ({ ...c, cap: e.target.value as CalibrationSpec["cap"] }))}>
+                  <option value="convex">Convex spherical cap</option>
+                  <option value="concave">Concave spherical cap</option>
+                  <option value="plane">Plane</option>
+                </select>
+              </label>
+              <label className="obs-field">Projection
+                <select value={cal.projection} onChange={(e) => setCal((c) => ({ ...c, projection: e.target.value as CalibrationSpec["projection"] }))}>
+                  <option value="perspective">Perspective</option>
+                  <option value="orthographic">Orthographic</option>
+                </select>
+              </label>
+              <div className="obs-row">
+                <label className="obs-field">Camera distance
+                  <input type="number" min={0.2} step={0.1} value={cal.distance} onChange={(e) => setCal((c) => ({ ...c, distance: Number(e.target.value) }))} />
+                </label>
+                <label className="obs-field">Focal length
+                  <input type="number" min={0.05} step={0.1} value={cal.focal} onChange={(e) => setCal((c) => ({ ...c, focal: Number(e.target.value) }))} />
+                </label>
+              </div>
+              <label className="obs-field">Field of view (°), sensor half-width 1
+                <input type="number" min={2} max={170} step={0.5} value={Number(fovFromFocal(cal.focal).toFixed(2))} onChange={(e) => setCal((c) => ({ ...c, focal: focalFromFov(Number(e.target.value)) }))} />
+              </label>
+              <div className="obs-row">
+                <label className="obs-field">Orthographic magnification
+                  <input type="number" min={0.01} step={0.01} value={cal.magnification} onChange={(e) => setCal((c) => ({ ...c, magnification: Number(e.target.value) }))} />
+                </label>
+                <label className="obs-field">Viewing angle (°)
+                  <input type="number" min={-75} max={75} step={1} value={cal.angleDeg} onChange={(e) => setCal((c) => ({ ...c, angleDeg: Number(e.target.value) }))} />
+                </label>
+              </div>
+              <div className="obs-row">
+                <label className="obs-field">Curvature radius
+                  <input type="number" min={0.05} step={0.1} value={cal.radius} onChange={(e) => setCal((c) => ({ ...c, radius: Number(e.target.value) }))} />
+                </label>
+                <label className="obs-field">Aperture
+                  <input type="number" min={0.05} step={0.05} value={cal.aperture} onChange={(e) => setCal((c) => ({ ...c, aperture: Number(e.target.value) }))} />
+                </label>
+              </div>
+              <label className="obs-field">Texture
+                <select value={cal.texture} onChange={(e) => setCal((c) => ({ ...c, texture: e.target.value as CalibrationSpec["texture"] }))}>
+                  <option value="checker">Coordinate checkerboard</option>
+                  <option value="dots">Equal-distance dots</option>
+                  <option value="graticule">Graticule</option>
+                </select>
+              </label>
+              <div className="obs-row">
+                <label className="obs-field">Texture density
+                  <input type="number" min={2} max={24} step={1} value={cal.density} onChange={(e) => setCal((c) => ({ ...c, density: Number(e.target.value) }))} />
+                </label>
+                <label className="obs-field">Appearance
+                  <select value={cal.shade} onChange={(e) => setCal((c) => ({ ...c, shade: e.target.value as ShadeKind }))}>
+                    <option value="shaded">Shaded surface</option>
+                    <option value="texture">Texture only</option>
+                  </select>
+                </label>
+              </div>
+              <div className="obs-checks">
+                <label><input type="checkbox" checked={cal.compare} onChange={(e) => setCal((c) => ({ ...c, compare: e.target.checked }))} /> Side-by-side opposing depth</label>
+                <label><input type="checkbox" checked={cal.wireframe} onChange={(e) => setCal((c) => ({ ...c, wireframe: e.target.checked }))} /> Wireframe</label>
+                <label><input type="checkbox" checked={cal.normals} onChange={(e) => setCal((c) => ({ ...c, normals: e.target.checked }))} /> Normals</label>
+                <label><input type="checkbox" checked={cal.indicatrices} onChange={(e) => setCal((c) => ({ ...c, indicatrices: e.target.checked }))} /> Indicatrices</label>
+                <label><input type="checkbox" checked={cal.axes} onChange={(e) => setCal((c) => ({ ...c, axes: e.target.checked }))} /> Principal axes</label>
+              </div>
+              <label className="obs-field">Indicatrix drawing
+                <select value={cal.indicatrixScale} onChange={(e) => {
+                  const next = e.target.value as IndicatrixScale;
+                  setCal((c) => ({ ...c, indicatrixScale: next, indicatrixRadius: next === "normalized" ? 22 : 0.18 }));
+                }}>
+                  <option value="absolute">Absolute scale</option>
+                  <option value="normalized">Normalized shape</option>
+                </select>
+              </label>
+              <label className="obs-field">{cal.indicatrixScale === "normalized" ? "Major axis (screen px)" : "Reference circle (object length)"}
+                <input type="number" min={cal.indicatrixScale === "normalized" ? 6 : 0.01} step={cal.indicatrixScale === "normalized" ? 1 : 0.01} value={cal.indicatrixRadius} onChange={(e) => setCal((c) => ({ ...c, indicatrixRadius: Number(e.target.value) }))} />
+              </label>
+              <label className="obs-field">Display gain (px per image unit)
+                <input type="number" min={20} max={600} step={10} value={cal.displayGain} onChange={(e) => setCal((c) => ({ ...c, displayGain: Number(e.target.value) }))} />
+              </label>
+              <p className="obs-fine">{calibration.cameraNote}</p>
+              {calibration.resolved.radiusNote ? <p className="obs-fine">{calibration.resolved.radiusNote}</p> : null}
+              <p className="obs-fine">{calibration.textureNote}</p>
+              <div className="obs-stat">
+                <span>Ground truth, apex</span>
+                <strong>H {fmt(calibration.truth.H, 4)} · K {fmt(calibration.truth.K, 4)}</strong>
+                <strong>k1 {fmt(calibration.truth.k1, 4)} · k2 {fmt(calibration.truth.k2, 4)} · height {fmt(calibration.truth.h, 4)}</strong>
+              </div>
+              <div className="obs-stat">
+                <span>Image plane, apex</span>
+                <strong>σmax {fmt(calibration.image?.sigmaMax ?? null, 4)} · σmin {fmt(calibration.image?.sigmaMin ?? null, 4)}</strong>
+                <strong>anisotropy {fmt(calibration.image?.anisotropy ?? null, 3)} · area {fmt(calibration.image?.areaScale ?? null, 4)} · principal {fmt(calibration.image?.principalDeg ?? null, 1)}°</strong>
+              </div>
+              <p className="obs-fine">{calibrationProbe ? `Pointer on the ${calibrationProbe.cap} cap at (${fmt(calibrationProbe.x, 3)}, ${fmt(calibrationProbe.y, 3)}). Ground truth H ${fmt(calibrationProbe.truth.H, 4)}, K ${fmt(calibrationProbe.truth.K, 4)}. Image anisotropy ${fmt(calibrationProbe.image?.anisotropy ?? null, 3)}. The two readings are not interchangeable.` : "Move over a surface. The pointer reports curvature and image distortion separately."}</p>
+              <p className="obs-fine">{calibration.ambiguityNote}</p>
+              <p className="obs-fine">On-axis orthographic separation {fmt(calibration.ambiguity.axisOrthographic, 4)}. On-axis perspective separation {fmt(calibration.ambiguity.axisPerspective, 4)}. Far perspective, distance 80, separation {fmt(calibration.ambiguity.farPerspective, 4)}. Orthographic at 40° separation {fmt(calibration.ambiguity.tiltedOrthographic, 4)}. Current camera {fmt(calibration.ambiguity.current, 4)}.</p>
+              <p className="obs-fine">{cal.indicatrixScale === "normalized" ? "Normalized shape changes the drawing only. The σ numbers above keep their scale." : "Absolute scale draws the image of a circle of the stated object length."} {calibration.resolved.projection === "orthographic" ? "Orthographic magnification is not focal length." : "Focal length scales the perspective image. Distance changes the relief."}</p>
+              <p className="obs-fine">
+                <a href={TODD_2007.url}>{TODD_2007.authors} ({TODD_2007.year})</a>, {TODD_2007.journal} {TODD_2007.volume}, DOI {TODD_2007.doi}.
+                {" "}<a href={HILL_BRUCE_1993.url}>Hill and Bruce ({HILL_BRUCE_1993.year})</a> and <a href={HILL_JOHNSTON_2007.url}>Hill and Johnston ({HILL_JOHNSTON_2007.year})</a> are the hollow-face connection: a convexity preference when depth is ambiguous. Hollow Genius asks that question of a face. This bench only shows the matched caps.
+              </p>
+              <p className="obs-fine">{CALIBRATION_LIMIT}</p>
             </section>
           ) : null}
           {tab === "quartet" ? (
