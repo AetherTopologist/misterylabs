@@ -436,10 +436,10 @@ export function Instrument() {
       results: {
         errors: stage.errors, trainFwdRmsDeg: stage.trainFwdRmsDeg, trainInvRmsPx: stage.trainInvRmsPx,
         roundtripOnMarksPx: stage.roundtripOnMarksPx, roundtripOffMarksPx: stage.roundtripOffMarksPx,
-        foldNeg: stage.foldNeg, foldSamples: stage.foldSamples, minDet: stage.minDet,
+        foldNeg: stage.foldNeg, localReversals: stage.localReversals, foldSamples: stage.foldSamples, minDet: stage.minDet,
         loo: stage.loo, looRmseKm: stage.looRmseKm, withheld: stage.withheld, withheldRmseKm: stage.withheldRmseKm,
         compare: stage.compare, excess: stage.excess,
-        fabric: stage.fabric ? { cells: stage.fabric.cells, lonStep: stage.fabric.lonStep, latStep: stage.fabric.latStep, subdiv: stage.fabric.subdiv, mode: plateMode, note: stage.fabric.note } : null,
+        fabric: stage.fabric ? { cells: stage.fabric.cells, lonStep: stage.fabric.lonStep, latStep: stage.fabric.latStep, requestedLonStep: stage.fabric.requestedLonStep, requestedLatStep: stage.fabric.requestedLatStep, orientation: stage.fabric.orientation, subdiv: stage.fabric.subdiv, mode: plateMode, note: stage.fabric.note } : null,
         field: stage.grid ? { label: stage.grid.label, unit: stage.grid.unit, caveat: stage.grid.caveat, vlim: stage.grid.vlim, clip: stage.grid.clip } : null,
       },
     };
@@ -1179,7 +1179,7 @@ export function Instrument() {
           {tab === "metrics" ? (
             <section className="obs-module">
               <h2>Metrics</h2>
-              <p className="obs-fine">Train {fmt(stage.trainFwdRmsDeg)}° forward, {fmt(stage.trainInvRmsPx)} px inverse. Round-trip on marks {fmt(stage.roundtripOnMarksPx)} px; off marks {fmt(stage.roundtripOffMarksPx)} px. Folds {stage.foldNeg}/{stage.foldSamples}, min det {fmt(stage.minDet)}.</p>
+              <p className="obs-fine">Train {fmt(stage.trainFwdRmsDeg)}° forward, {fmt(stage.trainInvRmsPx)} px inverse. Round-trip on marks {fmt(stage.roundtripOnMarksPx)} px; off marks {fmt(stage.roundtripOffMarksPx)} px. Local reversals {stage.localReversals}/{stage.foldSamples}. Raw negative determinants {stage.foldNeg}/{stage.foldSamples}, the expected north-up sign on a downward-positive plate, not a fold. Min det {fmt(stage.minDet)}.</p>
               <label className="obs-checks"><input type="checkbox" checked={doLoo} onChange={(e) => setDoLoo(e.target.checked)} /> Leave-one-out</label>
               <p className="obs-fine">Leave-one-out RMSE {fmt(stage.looRmseKm)} km. The historical run of these 17 points is 418.8 km, dominated by the edge. Residual height is not a depth.</p>
               {stage.loo.slice().sort((a, b) => b.km - a.km).slice(0, 4).map((e) => <p key={e.id} className="obs-fine">{e.name}: {fmt(e.km)} km, {fmt(e.px)} px</p>)}
