@@ -1469,6 +1469,14 @@ export function Instrument() {
                   <input type="number" min={0.05} step={0.05} value={cal.aperture} onChange={(e) => setCal((c) => ({ ...c, aperture: Number(e.target.value) }))} />
                 </label>
               </div>
+              <label className="obs-field">Compare with
+                <select value={cal.compareWith} onChange={(e) => setCal((c) => ({ ...c, compareWith: e.target.value as CalibrationSpec["compareWith"], compare: true }))}>
+                  <option value="opposing">Opposing depth</option>
+                  <option value="plane">Plane</option>
+                  <option value="convex">Convex cap</option>
+                  <option value="concave">Concave cap</option>
+                </select>
+              </label>
               <label className="obs-field">Texture
                 <select value={cal.texture} onChange={(e) => setCal((c) => ({ ...c, texture: e.target.value as CalibrationSpec["texture"] }))}>
                   <option value="checker">Coordinate checkerboard</option>
@@ -1488,7 +1496,7 @@ export function Instrument() {
                 </label>
               </div>
               <div className="obs-checks">
-                <label><input type="checkbox" checked={cal.compare} onChange={(e) => setCal((c) => ({ ...c, compare: e.target.checked }))} /> Side-by-side opposing depth</label>
+                <label><input type="checkbox" checked={cal.compare} onChange={(e) => setCal((c) => ({ ...c, compare: e.target.checked }))} /> Side-by-side</label>
                 <label><input type="checkbox" checked={cal.wireframe} onChange={(e) => setCal((c) => ({ ...c, wireframe: e.target.checked }))} /> Wireframe</label>
                 <label><input type="checkbox" checked={cal.normals} onChange={(e) => setCal((c) => ({ ...c, normals: e.target.checked }))} /> Normals</label>
                 <label><input type="checkbox" checked={cal.indicatrices} onChange={(e) => setCal((c) => ({ ...c, indicatrices: e.target.checked }))} /> Indicatrices</label>
@@ -1523,6 +1531,8 @@ export function Instrument() {
                 <strong>anisotropy {fmt(calibration.image?.anisotropy ?? null, 3)} · area {fmt(calibration.image?.areaScale ?? null, 4)} · principal {fmt(calibration.image?.principalDeg ?? null, 1)}°</strong>
               </div>
               <p className="obs-fine">{calibrationProbe ? `Pointer on the ${calibrationProbe.cap} cap at (${fmt(calibrationProbe.x, 3)}, ${fmt(calibrationProbe.y, 3)}). Ground truth H ${fmt(calibrationProbe.truth.H, 4)}, K ${fmt(calibrationProbe.truth.K, 4)}. Image anisotropy ${fmt(calibrationProbe.image?.anisotropy ?? null, 3)}. The two readings are not interchangeable.` : "Move over a surface. The pointer reports curvature and image distortion separately."}</p>
+              <p className="obs-fine">{calibration.renderNote}</p>
+              <p className="obs-fine">{calibration.equivalenceNote}</p>
               <p className="obs-fine">{calibration.ambiguityNote}</p>
               <p className="obs-fine">On-axis orthographic separation {fmt(calibration.ambiguity.axisOrthographic, 4)}. On-axis perspective separation {fmt(calibration.ambiguity.axisPerspective, 4)}. Far perspective, distance 80, separation {fmt(calibration.ambiguity.farPerspective, 4)}. Orthographic at 40° separation {fmt(calibration.ambiguity.tiltedOrthographic, 4)}. Current camera {fmt(calibration.ambiguity.current, 4)}.</p>
               <p className="obs-fine">{cal.indicatrixScale === "normalized" ? "Normalized shape changes the drawing only. The σ numbers above keep their scale." : "Absolute scale draws the image of a circle of the stated object length."} {calibration.resolved.projection === "orthographic" ? "Orthographic magnification is not focal length." : "Focal length scales the perspective image. Distance changes the relief."}</p>

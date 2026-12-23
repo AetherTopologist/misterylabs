@@ -13,6 +13,8 @@ export type TextureKind = "checker" | "dots" | "graticule";
 export type ShadeKind = "texture" | "shaded";
 export type IndicatrixScale = "absolute" | "normalized";
 
+export type CompareWith = "opposing" | "plane" | "convex" | "concave";
+
 export type CalibrationSpec = {
   cap: CapKind;
   projection: ProjectionKind;
@@ -40,6 +42,8 @@ export type CalibrationSpec = {
   /** Absolute: object-length of the reference circle. Normalized: major axis in screen pixels. */
   indicatrixRadius: number;
   compare: boolean;
+  /** Second panel. Opposing depth, or a chosen surface, including the plane against either cap. */
+  compareWith: CompareWith;
   /** Screen pixels per image unit. Display only. It is not focal length and not distance. */
   displayGain: number;
 };
@@ -79,6 +83,15 @@ export const HILL_JOHNSTON_2007 = {
 export const CALIBRATION_LIMIT =
   "This bench does not reproduce those experiments. The surfaces are a spherical cap pair and a plane, under an ideal pinhole or an orthographic camera. They are not the published stimulus geometry, lighting, or viewing distances. No perception trial is recorded here. Hollow Genius is untouched.";
 
+/** One albedo for every surface. Sign is not encoded as a paint color. */
+export const SURFACE_ALBEDO: readonly [number, number, number] = [92, 78, 54];
+export const CHECKER_LIGHT: readonly [number, number, number] = [215, 199, 161];
+export const CHECKER_DARK: readonly [number, number, number] = [26, 39, 64];
+
+export function materialRgb(): readonly [number, number, number] {
+  return SURFACE_ALBEDO;
+}
+
 export const CALIBRATION_DEFAULTS: CalibrationSpec = {
   cap: "convex",
   projection: "perspective",
@@ -98,6 +111,7 @@ export const CALIBRATION_DEFAULTS: CalibrationSpec = {
   indicatrixScale: "absolute",
   indicatrixRadius: 0.18,
   compare: true,
+  compareWith: "opposing",
   displayGain: 150,
 };
 
@@ -146,6 +160,8 @@ export type CalibrationSummary = {
   textureNote: string;
   cameraNote: string;
   ambiguityNote: string;
+  renderNote: string;
+  equivalenceNote: string;
 };
 
 export type CalibrationProbe = {
@@ -187,6 +203,28 @@ export function opposingCap(cap: CapKind): CapKind {
   return "plane";
 }
 
+export function compareCap(spec: CalibrationSpec): CapKind {
+  if (spec.compareWith === "plane" || spec.compareWith === "convex" || spec.compareWith === "concave") return spec.compareWith;
+  return opposingCap(spec.cap);
+}
+
+/** Smaller camera depth is nearer. A sort comparator that paints far triangles first. */
+export function farToNear(depthA: number, depthB: number): number {
+  return depthB - depthA;
+}
+
+/** Graph normal (−h_x, −h_y, 1) against the direction from the point to the eye. */
+export function facesCamera(spec: CalibrationSpec, x: number, y: number): boolean {
+  const resolved = resolveCalibration(spec);
+  const sample = surfaceSample(resolved.cap, x, y, resolved.effectiveRadius, resolved.aperture);
+  if (!sample) return false;
+  const { s, c } = trig(resolved.angleDeg);
+  const vx = -sample.x;
+  const vy = resolved.distance * s - sample.y;
+  const vz = resolved.distance * c - sample.h;
+  return (-sample.hx) * vx + (-sample.hy) * vy + vz > 1e-6;
+}
+
 export function resolveCalibration(input: CalibrationSpec): ResolvedCalibration {
   const aperture = clamp(finite(input.aperture, 1), 0.05, 10);
   let radius = clamp(finite(input.radius, 2), 0.05, 100);
@@ -217,6 +255,7 @@ export function resolveCalibration(input: CalibrationSpec): ResolvedCalibration 
       ? clamp(finite(input.indicatrixRadius, 22), 6, 80)
       : clamp(finite(input.indicatrixRadius, 0.18), 0.01, 2),
     displayGain: clamp(finite(input.displayGain, 210), 20, 600),
+    compareWith: input.compareWith === "plane" || input.compareWith === "convex" || input.compareWith === "concave" ? input.compareWith : "opposing",
     effectiveRadius: radius,
     radiusNote,
     fovDeg: fovFromFocal(focal),
@@ -403,6 +442,107 @@ export function metricDots(spec: CalibrationSpec): { x: number; y: number }[] {
   return dots;
 }
 
+/** Cell centers of the coordinate checker. Depends only on aperture and density, so all three surfaces share it. */
+export function coordinateLattice(aperture: number, density: number): { x: number; y: number }[] {
+  const n = Math.max(2, Math.round(density));
+  const step = (2 * aperture) / n;
+  const pts: { x: number; y: number }[] = [];
+  for (let j = 0; j < n; j++) {
+    for (let i = 0; i < n; i++) {
+      const x = -aperture + (i + 0.5) * step;
+      const y = -aperture + (j + 0.5) * step;
+      if (x * x + y * y <= aperture * aperture + 1e-12) pts.push({ x, y });
+    }
+  }
+  return pts;
+}
+
+export function dotSampling(spec: CalibrationSpec): { radialStep: number; firstCount: number; circumferential: number; note: string } {
+  const resolved = resolveCalibration(spec);
+  if (resolved.cap === "plane") {
+    const step = coordinateStep(resolved.aperture, resolved.density);
+    return {
+      radialStep: step,
+      firstCount: 4,
+      circumferential: step,
+      note: "On the plane the dots are the coordinate lattice. Radial and circumferential spacing are both that step.",
+    };
+  }
+  const R = resolved.effectiveRadius;
+  const psiRim = Math.asin(Math.min(1, resolved.aperture / R));
+  const radialStep = (2 * R * psiRim) / resolved.density;
+  const rho = R * Math.sin(radialStep / R);
+  const count = Math.max(6, Math.round((2 * Math.PI * rho) / radialStep));
+  const circumferential = (2 * Math.PI * rho) / count;
+  return {
+    radialStep,
+    firstCount: count,
+    circumferential,
+    note: `Geodesic dots sit on radial rings. Ring k is exactly k times the meridian step, so the radial spacing is exact. Around a ring the count is the nearest integer to the parallel's length divided by that step, and at least 6. Circumferential spacing along the parallel is approximate: ${fmt(circumferential, 4)} against a radial step of ${fmt(radialStep, 4)} on the first ring.`,
+  };
+}
+
+/** Finite disk on the surface. A plane uses a Euclidean circle. A cap uses a geodesic circle, not a screen circle. */
+export function geodesicDisk(spec: CalibrationSpec, x: number, y: number, arc: number, steps = 24): { x: number; y: number }[] | null {
+  const resolved = resolveCalibration(spec);
+  const A = resolved.aperture;
+  if (!(arc > 0)) return null;
+  if (resolved.cap === "plane") {
+    const pts: { x: number; y: number }[] = [];
+    for (let i = 0; i < steps; i++) {
+      const t = (2 * Math.PI * i) / steps;
+      const px = x + arc * Math.cos(t);
+      const py = y + arc * Math.sin(t);
+      if (px * px + py * py <= A * A + 1e-9) pts.push({ x: px, y: py });
+    }
+    return pts.length >= 3 ? pts : null;
+  }
+  const R = resolved.effectiveRadius;
+  const slant = Math.sqrt(Math.max(0, R * R - x * x - y * y));
+  if (slant <= 1e-8) return null;
+  const nx = x / R;
+  const ny = y / R;
+  const nz = (resolved.cap === "convex" ? slant : -slant) / R;
+  const ref = Math.abs(nz) < 0.85 ? { x: 0, y: 0, z: 1 } : { x: 1, y: 0, z: 0 };
+  let t1x = ny * ref.z - nz * ref.y;
+  let t1y = nz * ref.x - nx * ref.z;
+  let t1z = nx * ref.y - ny * ref.x;
+  const t1n = Math.hypot(t1x, t1y, t1z) || 1;
+  t1x /= t1n;
+  t1y /= t1n;
+  t1z /= t1n;
+  const t2x = ny * t1z - nz * t1y;
+  const t2y = nz * t1x - nx * t1z;
+  const t2z = nx * t1y - ny * t1x;
+  const psi = arc / R;
+  const cPsi = Math.cos(psi);
+  const sPsi = Math.sin(psi);
+  const pts: { x: number; y: number }[] = [];
+  for (let i = 0; i < steps; i++) {
+    const t = (2 * Math.PI * i) / steps;
+    const c = Math.cos(t);
+    const s = Math.sin(t);
+    const px = R * (nx * cPsi + sPsi * (t1x * c + t2x * s));
+    const py = R * (ny * cPsi + sPsi * (t1y * c + t2y * s));
+    if (px * px + py * py <= A * A + 1e-8) pts.push({ x: px, y: py });
+  }
+  return pts.length >= 3 ? pts : null;
+}
+
+export function imageEquivalence(spec: CalibrationSpec): { coordinateSeparation: number; coordinatesMatch: boolean; note: string } {
+  const resolved = resolveCalibration(spec);
+  const x = resolved.aperture * 0.4;
+  const y = resolved.aperture * 0.15;
+  const left = project({ ...resolved, cap: "convex" }, x, y);
+  const right = project({ ...resolved, cap: "concave" }, x, y);
+  const coordinateSeparation = left && right && left.valid && right.valid ? Math.hypot(left.u - right.u, left.v - right.v) : Number.NaN;
+  const coordinatesMatch = Number.isFinite(coordinateSeparation) && coordinateSeparation < 1e-8;
+  const note = coordinatesMatch
+    ? "Coordinate equivalence: the same (x, y) projects to the same pixel. Texture-only drawing can then match, because every surface uses the same albedo and shading is off. It is not pixel equivalence once shading is on. The normals differ, so the same material is lit differently."
+    : "Not coordinate equivalence: the same (x, y) lands on different pixels, so the drawings cannot match. The shared albedo still does not paint the sign of curvature as a color.";
+  return { coordinateSeparation, coordinatesMatch, note };
+}
+
 export function graticule(spec: CalibrationSpec): { x: number; y: number }[][] {
   const resolved = resolveCalibration(spec);
   const A = resolved.aperture;
@@ -481,15 +621,18 @@ export function summarize(spec: CalibrationSpec): CalibrationSummary {
   const truth = groundTruth(resolved, 0, 0) ?? { H: 0, K: 0, k1: 0, k2: 0, h: 0 };
   const image = imageMetric(resolved, 0, 0);
   const ambiguity = ambiguityReport(resolved);
-  const textureNote = resolved.cap === "plane"
+  const sampling = dotSampling(resolved);
+  const textureNote = `${resolved.cap === "plane"
     ? "On the plane, equal coordinate steps and equal geodesic steps are the same texture."
-    : "The checkerboard is uniform in the graph coordinates (x, y). The dots are spaced by geodesic distance on the cap. Those are different textures.";
+    : "The checkerboard is uniform in the graph coordinates (x, y). The dots are spaced by geodesic distance on the cap. Those are different textures."} The coordinate checker is the same layout on the convex cap, the concave cap, and the plane. ${sampling.note}`;
   const cameraNote = resolved.projection === "perspective"
     ? `Perspective. Distance ${fmt(resolved.distance)} and focal length ${fmt(resolved.focal)} are separate. Equivalent field of view on a sensor of half-width ${SENSOR_HALF} is ${fmt(resolved.fovDeg, 1)}°. Changing distance does not change that field of view. Display gain ${fmt(resolved.displayGain, 0)} px per image unit is not a camera setting.`
     : `Orthographic. Magnification ${fmt(resolved.magnification)} does not use focal length or distance. Distance ${fmt(resolved.distance)} still moves a tilted camera, and it does not scale an on-axis orthographic image.`;
   const ambiguityNote =
     "The rim of both caps is at height zero, so the outline matches. Interior points of the convex and concave caps coincide under on-axis orthographic projection, because that camera discards depth. The same points do not coincide under perspective. A far perspective camera makes them similar, not identical. Tilt the orthographic camera and the opposing depths separate. Shading is a separate cue: these separations compare projected coordinates, not pixel brightness. The ambiguity is a viewing condition, not a universal identity.";
-  return { resolved, truth, image, ambiguity, textureNote, cameraNote, ambiguityNote };
+  const renderNote = "Triangles paint from far to near. A smaller camera depth is closer to the eye. Back faces, where the graph normal points away from the camera, are omitted. Lines, geodesic patches, normals, and indicatrices are tested against that depth and are not drawn through a nearer surface. The viewing angle stays inside ±75°.";
+  const equivalenceNote = imageEquivalence(resolved).note;
+  return { resolved, truth, image, ambiguity, textureNote, cameraNote, ambiguityNote, renderNote, equivalenceNote };
 }
 
 export function panelLayout(width: number, height: number, spec: CalibrationSpec): Panel[] {
@@ -503,25 +646,27 @@ export function panelLayout(width: number, height: number, spec: CalibrationSpec
   } else if (stack) {
     const h = (height - margin * 2 - gap) / 2;
     boxes.push({ x: margin, y: margin, w: width - margin * 2, h, cap: resolved.cap });
-    boxes.push({ x: margin, y: margin + h + gap, w: width - margin * 2, h, cap: opposingCap(resolved.cap) });
+    boxes.push({ x: margin, y: margin + h + gap, w: width - margin * 2, h, cap: compareCap(resolved) });
   } else {
     const w = (width - margin * 2 - gap) / 2;
     boxes.push({ x: margin, y: margin, w, h: height - margin * 2, cap: resolved.cap });
-    boxes.push({ x: margin + w + gap, y: margin, w, h: height - margin * 2, cap: opposingCap(resolved.cap) });
+    boxes.push({ x: margin + w + gap, y: margin, w, h: height - margin * 2, cap: compareCap(resolved) });
   }
   return boxes.map((box) => ({
     ...box,
     cx: box.x + box.w / 2,
     cy: box.y + box.h / 2,
     gain: resolved.displayGain,
-    title: panelTitle(box.cap, resolved.cap),
+    title: panelTitle(box.cap, resolved.cap, resolved.compareWith),
   }));
 }
 
-function panelTitle(cap: CapKind, primary: CapKind): string {
+function panelTitle(cap: CapKind, primary: CapKind, mode: CompareWith): string {
   const name = cap === "convex" ? "Convex cap" : cap === "concave" ? "Concave cap" : "Plane";
+  if (cap === primary && mode !== "opposing") return name;
   if (cap === primary) return name;
-  return cap === "plane" ? "Plane, no opposing relief" : `Opposing ${name.toLowerCase()}`;
+  if (mode === "opposing") return cap === "plane" ? "Plane, no opposing relief" : `Opposing ${name.toLowerCase()}`;
+  return name;
 }
 
 export function probeCalibration(
@@ -560,10 +705,55 @@ export function probeCalibration(
 
 type Tri = {
   ax: number; ay: number; bx: number; by: number; cx: number; cy: number;
+  za: number; zb: number; zc: number;
   depth: number;
   color: string;
-  wire: boolean;
 };
+
+type DepthBuf = { x: number; y: number; cell: number; cols: number; rows: number; z: Float32Array };
+
+function makeDepth(panel: Panel): DepthBuf {
+  const cell = 4;
+  const cols = Math.max(1, Math.ceil(panel.w / cell));
+  const rows = Math.max(1, Math.ceil(panel.h / cell));
+  const z = new Float32Array(cols * rows);
+  z.fill(Number.POSITIVE_INFINITY);
+  return { x: panel.x, y: panel.y, cell, cols, rows, z };
+}
+
+function stampTri(buf: DepthBuf, tri: Tri): void {
+  const minX = Math.min(tri.ax, tri.bx, tri.cx);
+  const maxX = Math.max(tri.ax, tri.bx, tri.cx);
+  const minY = Math.min(tri.ay, tri.by, tri.cy);
+  const maxY = Math.max(tri.ay, tri.by, tri.cy);
+  const c0 = Math.max(0, Math.floor((minX - buf.x) / buf.cell));
+  const c1 = Math.min(buf.cols - 1, Math.floor((maxX - buf.x) / buf.cell));
+  const r0 = Math.max(0, Math.floor((minY - buf.y) / buf.cell));
+  const r1 = Math.min(buf.rows - 1, Math.floor((maxY - buf.y) / buf.cell));
+  const den = (tri.by - tri.cy) * (tri.ax - tri.cx) + (tri.cx - tri.bx) * (tri.ay - tri.cy);
+  if (Math.abs(den) < 1e-6) return;
+  for (let r = r0; r <= r1; r++) {
+    for (let c = c0; c <= c1; c++) {
+      const px = buf.x + (c + 0.5) * buf.cell;
+      const py = buf.y + (r + 0.5) * buf.cell;
+      const w0 = ((tri.by - tri.cy) * (px - tri.cx) + (tri.cx - tri.bx) * (py - tri.cy)) / den;
+      const w1 = ((tri.cy - tri.ay) * (px - tri.cx) + (tri.ax - tri.cx) * (py - tri.cy)) / den;
+      const w2 = 1 - w0 - w1;
+      if (w0 < -0.05 || w1 < -0.05 || w2 < -0.05) continue;
+      const depth = w0 * tri.za + w1 * tri.zb + w2 * tri.zc;
+      const i = r * buf.cols + c;
+      if (depth < buf.z[i]!) buf.z[i] = depth;
+    }
+  }
+}
+
+function nearerCovers(buf: DepthBuf, sx: number, sy: number, depth: number): boolean {
+  const c = Math.floor((sx - buf.x) / buf.cell);
+  const r = Math.floor((sy - buf.y) / buf.cell);
+  if (c < 0 || r < 0 || c >= buf.cols || r >= buf.rows) return false;
+  const stored = buf.z[r * buf.cols + c]!;
+  return Number.isFinite(stored) && depth > stored + 0.02;
+}
 
 export function paintCalibration(
   ctx: CanvasRenderingContext2D,
@@ -639,21 +829,32 @@ function paintPanel(ctx: CanvasRenderingContext2D, panel: Panel, spec: Calibrati
       const p11 = at(x1, y1);
       const p01 = at(x0, y1);
       if (!p00 || !p10 || !p11 || !p01) continue;
+      if (!facesCamera(resolved, mx, my)) continue;
       const parity = checkerParity(mx, my, A, resolved.density);
       const light = resolved.shade === "shaded" ? shade((p00.hx + p11.hx) / 2, (p00.hy + p11.hy) / 2, resolved.angleDeg) : 1;
-      const color = faceColor(resolved, parity, light);
-      const depth = Math.min(p00.depth, p10.depth, p11.depth, p01.depth);
-      tris.push({
-        ax: p00.sx, ay: p00.sy, bx: p10.sx, by: p10.sy, cx: p11.sx, cy: p11.sy,
-        depth, color, wire: resolved.wireframe,
-      });
-      tris.push({
-        ax: p00.sx, ay: p00.sy, bx: p11.sx, by: p11.sy, cx: p01.sx, cy: p01.sy,
-        depth, color, wire: resolved.wireframe,
-      });
+      const color = faceColor(resolved.texture, parity, light);
+      const push = (a: NonNullable<typeof p00>, b: NonNullable<typeof p00>, c: NonNullable<typeof p00>) => {
+        tris.push({
+          ax: a.sx, ay: a.sy, bx: b.sx, by: b.sy, cx: c.sx, cy: c.sy,
+          za: a.depth, zb: b.depth, zc: c.depth,
+          depth: Math.min(a.depth, b.depth, c.depth),
+          color,
+        });
+      };
+      push(p00, p10, p11);
+      push(p00, p11, p01);
     }
   }
-  tris.sort((p, q) => p.depth - q.depth);
+  tris.sort((p, q) => farToNear(p.depth, q.depth));
+  const depth = makeDepth(panel);
+  for (const tri of tris) stampTri(depth, tri);
+  const seen = (x: number, y: number) => {
+    if (!facesCamera(resolved, x, y)) return false;
+    const hit = project(resolved, x, y);
+    if (!hit || !hit.valid) return false;
+    const q = to(hit.u, hit.v);
+    return !nearerCovers(depth, q.x, q.y, hit.depth);
+  };
   ctx.lineJoin = "round";
   ctx.lineWidth = 1.35;
   for (const tri of tris) {
@@ -679,37 +880,42 @@ function paintPanel(ctx: CanvasRenderingContext2D, panel: Panel, spec: Calibrati
       ctx.stroke();
     }
   }
-  if (resolved.texture === "checker") strokeLines(ctx, to, resolved, coordinateGrid(resolved), "rgba(12,16,20,0.72)");
-  if (resolved.texture === "graticule") strokeLines(ctx, to, resolved, graticule(resolved), "rgba(230,225,214,0.8)");
+  if (resolved.texture === "checker") strokeLines(ctx, to, resolved, coordinateGrid(resolved), "rgba(12,16,20,0.72)", seen);
+  if (resolved.texture === "graticule") strokeLines(ctx, to, resolved, graticule(resolved), "rgba(230,225,214,0.8)", seen);
   if (resolved.texture === "dots") {
     ctx.fillStyle = "#e6c36a";
+    const arc = dotSampling(resolved).radialStep * 0.28;
     for (const dot of metricDots(resolved)) {
-      const hit = project(resolved, dot.x, dot.y);
-      const metric = imageMetric(resolved, dot.x, dot.y);
-      if (!hit || !hit.valid || !metric) continue;
-      const q = to(hit.u, hit.v);
-      const step = resolved.cap === "plane"
-        ? coordinateStep(A, resolved.density)
-        : (2 * resolved.effectiveRadius * Math.asin(Math.min(1, A / resolved.effectiveRadius))) / resolved.density;
-      const radius = Math.max(2.2, metric.sigmaMin * step * 0.18 * panel.gain);
+      if (!seen(dot.x, dot.y)) continue;
+      const disk = geodesicDisk(resolved, dot.x, dot.y, arc);
+      if (!disk) continue;
       ctx.beginPath();
-      ctx.arc(q.x, q.y, Math.min(radius, 14), 0, Math.PI * 2);
+      let open = false;
+      for (const p of disk) {
+        const hit = project(resolved, p.x, p.y);
+        if (!hit || !hit.valid) {
+          open = false;
+          continue;
+        }
+        const q = to(hit.u, hit.v);
+        if (!open) {
+          ctx.moveTo(q.x, q.y);
+          open = true;
+        } else ctx.lineTo(q.x, q.y);
+      }
+      ctx.closePath();
       ctx.fill();
     }
   }
-  strokeLines(ctx, to, resolved, [rim(A)], "#c4a46a");
-  if (resolved.normals) paintNormals(ctx, to, resolved, A);
-  if (resolved.indicatrices) paintIndicatrice(ctx, to, panel, resolved, A);
+  strokeLines(ctx, to, resolved, [rim(A)], "#c4a46a", seen);
+  if (resolved.normals) paintNormals(ctx, to, resolved, A, seen);
+  if (resolved.indicatrices) paintIndicatrice(ctx, to, panel, resolved, A, seen);
   return tris.length > 0;
 }
 
-function faceColor(spec: ResolvedCalibration, parity: 0 | 1, light: number): string {
-  if (spec.texture === "checker") {
-    const lightCell = parity === 0 ? [215, 199, 161] : [26, 39, 64];
-    return mix(lightCell, light);
-  }
-  const base = spec.cap === "concave" ? [58, 86, 112] : spec.cap === "plane" ? [70, 78, 86] : [92, 78, 54];
-  return mix(base, spec.shade === "shaded" ? light : 0.92);
+function faceColor(texture: TextureKind, parity: 0 | 1, light: number): string {
+  if (texture === "checker") return mix(parity === 0 ? CHECKER_LIGHT : CHECKER_DARK, light);
+  return mix(SURFACE_ALBEDO, light);
 }
 
 function mix(rgb: number[], light: number): string {
@@ -750,6 +956,7 @@ function strokeLines(
   spec: CalibrationSpec,
   lines: { x: number; y: number }[][],
   color: string,
+  seen?: (x: number, y: number) => boolean,
 ): void {
   ctx.strokeStyle = color;
   ctx.lineWidth = 1.15;
@@ -758,6 +965,10 @@ function strokeLines(
     let open = false;
     ctx.beginPath();
     for (const p of line) {
+      if (seen && !seen(p.x, p.y)) {
+        open = false;
+        continue;
+      }
       const hit = project(spec, p.x, p.y);
       if (!hit || !hit.valid) {
         open = false;
@@ -778,6 +989,7 @@ function paintNormals(
   to: (u: number, v: number) => { x: number; y: number },
   spec: ResolvedCalibration,
   aperture: number,
+  seen: (x: number, y: number) => boolean,
 ): void {
   ctx.strokeStyle = "#9fd0c3";
   ctx.lineWidth = 1.2;
@@ -785,7 +997,10 @@ function paintNormals(
   for (let i = 0; i < 8; i++) {
     const phi = (2 * Math.PI * i) / 8;
     const rho = i === 0 ? 0 : aperture * 0.55;
-    const sample = surfaceSample(spec.cap, rho * Math.cos(phi), rho * Math.sin(phi), spec.effectiveRadius, aperture);
+    const x = rho * Math.cos(phi);
+    const y = rho * Math.sin(phi);
+    if (!seen(x, y)) continue;
+    const sample = surfaceSample(spec.cap, x, y, spec.effectiveRadius, aperture);
     if (!sample) continue;
     const n = Math.hypot(sample.hx, sample.hy, 1);
     const tip = projectWorld(
@@ -811,6 +1026,7 @@ function paintIndicatrice(
   panel: Panel,
   spec: ResolvedCalibration,
   aperture: number,
+  seen: (x: number, y: number) => boolean,
 ): void {
   const sites = [
     { x: 0, y: 0 },
@@ -820,7 +1036,9 @@ function paintIndicatrice(
     { x: 0, y: -aperture * 0.55 },
   ];
   ctx.lineWidth = 1.4;
+  ctx.strokeStyle = "#e6c36a";
   for (const site of sites) {
+    if (!seen(site.x, site.y)) continue;
     const hit = project(spec, site.x, site.y);
     const metric = imageMetric(spec, site.x, site.y);
     if (!hit || !hit.valid || !metric || !(metric.sigmaMax > 0)) continue;
@@ -835,8 +1053,28 @@ function paintIndicatrice(
       else ctx.lineTo(q.x, q.y);
     }
     ctx.closePath();
-    ctx.strokeStyle = "#e6c36a";
     ctx.stroke();
+    const patch = geodesicDisk(spec, site.x, site.y, Math.min(0.08, aperture * 0.08));
+    if (patch) {
+      ctx.beginPath();
+      let open = false;
+      for (const p of patch) {
+        const sample = project(spec, p.x, p.y);
+        if (!sample || !sample.valid) {
+          open = false;
+          continue;
+        }
+        const q = to(sample.u, sample.v);
+        if (!open) {
+          ctx.moveTo(q.x, q.y);
+          open = true;
+        } else ctx.lineTo(q.x, q.y);
+      }
+      ctx.closePath();
+      ctx.setLineDash([3, 3]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
     if (spec.axes) {
       const major = ellipsePoint(metric, gain, 0);
       const minor = ellipsePoint(metric, gain, Math.PI / 2);

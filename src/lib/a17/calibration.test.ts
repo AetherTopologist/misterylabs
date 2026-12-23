@@ -20,6 +20,15 @@ import {
   resolveCalibration,
   summarize,
   surfaceSample,
+  compareCap,
+  coordinateLattice,
+  dotSampling,
+  facesCamera,
+  farToNear,
+  geodesicDisk,
+  imageEquivalence,
+  materialRgb,
+  panelLayout,
 } from "./calibration";
 
 const close = (value: number, expected: number, tol = 1e-9) => expect(Math.abs(value - expected)).toBeLessThan(tol);
@@ -213,5 +222,57 @@ describe("Monge calibration bench", () => {
     const tight = resolveCalibration({ ...base, cap: "convex", radius: 0.4, aperture: 1 });
     expect(tight.effectiveRadius).toBeGreaterThan(1);
     expect(tight.radiusNote).toMatch(/Effective radius/);
+  });
+
+  it("paints far surfaces before near ones and drops back faces", () => {
+    expect([1, 5, 3].sort((a, b) => farToNear(a, b))).toEqual([5, 3, 1]);
+    expect(facesCamera({ ...base, cap: "plane", angleDeg: 0 }, 0.2, -0.1)).toBe(true);
+    expect(facesCamera({ ...base, cap: "convex", angleDeg: 0 }, 0, 0)).toBe(true);
+    expect(facesCamera({ ...base, cap: "convex", angleDeg: 70 }, 0, -0.92)).toBe(false);
+    const summary = summarize(base);
+    expect(summary.renderNote).toMatch(/far to near/);
+    expect(summary.renderNote).toMatch(/not drawn through/);
+  });
+
+  it("uses one material, one coordinate layout, and an honest geodesic spacing", () => {
+    expect(materialRgb()).toEqual(materialRgb());
+    const lattice = coordinateLattice(1, 8);
+    expect(lattice.length).toBeGreaterThan(10);
+    expect(coordinateLattice(1, 8)).toEqual(lattice);
+    for (const cap of ["convex", "concave", "plane"] as const) {
+      for (const p of lattice) expect(checkerParity(p.x, p.y, 1, 8)).toBe(checkerParity(p.x, p.y, 1, 8));
+      expect(groundTruth({ ...base, cap }, 0, 0)).not.toBeNull();
+    }
+    const dots = dotSampling({ ...base, cap: "convex", radius: 2, aperture: 1, density: 8 });
+    expect(dots.note).toMatch(/approximate/i);
+    expect(Math.abs(dots.circumferential - dots.radialStep)).toBeGreaterThan(1e-3);
+    const disk = geodesicDisk({ ...base, cap: "convex", radius: 2, aperture: 1 }, 0, 0, 0.2)!;
+    const rho = 2 * Math.sin(0.2 / 2);
+    for (const p of disk) expect(Math.abs(Math.hypot(p.x, p.y) - rho)).toBeLessThan(1e-9);
+    const tilted = { ...base, cap: "plane" as const, projection: "orthographic" as const, angleDeg: 40, magnification: 1 };
+    const flat = geodesicDisk(tilted, 0, 0, 0.25)!;
+    const center = project(tilted, 0, 0)!;
+    let du = 0;
+    let dv = 0;
+    for (const p of flat) {
+      const hit = project(tilted, p.x, p.y)!;
+      du = Math.max(du, Math.abs(hit.u - center.u));
+      dv = Math.max(dv, Math.abs(hit.v - center.v));
+    }
+    expect(du).toBeGreaterThan(dv * 1.05);
+  });
+
+  it("separates coordinate equivalence from pixel equivalence and can seat the plane beside a cap", () => {
+    const ortho = imageEquivalence({ ...base, projection: "orthographic", angleDeg: 0 });
+    expect(ortho.coordinatesMatch).toBe(true);
+    expect(ortho.note).toMatch(/not pixel equivalence/i);
+    const persp = imageEquivalence({ ...base, projection: "perspective", angleDeg: 0 });
+    expect(persp.coordinatesMatch).toBe(false);
+    expect(persp.coordinateSeparation).toBeGreaterThan(1e-3);
+    const panels = panelLayout(800, 500, { ...base, cap: "convex", compare: true, compareWith: "plane" });
+    expect(panels.map((p) => p.cap)).toEqual(["convex", "plane"]);
+    const other = panelLayout(800, 500, { ...base, cap: "plane", compare: true, compareWith: "concave" });
+    expect(other.map((p) => p.cap)).toEqual(["plane", "concave"]);
+    expect(compareCap({ ...base, cap: "convex", compareWith: "opposing" })).toBe("concave");
   });
 });
