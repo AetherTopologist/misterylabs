@@ -32,6 +32,7 @@ import {
   type XY,
 } from "./kernel";
 import { weaveFabric, geographicGrid, orientationOf, singularAbsFrom, EXPECTED_REFERENCE_SIGN, type Fabric } from "./fabric";
+import { buildTissot, type TissotField, type TissotMetric } from "./tissot";
 
 export type SurfaceId = "plane" | "residual" | "sphere" | "ellipsoid";
 export type QuantityId = "kappa_parallel" | "kappa_meridian" | "legacy_pca" | "H" | "K" | "k1" | "k2";
@@ -126,6 +127,7 @@ export type StageModel = {
   };
   excess: null | { angles: number[]; sum: number; excess: number; note: string };
   fabric: Fabric | null;
+  tissot: TissotField | null;
   sampleAt: (x: number, y: number) => { value: number; lon: number | null; lat: number | null } | null;
 };
 
@@ -152,6 +154,7 @@ const EMPTY: StageModel = {
   compare: null,
   excess: null,
   fabric: null,
+  tissot: null,
   sampleAt: () => null,
 };
 
@@ -240,6 +243,7 @@ export function computePlate(opts: {
   showDeform: boolean;
   showField: boolean;
   weave?: boolean;
+  tissotMetric?: TissotMetric | null;
   surface: SurfaceId;
   quantity: QuantityId;
   normal: 1 | -1;
@@ -556,6 +560,16 @@ export function computePlate(opts: {
       })
     : null;
 
+  const tissot = opts.tissotMetric
+    ? buildTissot({
+        model,
+        metric: opts.tissotMetric,
+        nodes: gridLines.lons.flatMap((lon) => gridLines.lats.map((lat) => ({ lon, lat }))),
+        inside: (lon, lat, xy) =>
+          (!safeHull.length || pointInPoly(xy, safeHull)) && (!llHull.length || pointInPoly({ x: lon, y: lat }, llHull)),
+      })
+    : null;
+
   return {
     domain,
     graticule,
@@ -579,6 +593,7 @@ export function computePlate(opts: {
     compare,
     excess,
     fabric,
+    tissot,
     sampleAt,
   };
 }
