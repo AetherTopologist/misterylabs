@@ -307,6 +307,49 @@
   gap: 0.2rem;
 }
 
+.obs-rail-head {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background: var(--color-bg);
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding-bottom: 0.2rem;
+}
+
+.obs-experiments {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.obs-experiments .obs-row {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.obs-experiments .obs-row::-webkit-scrollbar { display: none; }
+
+.obs-experiments .obs-btn {
+  flex: 0 0 auto;
+}
+
+.obs-rail-head .obs-tabs {
+  position: static;
+  top: auto;
+}
+
+@media (max-width: 960px) and (orientation: portrait) {
+  .obs-rail-head {
+    position: static;
+  }
+  .obs-experiments .obs-kicker {
+    display: none;
+  }
+}
+
 .obs-tabs {
   display: flex;
   gap: 0.3rem;

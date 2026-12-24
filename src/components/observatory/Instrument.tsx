@@ -23,6 +23,10 @@ import { legendEnds } from "@/lib/a17/legend";
 import { paintFabric } from "@/lib/a17/fabric";
 import { ellipsePoint, type TissotMetric, type TissotSample } from "@/lib/a17/tissot";
 import {
+  EXPERIMENTS, STAGE_LEGEND, applyRecipe, experimentById, matchesRecipe, matchingExperiment, spacingDisclosure, stageLegendKind,
+  type ExperimentId, type ExperimentVisual,
+} from "@/lib/a17/experiments";
+import {
   CALIBRATION_DEFAULTS, CALIBRATION_LIMIT, HILL_BRUCE_1993, HILL_JOHNSTON_2007, TODD_2007,
   focalFromFov, fovFromFocal, paintCalibration, probeCalibration, summarize,
   type CalibrationSpec, type IndicatrixScale, type ShadeKind,
@@ -148,6 +152,8 @@ export function Instrument() {
   const [showHull, setShowHull] = useState(true);
   const [showDeform, setShowDeform] = useState(false);
   const [showField, setShowField] = useState(true);
+  const [experimentId, setExperimentId] = useState<ExperimentId | null>(null);
+  const [experimentUndo, setExperimentUndo] = useState<ExperimentVisual | null>(null);
   const [surface, setSurface] = useState<SurfaceId>("residual");
   const [quantity, setQuantity] = useState<QuantityId>("H");
   const [normal, setNormal] = useState<1 | -1>(1);
@@ -190,6 +196,17 @@ export function Instrument() {
       : null),
     [cal, calPointer, activeStimulus, hideTruth],
   );
+  const visual = useMemo<ExperimentVisual>(() => ({
+    plateMode, showGraticule, showChecker, showDots, showEllipses, showAxes, ellipseFill,
+    showField, contours, showHull, showDeform, lonStep, latStep, fabricOpacity, lineWeight, dotSize,
+    tissotMetric, tissotScale, tissotRadius, ellipseOpacity, ellipseColor, fieldOpacity, surface, quantity,
+  }), [
+    plateMode, showGraticule, showChecker, showDots, showEllipses, showAxes, ellipseFill,
+    showField, contours, showHull, showDeform, lonStep, latStep, fabricOpacity, lineWeight, dotSize,
+    tissotMetric, tissotScale, tissotRadius, ellipseOpacity, ellipseColor, fieldOpacity, surface, quantity,
+  ]);
+  const experimentCustom = experimentId != null && !matchesRecipe(visual, experimentById(experimentId).recipe);
+  const legendKind = stageLegendKind(visual);
   const [doLoo, setDoLoo] = useState(true);
   const [brown, setBrown] = useState<Brown>(brownZero(1800, 1800, 1800));
   const [opticsNote, setOpticsNote] = useState("Coefficients are zero. This is an ideal pinhole, not a lens calibration.");
@@ -1099,8 +1116,56 @@ export function Instrument() {
     commitPoints(pointsRef.current.map((p) => (p.id === selected ? { ...p, ...partial } : p)));
   }
 
+  function writeVisual(next: ExperimentVisual) {
+    setPlateMode(next.plateMode);
+    setShowGraticule(next.showGraticule);
+    setShowChecker(next.showChecker);
+    setShowDots(next.showDots);
+    setShowEllipses(next.showEllipses);
+    setShowAxes(next.showAxes);
+    setEllipseFill(next.ellipseFill);
+    setShowField(next.showField);
+    setContours(next.contours);
+    setShowHull(next.showHull);
+    setShowDeform(next.showDeform);
+    setLonStep(next.lonStep);
+    setLatStep(next.latStep);
+    setFabricOpacity(next.fabricOpacity);
+    setLineWeight(next.lineWeight);
+    setDotSize(next.dotSize);
+    setTissotMetric(next.tissotMetric);
+    setTissotScale(next.tissotScale);
+    setTissotRadius(next.tissotRadius);
+    setEllipseOpacity(next.ellipseOpacity);
+    setEllipseColor(next.ellipseColor);
+    setFieldOpacity(next.fieldOpacity);
+    setSurface(next.surface);
+    setQuantity(next.quantity);
+  }
+  function chooseExperiment(id: ExperimentId) {
+    if (experimentId === id) {
+      writeVisual(applyRecipe(visual, experimentById(id).recipe));
+      return;
+    }
+    setExperimentUndo(visual);
+    writeVisual(applyRecipe(visual, experimentById(id).recipe));
+    setExperimentId(id);
+    setView("plate");
+  }
+  function resetExperiment() {
+    if (!experimentId) return;
+    writeVisual(applyRecipe(visual, experimentById(experimentId).recipe));
+    setView("plate");
+  }
+  function restoreExperiment() {
+    if (!experimentUndo) return;
+    writeVisual(experimentUndo);
+    setExperimentId(matchingExperiment(experimentUndo));
+    setView("plate");
+  }
+
   return (
-    <main className="obs" data-expanded={expanded} data-inspector={inspectorOpen} data-nav={navOpen} data-coarse={coarse} data-tool={tool} data-space={spaceDown} data-observer={observerOn ? (hideTruth ? "blind" : "open") : "off"}>
+    <main className="obs" data-expanded={expanded} data-inspector={inspectorOpen} data-nav={navOpen} data-coarse={coarse} data-tool={tool} data-space={spaceDown} data-observer={observerOn ? (hideTruth ? "blind" : "open") : "off"} data-experiment={experimentId ?? "none"} data-custom={experimentCustom ? "true" : "false"}>
       <header className="obs-bar">
         <div>
           <p className="obs-kicker">MrYLabs Observatory · A17-R1</p>
@@ -1163,7 +1228,7 @@ export function Instrument() {
                 <p className="obs-fine">Image plane at the apex: anisotropy {face.image ? fmt(face.image.anisotropy, 3) : "—"}, σmax {face.image ? fmt(face.image.sigmaMax, 4) : "—"}, σmin {face.image ? fmt(face.image.sigmaMin, 4) : "—"}. Not the curvature.</p>
               </>
               )
-            ) : (
+            ) : legendKind === "curvature" ? (
               <>
             <div className="obs-ramp" style={{ background: ramp }} />
             <div className="obs-legend-scale">
@@ -1174,6 +1239,8 @@ export function Instrument() {
             <p className="obs-fine">{legend.low} · {legend.mid} · {legend.high}</p>
             <p className="obs-fine" title={legend.caution}>{legend.normal} {stage.grid ? `Clipped ${(stage.grid.clip * 100).toFixed(1)}%.` : ""} {legend.caution}</p>
               </>
+            ) : (
+              <p className="obs-fine">{STAGE_LEGEND[legendKind]}</p>
             )}
           </div>
           <div className="obs-readout">
@@ -1195,7 +1262,7 @@ export function Instrument() {
               <>
             <div><span>Pointer</span><strong>{hover ? `${fmt(hover.x, 1)}, ${fmt(hover.y, 1)}` : "—"}</strong></div>
             <div><span>Lon / lat</span><strong>{hover?.lon != null ? `${fmt(hover.lon, 3)}°, ${fmt(hover.lat, 3)}°` : "—"}</strong></div>
-            <div><span>{stage.grid?.unit ?? "Value"}</span><strong>{fmt(hover?.value ?? null, 4)}</strong></div>
+            <div><span>{legendKind === "curvature" ? (stage.grid?.unit ?? "Value") : "Field"}</span><strong>{legendKind === "curvature" ? fmt(hover?.value ?? null, 4) : "off"}</strong></div>
               </>
             )}
           </div>
@@ -1225,10 +1292,39 @@ export function Instrument() {
           </div>
         </section>
         <aside className="obs-rail">
-          <div className="obs-tabs" role="tablist">
+          <div className="obs-rail-head">
+            <div className="obs-experiments" role="region" aria-label="Quick experiments">
+              <p className="obs-kicker">Quick experiments</p>
+              <div className="obs-row" role="group" aria-label="Quick experiments">
+                {EXPERIMENTS.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className="obs-btn"
+                    data-on={experimentId === item.id && !experimentCustom}
+                    data-experiment={item.id}
+                    aria-pressed={experimentId === item.id && !experimentCustom}
+                    onClick={() => chooseExperiment(item.id)}
+                  >{item.label}</button>
+                ))}
+              </div>
+              <p className="obs-fine">
+                {experimentCustom ? "Custom. " : experimentId ? "" : "No preset. "}
+                {experimentId ? experimentById(experimentId).blurb : "Pick a starting picture. Landmarks, registration, λ, and the camera stay put."}
+              </p>
+              <p className="obs-fine" data-spacing="true">{visual.showChecker || visual.showDots || visual.showGraticule || visual.showEllipses
+                ? spacingDisclosure(lonStep, latStep, stage.spacing)
+                : "No geographic texture is drawn. The step controls stay in Layers."}</p>
+              <div className="obs-row">
+                <button type="button" className="obs-btn" disabled={!experimentId} onClick={resetExperiment}>Reset to preset</button>
+                <button type="button" className="obs-btn" disabled={!experimentUndo} onClick={restoreExperiment}>Restore previous</button>
+              </div>
+            </div>
+            <div className="obs-tabs" role="tablist">
             {TABS.map((item) => (
               <button key={item.id} className="obs-btn" role="tab" aria-selected={tab === item.id} data-on={tab === item.id} onClick={() => { setTab(item.id); if (item.id === "calibrate") setView("calibrate"); }}>{item.label}</button>
             ))}
+            </div>
           </div>
           {tab === "points" ? (
             <section className="obs-module">
@@ -1332,6 +1428,7 @@ export function Instrument() {
                 <label className="obs-field">Lon step<input type="number" value={lonStep} min={0.25} step={0.5} onChange={(e) => setLonStep(Number(e.target.value))} /></label>
                 <label className="obs-field">Lat step<input type="number" value={latStep} min={0.25} step={0.5} onChange={(e) => setLatStep(Number(e.target.value))} /></label>
               </div>
+              <p className="obs-fine" data-spacing="layers">{spacingDisclosure(lonStep, latStep, stage.spacing)}</p>
               <p className="obs-kicker">Cartographer's fabric</p>
               <label className="obs-field">Display
                 <select value={plateMode} onChange={(e) => setPlateMode(e.target.value as "photo" | "texture" | "both")}>
