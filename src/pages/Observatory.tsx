@@ -159,6 +159,9 @@ const Observatory = () => {
             <Link to="/observatory/finger-lakes" className="inline-flex items-center gap-2 rounded-lg border border-border/40 px-5 py-2.5 text-sm hover:bg-secondary/50">
               Finger Lakes
             </Link>
+            <Link to="/observatory/finger-lakes/broken-circle" className="inline-flex items-center gap-2 rounded-lg border border-border/40 px-5 py-2.5 text-sm hover:bg-secondary/50">
+              Broken Circle
+            </Link>
             <Link to="/media" className="inline-flex items-center gap-2 rounded-lg border border-border/40 px-5 py-2.5 text-sm hover:bg-secondary/50">
               Diagnostic Gallery
             </Link>
