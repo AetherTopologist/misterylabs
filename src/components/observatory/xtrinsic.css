@@ -423,6 +423,14 @@
   line-height: 1.35;
 }
 
+.obs-optic-grid {
+  width: 100%;
+  height: 168px;
+  display: block;
+  background: #07090c;
+  border: 1px solid var(--color-line);
+}
+
 .obs-module[data-focus="true"] {
   box-shadow: inset 2px 0 0 var(--color-brass);
   padding-left: 0.65rem;

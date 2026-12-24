@@ -40,6 +40,12 @@ import {
   fitCamera, frameOf, gestureIntent, isoSegments, nudgePlate, screenToWorld, zoomAbout,
   type Camera, type Domain, type Frame, type NavTool,
 } from "@/lib/a17/viewport";
+import {
+  IDENTITY_AFFINE, OPTICAL_FAMILIES, assembleModel, authorityLine, centersFor, convexityCue,
+  familyModel, gridLines, isIdentityModel, mappingReport, opticalForward, opticalInverse, panToPlace, registrationDelta,
+  scaleModel, transformationChain, warpRaster, type Affine2, type OpticalFamily, type RegistrationSnapshot,
+} from "@/lib/a17/optics";
+import { HISTORICAL_LOO_KM, OPTICAL_EVIDENCE } from "@/lib/a17/provenance";
 
 type View = "plate" | "bench" | "archive" | "calibrate";
 type TabId = "points" | "layers" | "calibrate" | "optics" | "metrics" | "data" | "quartet";
@@ -210,6 +216,19 @@ export function Instrument({ returnTo = null }: { returnTo?: string | null }) {
   const legendKind = stageLegendKind(visual);
   const [doLoo, setDoLoo] = useState(true);
   const [brown, setBrown] = useState<Brown>(brownZero(1800, 1800, 1800));
+  const [fx, setFx] = useState(1800);
+  const [fy, setFy] = useState(1800);
+  const [affine, setAffine] = useState<Affine2>(IDENTITY_AFFINE);
+  const [showCorrection, setShowCorrection] = useState(false);
+  const [fitFrame, setFitFrame] = useState<"observed" | "corrected">("observed");
+  const [wipe, setWipe] = useState(1);
+  const [earthDisplay, setEarthDisplay] = useState(false);
+  const [showPrincipal, setShowPrincipal] = useState(true);
+  const [showScanCenter, setShowScanCenter] = useState(false);
+  const [showEarthCenter, setShowEarthCenter] = useState(false);
+  const [showFilmCenter, setShowFilmCenter] = useState(false);
+  const [regDelta, setRegDelta] = useState<ReturnType<typeof registrationDelta> | null>(null);
+  const [comparison, setComparison] = useState<"archival" | "nasa" | "native" | "earth-display" | null>(null);
   const [opticsNote, setOpticsNote] = useState("Coefficients are zero. This is an ideal pinhole, not a lens calibration.");
   const [compareOn, setCompareOn] = useState(false);
   const [lambdaB, setLambdaB] = useState(0.1);
@@ -222,6 +241,8 @@ export function Instrument({ returnTo = null }: { returnTo?: string | null }) {
   const [qual, setQual] = useState<Qual | null>(null);
   const [guardian, setGuardian] = useState<GuardianId>("apollo");
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const opticGridRef = useRef<HTMLCanvasElement | null>(null);
+  const warpRef = useRef<{ key: string; canvas: HTMLCanvasElement | null } | null>(null);
   const frameRef = useRef<HTMLDivElement | null>(null);
   const loupeRef = useRef<HTMLCanvasElement | null>(null);
   const paintLoupeRef = useRef<() => void>(() => {});
@@ -246,6 +267,64 @@ export function Instrument({ returnTo = null }: { returnTo?: string | null }) {
   viewRef.current.zoom = zoom;
   viewRef.current.panX = pan.x;
   viewRef.current.panY = pan.y;
+  const opticModel = useMemo(
+    () => assembleModel({ family: "experimental", brown, fx, fy, affine, width: plateW, height: plateH }),
+    [brown, fx, fy, affine, plateW, plateH],
+  );
+  const opticIdentity = isIdentityModel(opticModel);
+  const opticLive = showCorrection && fitFrame === "corrected" && !opticIdentity;
+  const opticPreview = showCorrection && !opticIdentity;
+  const plateCenters = useMemo(
+    () => centersFor(plateKind, plateW, plateH, { x: brown.cx, y: brown.cy }),
+    [plateKind, plateW, plateH, brown.cx, brown.cy],
+  );
+  const opticReport = useMemo(
+    () => (opticIdentity ? null : mappingReport(opticModel, plateW, plateH)),
+    [opticIdentity, opticModel, plateW, plateH],
+  );
+  const opticCue = useMemo(
+    () => (opticIdentity ? null : convexityCue(opticModel)),
+    [opticIdentity, opticModel],
+  );
+  const opticalRef = useRef({ live: opticLive, model: opticModel });
+  opticalRef.current = { live: opticLive, model: opticModel };
+
+  function adoptNativeFrame(w: number, h: number) {
+    const scale = Math.min(w, h) / 2;
+    setBrown(brownZero(w / 2, h / 2, scale));
+    setFx(scale);
+    setFy(scale);
+    setAffine(IDENTITY_AFFINE);
+    setShowCorrection(false);
+    setFitFrame("observed");
+    setEarthDisplay(false);
+    setWipe(1);
+    setRegDelta(null);
+    setOpticsNote("Rectilinear reference. The principal point is the scan center, assumed. It is not the Earth, and it is not a calibration.");
+  }
+  function useFamily(family: OpticalFamily) {
+    const next = familyModel(family, plateW, plateH);
+    setBrown(next.brown);
+    setFx(next.fx);
+    setFy(next.fy);
+    setAffine(next.affine);
+    setRegDelta(null);
+    setOpticsNote(authorityLine(next));
+  }
+  function editBrown(next: Brown) {
+    setBrown(next);
+    setRegDelta(null);
+  }
+  function shownPoint(p: { x: number; y: number }) {
+    const current = opticalRef.current;
+    if (!current.live) return p;
+    return opticalInverse(p, current.model) ?? p;
+  }
+  function storedPoint(p: { x: number; y: number }) {
+    const current = opticalRef.current;
+    if (!current.live) return p;
+    return opticalForward(p, current.model);
+  }
 
   function forgetHistory() {
     undoRef.current = [];
@@ -331,10 +410,11 @@ export function Instrument({ returnTo = null }: { returnTo?: string | null }) {
     applyCamera(zoomAbout(scene.domain, cssw, cssh, { zoom: cam.zoom, panX: cam.panX, panY: cam.panY }, sx, sy, factor));
   }
   function placeAt(wpt: { x: number; y: number }) {
+    const native = storedPoint(wpt);
     const suggested = stage.sampleAt(wpt.x, wpt.y);
     const id = `v-${Date.now().toString(36)}-${pointsRef.current.length}`;
     commitPoints([...pointsRef.current, {
-      id, name: "New landmark", x: wpt.x, y: wpt.y, homeX: wpt.x, homeY: wpt.y,
+      id, name: "New landmark", x: native.x, y: native.y, homeX: native.x, homeY: native.y,
       lon: suggested?.lon ?? 0, lat: suggested?.lat ?? 0,
       fit: true, withhold: false, vertex: false, source: "visitor", ready: suggested?.lon != null,
     }]);
@@ -348,7 +428,8 @@ export function Instrument({ returnTo = null }: { returnTo?: string | null }) {
     const id = selectedRef.current;
     const wpt = worldAtCenter();
     if (!id || !wpt) return;
-    commitPoints(pointsRef.current.map((p) => (p.id === id ? { ...p, x: wpt.x, y: wpt.y } : p)));
+    const native = storedPoint(wpt);
+    commitPoints(pointsRef.current.map((p) => (p.id === id ? { ...p, x: native.x, y: native.y } : p)));
   }
 
   useEffect(() => {
@@ -418,8 +499,7 @@ export function Instrument({ returnTo = null }: { returnTo?: string | null }) {
       setDraft(IDENTITY_TRANSFORM);
       setPoints(historical());
       pointsRef.current = historical();
-      setBrown(brownZero(img.naturalWidth / 2, img.naturalHeight / 2, Math.min(img.naturalWidth, img.naturalHeight) / 2));
-      setOpticsNote("Coefficients reset with the new plate. Still an ideal pinhole, not a calibration.");
+      adoptNativeFrame(img.naturalWidth, img.naturalHeight);
       applyCamera(fitCamera());
       setView("plate");
       if (!hashOk || !sizeOk) {
@@ -463,8 +543,7 @@ export function Instrument({ returnTo = null }: { returnTo?: string | null }) {
         pointsRef.current = reset;
         setPoints(reset);
         setDraft(IDENTITY_TRANSFORM);
-        setBrown(brownZero(img.naturalWidth / 2, img.naturalHeight / 2, Math.min(img.naturalWidth, img.naturalHeight) / 2));
-        setOpticsNote("Coefficients reset with the new plate. Still an ideal pinhole, not a calibration.");
+        adoptNativeFrame(img.naturalWidth, img.naturalHeight);
         setView("plate");
         applyCamera(fitCamera());
       }).catch(() => setPlateNote("That file did not decode as an image."));
@@ -484,7 +563,7 @@ export function Instrument({ returnTo = null }: { returnTo?: string | null }) {
     setOrientationNote("No photograph.");
     setCropNote("None.");
     setPlateNote("Empty experimental plate. No photograph and no historical landmarks. Points you add are yours.");
-    setBrown(brownZero(frame.width / 2, frame.height / 2, Math.min(frame.width, frame.height) / 2));
+    adoptNativeFrame(frame.width, frame.height);
     applyCamera(fitCamera());
   }
 
@@ -500,7 +579,7 @@ export function Instrument({ returnTo = null }: { returnTo?: string | null }) {
     setOrientationNote("No photograph. Pixel frame is the declared registration frame, not a scan.");
     setCropNote("None.");
     setPlateNote("Virtual film. The 17 landmarks are in their historical pixels because there is no photograph to disagree with.");
-    setBrown(brownZero(frame.width / 2, frame.height / 2, Math.min(frame.width, frame.height) / 2));
+    adoptNativeFrame(frame.width, frame.height);
     setSelected("hist-0");
     applyCamera(fitCamera());
   }
@@ -519,7 +598,20 @@ export function Instrument({ returnTo = null }: { returnTo?: string | null }) {
         note: plateNote,
       },
       cameraNominal: CAMERA_NOMINAL,
-      optics: { ...brown, note: opticsNote },
+      optics: transformationChain({
+        kind: plateKind,
+        sha256: fileSha,
+        width: plateW,
+        height: plateH,
+        model: opticModel,
+        analyticalFrame: opticLive ? "corrected" : "observed",
+        correctionApplied: opticPreview,
+        earthDisplay,
+        zoom,
+        panX: pan.x,
+        panY: pan.y,
+      }),
+      note: opticsNote,
       fit: { lambda, lonStep, latStep, surface, quantity, normal, sigma, percentile, resolution, probeDeg, sphereRkm: sphereR },
       points,
       results: {
@@ -544,12 +636,21 @@ export function Instrument({ returnTo = null }: { returnTo?: string | null }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const analyticPoints = useMemo(() => {
+    if (!opticLive) return points;
+    return points.map((p) => {
+      const q = opticalInverse(p, opticModel);
+      return q ? { ...p, x: q.x, y: q.y } : p;
+    });
+  }, [points, opticLive, opticModel]);
+
   const stage: StageModel = useMemo(() => {
     if (view === "bench") return computeBench({ bench, quantity, normal, R: benchR, resolution });
     if (view === "calibrate") return computeBench({ bench: "plane", quantity: "H", normal: 1, R: 1, resolution: 24 });
-    const ghostPts = !allowHistorical ? transformedGhosts(points, draft) : [];
+    const ghostPts = !allowHistorical ? transformedGhosts(points, draft).map((g) => (opticLive ? opticalInverse(g, opticModel) ?? g : g)) : [];
+    const quiet = brownZero(plateW / 2, plateH / 2, Math.min(plateW, plateH) / 2);
     return computePlate({
-      points: view === "archive" ? [] : points,
+      points: view === "archive" ? [] : analyticPoints,
       allowHistorical: view !== "archive" && allowHistorical,
       ghosts: view === "plate" ? ghostPts : [],
       lambda, lonStep, latStep,
@@ -559,10 +660,12 @@ export function Instrument({ returnTo = null }: { returnTo?: string | null }) {
       weave: view === "plate" && plateMode !== "photo" && (showChecker || showDots),
       tissotMetric: view === "plate" && plateMode !== "photo" ? tissotMetric : null,
       surface, quantity, normal, sigma, percentile, resolution, probeDeg, sphereRkm: sphereR,
-      plateW, plateH, doLoo: view === "plate" && doLoo, brown,
-      compare: view === "plate" && compareOn ? { lambdaB, undistortB, locked, maxAbs: bounds } : null,
+      plateW, plateH, doLoo: view === "plate" && doLoo, brown: opticLive ? quiet : brown,
+      compare: view === "plate" && compareOn ? { lambdaB, undistortB: opticLive ? false : undistortB, locked, maxAbs: bounds } : null,
     });
-  }, [view, bench, quantity, normal, benchR, resolution, points, allowHistorical, draft, lambda, lonStep, latStep, showGraticule, showDeform, showField, contours, surface, sigma, percentile, probeDeg, sphereR, plateW, plateH, doLoo, brown, compareOn, lambdaB, undistortB, locked, bounds, plateMode, showChecker, showDots, tissotMetric]);
+  }, [view, bench, quantity, normal, benchR, resolution, points, analyticPoints, allowHistorical, draft, lambda, lonStep, latStep, showGraticule, showDeform, showField, contours, surface, sigma, percentile, probeDeg, sphereR, plateW, plateH, doLoo, brown, compareOn, lambdaB, undistortB, locked, bounds, plateMode, showChecker, showDots, tissotMetric, opticLive, opticModel]);
+
+  const opticStamp = `${opticPreview}|${fitFrame}|${wipe}|${showPrincipal}|${showScanCenter}|${showEarthCenter}|${showFilmCenter}|${brown.cx}|${brown.cy}|${brown.k1}|${brown.k2}|${brown.k3}|${brown.p1}|${brown.p2}|${brown.scale}|${fx}|${fy}|${affine.a}|${affine.b}|${affine.c}|${affine.d}|${affine.tx}|${affine.ty}`;
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -590,7 +693,50 @@ export function Instrument({ returnTo = null }: { returnTo?: string | null }) {
     const b = toS(domain.maxX, domain.yDown ? domain.maxY : domain.minY);
     ctx.strokeStyle = "#2c3844";
     ctx.strokeRect(a.x, a.y, b.x - a.x, b.y - a.y);
-    if (image && view === "plate" && plateMode !== "texture") ctx.drawImage(image, a.x, a.y, b.x - a.x, b.y - a.y);
+    if (image && view === "plate" && plateMode !== "texture") {
+      let warpCanvas: HTMLCanvasElement | null = null;
+      if (opticPreview && fitFrame === "corrected") {
+        const key = `${image.src}|${image.naturalWidth}|${image.naturalHeight}|${opticStamp}`;
+        if (!warpRef.current || warpRef.current.key !== key) {
+          const maxSide = 720;
+          const s = Math.min(1, maxSide / Math.max(image.naturalWidth, image.naturalHeight));
+          const sw = Math.max(2, Math.round(image.naturalWidth * s));
+          const sh = Math.max(2, Math.round(image.naturalHeight * s));
+          const srcCanvas = document.createElement("canvas");
+          srcCanvas.width = sw;
+          srcCanvas.height = sh;
+          const sctx = srcCanvas.getContext("2d", { willReadFrequently: true });
+          if (sctx) {
+            sctx.drawImage(image, 0, 0, sw, sh);
+            const src = sctx.getImageData(0, 0, sw, sh);
+            const warped = warpRaster({ width: sw, height: sh, data: src.data }, scaleModel(opticModel, s));
+            if (!warped.rejected) {
+              const out = document.createElement("canvas");
+              out.width = sw;
+              out.height = sh;
+              out.getContext("2d")?.putImageData(new ImageData(warped.data, sw, sh), 0, 0);
+              warpRef.current = { key, canvas: out };
+            } else {
+              warpRef.current = { key, canvas: null };
+            }
+          }
+        }
+        warpCanvas = warpRef.current?.key === key ? warpRef.current.canvas : null;
+      }
+      if (warpCanvas && opticPreview && fitFrame === "corrected") {
+        ctx.drawImage(warpCanvas, a.x, a.y, b.x - a.x, b.y - a.y);
+        if (wipe < 0.999) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(a.x + (b.x - a.x) * wipe, a.y, (b.x - a.x) * (1 - wipe), Math.abs(b.y - a.y));
+          ctx.clip();
+          ctx.drawImage(image, a.x, a.y, b.x - a.x, b.y - a.y);
+          ctx.restore();
+        }
+      } else {
+        ctx.drawImage(image, a.x, a.y, b.x - a.x, b.y - a.y);
+      }
+    }
     if (stage.grid && showField) {
       ctx.save();
       ctx.globalAlpha = fieldOpacity;
@@ -712,7 +858,8 @@ export function Instrument({ returnTo = null }: { returnTo?: string | null }) {
     }
     const mark = compact ? 2.4 : 3.4;
     for (const p of points.filter((pt) => pt.source === "visitor" || allowHistorical)) {
-      const q = toS(p.x, p.y);
+      const shown = shownPoint(p);
+      const q = toS(shown.x, shown.y);
       const rad = p.id === selected ? mark + 1.4 : mark;
       ctx.beginPath(); ctx.arc(q.x, q.y, rad, 0, Math.PI * 2);
       ctx.fillStyle = p.withhold ? "#8e98a3" : "#c4a46a";
@@ -734,6 +881,30 @@ export function Instrument({ returnTo = null }: { returnTo?: string | null }) {
       ctx.moveTo(w / 2, h / 2 - 11); ctx.lineTo(w / 2, h / 2 + 11);
       ctx.stroke();
     }
+    if (view === "plate") {
+      const markCenter = (at: { x: number; y: number } | null, color: string, label: string) => {
+        if (!at) return;
+        const shown = shownPoint(at);
+        const q = toS(shown.x, shown.y);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(q.x - 11, q.y); ctx.lineTo(q.x + 11, q.y);
+        ctx.moveTo(q.x, q.y - 11); ctx.lineTo(q.x, q.y + 11);
+        ctx.stroke();
+        ctx.fillStyle = color;
+        ctx.font = "11px sans-serif";
+        ctx.fillText(label, q.x + 8, q.y - 6);
+      };
+      if (showScanCenter) markCenter(plateCenters.scan, "#8e98a3", "scan");
+      if (showEarthCenter) markCenter(plateCenters.earth, "#7aa2c4", "earth");
+      if (showPrincipal) markCenter({ x: plateCenters.principal.x, y: plateCenters.principal.y }, "#c4a46a", "principal");
+      if (showFilmCenter) {
+        ctx.fillStyle = "#c4a46a";
+        ctx.font = "12px sans-serif";
+        ctx.fillText("Film frame center is not in this file.", 14, 20);
+      }
+    }
     Object.assign(canvas.dataset, {
       cssw: String(w), cssh: String(h),
       ox: String(fr.ox), oy: String(fr.oy), s: String(fr.s), base: String(fr.base),
@@ -742,7 +913,34 @@ export function Instrument({ returnTo = null }: { returnTo?: string | null }) {
       ydown: domain.yDown ? "1" : "0",
     });
     paintLoupeRef.current();
-  }, [stage, image, view, zoom, pan, showHull, showField, contours, fieldOpacity, points, selected, allowHistorical, layoutTick, coarse, loupe, plateMode, showChecker, showDots, fabricOpacity, dotSize, lineWeight, plateW, plateH, showEllipses, tissotScale, tissotRadius, ellipseOpacity, ellipseColor, ellipseFill, showAxes]);
+  }, [stage, image, view, zoom, pan, showHull, showField, contours, fieldOpacity, points, selected, allowHistorical, layoutTick, coarse, loupe, plateMode, showChecker, showDots, fabricOpacity, dotSize, lineWeight, plateW, plateH, showEllipses, tissotScale, tissotRadius, ellipseOpacity, ellipseColor, ellipseFill, showAxes, opticStamp, opticPreview, opticModel, fitFrame, wipe, showPrincipal, showScanCenter, showEarthCenter, showFilmCenter, plateCenters]);
+
+  useEffect(() => {
+    const canvas = opticGridRef.current;
+    if (!canvas || tab !== "optics") return;
+    const w = Math.max(160, canvas.clientWidth || 280);
+    const h = 168;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = "#07090c";
+    ctx.fillRect(0, 0, w, h);
+    const map = (p: { x: number; y: number }) => ({ x: (p.x / Math.max(plateW, 1)) * w, y: (p.y / Math.max(plateH, 1)) * h });
+    ctx.lineWidth = 1;
+    for (const line of gridLines(opticModel, plateW, plateH, 8)) {
+      ctx.beginPath();
+      line.observed.forEach((p, i) => {
+        const q = map(p);
+        if (i === 0) ctx.moveTo(q.x, q.y);
+        else ctx.lineTo(q.x, q.y);
+      });
+      ctx.strokeStyle = opticIdentity ? "rgba(142,152,163,0.85)" : "rgba(196,164,106,0.92)";
+      ctx.stroke();
+    }
+  }, [tab, opticModel, plateW, plateH, opticIdentity, layoutTick]);
 
   useEffect(() => {
     if (view !== "calibrate") return;
@@ -780,7 +978,10 @@ export function Instrument({ returnTo = null }: { returnTo?: string | null }) {
     const wpt = worldFromClient(ev.clientX, ev.clientY);
     const s = Number(canvas.dataset.s) || 1;
     const drawable = pointsRef.current.filter((p) => p.source === "visitor" || allowHistorical);
-    const hit = wpt ? drawable.find((p) => Math.hypot(p.x - wpt.x, p.y - wpt.y) < ((coarse ? 28 : 16) / s)) : undefined;
+    const hit = wpt ? drawable.find((p) => {
+      const shown = shownPoint(p);
+      return Math.hypot(shown.x - wpt.x, shown.y - wpt.y) < ((coarse ? 28 : 16) / s);
+    }) : undefined;
     const intent = gestureIntent({
       coarse, directTouch, pointers: pointers.current.size, button: ev.button, space: spaceDown, tool, hit: Boolean(hit),
     });
@@ -889,8 +1090,9 @@ export function Instrument({ returnTo = null }: { returnTo?: string | null }) {
     if (drag.current.kind === "point" && drag.current.id && wpt) {
       const id = drag.current.id;
       drag.current.moved = true;
+      const native = storedPoint(wpt);
       setPoints((ps) => {
-        const next = ps.map((p) => (p.id === id ? { ...p, x: wpt.x, y: wpt.y } : p));
+        const next = ps.map((p) => (p.id === id ? { ...p, x: native.x, y: native.y } : p));
         pointsRef.current = next;
         return next;
       });
@@ -1166,7 +1368,7 @@ export function Instrument({ returnTo = null }: { returnTo?: string | null }) {
   }
 
   return (
-    <main className="obs" data-expanded={expanded} data-inspector={inspectorOpen} data-nav={navOpen} data-coarse={coarse} data-tool={tool} data-space={spaceDown} data-observer={observerOn ? (hideTruth ? "blind" : "open") : "off"} data-experiment={experimentId ?? "none"} data-custom={experimentCustom ? "true" : "false"}>
+    <main className="obs" data-expanded={expanded} data-inspector={inspectorOpen} data-nav={navOpen} data-coarse={coarse} data-tool={tool} data-space={spaceDown} data-observer={observerOn ? (hideTruth ? "blind" : "open") : "off"} data-experiment={experimentId ?? "none"} data-custom={experimentCustom ? "true" : "false"} data-optic={opticModel.family} data-optic-frame={opticLive ? "corrected" : "observed"} data-earth-display={earthDisplay ? "true" : "false"} data-correction={opticPreview ? "true" : "false"}>
       <header className="obs-bar">
         <div>
           <p className="obs-kicker">MrYLabs Observatory · A17-R1</p>
@@ -1187,6 +1389,9 @@ export function Instrument({ returnTo = null }: { returnTo?: string | null }) {
           <p className={statusClass} title={`${plateNote}${stage.errors ? ` ${stage.errors}` : ""}`}>
             {statusText}
           </p>
+          {earthDisplay ? <p className="obs-status">Display only. The view sits on the measured Earth disc. The fit and the principal point stay in native pixels.</p> : null}
+          {opticPreview && fitFrame === "corrected" ? <p className="obs-status">Experimental correction in the native frame. The principal point is not the Earth disc. {opticReport && !opticReport.invertible ? "This map folds, so the photograph was not rewritten." : "Blank margin stays in the frame."}</p> : null}
+          {showCorrection && fitFrame === "observed" && !opticIdentity ? <p className="obs-status">The model is armed. The picture and the fit are still the native frame.</p> : null}
           <div className="obs-frame" ref={frameRef}>
             {view === "archive" ? <img className="obs-archive" src={publicUrl(archive.file)} alt={archive.title} /> : (
               <>
@@ -1530,8 +1735,9 @@ export function Instrument({ returnTo = null }: { returnTo?: string | null }) {
                   const id = e.target.value as FrameId;
                   setFrameId(id);
                   if (virtual) {
-                    setPlateW(FRAMES[id].width); setPlateH(FRAMES[id].height);
-                    setBrown(brownZero(FRAMES[id].width / 2, FRAMES[id].height / 2, Math.min(FRAMES[id].width, FRAMES[id].height) / 2));
+                    setPlateW(FRAMES[id].width);
+                    setPlateH(FRAMES[id].height);
+                    adoptNativeFrame(FRAMES[id].width, FRAMES[id].height);
                   }
                 }}>
                   {frameIds.map((id) => <option key={id} value={id}>{FRAMES[id].label}</option>)}
@@ -1554,28 +1760,157 @@ export function Instrument({ returnTo = null }: { returnTo?: string | null }) {
                   setPlateNote("You declared this transform. The instrument recorded it. It did not certify it.");
                 }}>Declare this registration</button>
               </details>
-              <p className="obs-fine">{CAMERA_NOMINAL.body}, {CAMERA_NOMINAL.lens}, {CAMERA_NOMINAL.shutter}. {CAMERA_NOMINAL.frame}, {CAMERA_NOMINAL.when}. Experimental lens, not a calibration.</p>
+              <p className="obs-fine">{CAMERA_NOMINAL.body}, {CAMERA_NOMINAL.lens}, {CAMERA_NOMINAL.shutter}. {CAMERA_NOMINAL.frame}, {CAMERA_NOMINAL.when}. That recovery-package line is not an exposure record for 22727.</p>
+              <h2>Frames</h2>
               <div className="obs-row">
-                {(["cx", "cy", "scale", "k1", "k2", "k3", "p1", "p2"] as const).map((key) => (
-                  <label className="obs-field" key={key}>{key}
-                    <input type="number" value={brown[key]} step={0.001} onChange={(e) => setBrown({ ...brown, [key]: Number(e.target.value) })} />
-                  </label>
+                <button type="button" className="obs-btn" data-on={comparison === "archival"} onClick={() => { setComparison("archival"); setEarthDisplay(false); void loadCatalog("nasa-archival", false); }}>Archival scan</button>
+                <button type="button" className="obs-btn" data-on={comparison === "nasa"} onClick={() => { setComparison("nasa"); setEarthDisplay(false); void loadCatalog("nasa-svs-30613", false); }}>NASA plate</button>
+                <button type="button" className="obs-btn" data-on={comparison === "native"} onClick={() => { setComparison("native"); setEarthDisplay(false); setShowCorrection(true); setFitFrame("corrected"); setWipe(1); }}>Native correction</button>
+                <button type="button" className="obs-btn" data-on={earthDisplay} onClick={() => {
+                  if (earthDisplay) { setEarthDisplay(false); setComparison(null); applyCamera(fitCamera()); return; }
+                  if (!plateCenters.earth || !frameRef.current) { setOpticsNote(plateCenters.earthNote); return; }
+                  const holder = frameRef.current;
+                  setComparison("earth-display");
+                  setEarthDisplay(true);
+                  applyCamera(panToPlace(
+                    { minX: 0, minY: 0, maxX: plateW, maxY: plateH, yDown: true },
+                    holder.clientWidth, holder.clientHeight,
+                    { zoom, panX: pan.x, panY: pan.y },
+                    plateCenters.earth,
+                    { x: holder.clientWidth / 2, y: holder.clientHeight / 2 },
+                  ));
+                }}>Earth-centered view</button>
+              </div>
+              <p className="obs-fine">The first three are the file. The fourth only pans. It never becomes the coordinate frame. Opening a plate returns the model to rectilinear, because a coefficient does not survive an unknown crop.</p>
+              <p className="obs-fine">Scan {fmt(plateCenters.scan.x, 1)}, {fmt(plateCenters.scan.y, 1)}. Principal {fmt(brown.cx, 1)}, {fmt(brown.cy, 1)}, {opticModel.principalRole === "assumed-scan-center" ? "assumed at the scan center" : "an assumption, not the scan center"}. {plateCenters.earth ? `Earth limb ${fmt(plateCenters.earth.x, 1)}, ${fmt(plateCenters.earth.y, 1)}, radius ${fmt(plateCenters.earth.r, 1)}, ${fmt(Math.hypot(plateCenters.earth.x - plateCenters.scan.x, plateCenters.earth.y - plateCenters.scan.y), 1)} px off the scan center.` : plateCenters.earthNote} Film frame center is unknown.</p>
+              <div className="obs-checks">
+                <label><input type="checkbox" checked={showPrincipal} onChange={(e) => setShowPrincipal(e.target.checked)} /> Principal point</label>
+                <label><input type="checkbox" checked={showScanCenter} onChange={(e) => setShowScanCenter(e.target.checked)} /> Scan center</label>
+                <label><input type="checkbox" checked={showEarthCenter} onChange={(e) => setShowEarthCenter(e.target.checked)} /> Earth disc</label>
+                <label><input type="checkbox" checked={showFilmCenter} onChange={(e) => setShowFilmCenter(e.target.checked)} /> Film frame</label>
+              </div>
+              <h2>Distortion</h2>
+              <p className="obs-fine">{authorityLine(opticModel)} {opticModel.family === "experimental" ? "Custom." : opticModel.family}</p>
+              <div className="obs-row">
+                {OPTICAL_FAMILIES.map((item) => (
+                  <button key={item.id} type="button" className="obs-btn" data-on={opticModel.family === item.id} data-family={item.id} onClick={() => useFamily(item.id)}>{item.label}</button>
                 ))}
               </div>
-              <p className="obs-fine">{opticsNote}</p>
+              <p className="obs-fine">{OPTICAL_FAMILIES.find((item) => item.id === opticModel.family)?.detail ?? "The numbers no longer match a demonstration."}</p>
+              <canvas ref={opticGridRef} className="obs-optic-grid" aria-label="Synthetic calibration grid" />
+              <p className="obs-fine">Synthetic grid in the plate's own pixels. It is not the NASA photograph. Brass is the distorted grid. A rectilinear model leaves it straight.</p>
               <div className="obs-row">
-                <button className="obs-btn" onClick={() => {
+                <button type="button" className="obs-btn" data-on={showCorrection} onClick={() => { setShowCorrection((v) => !v); setFitFrame("corrected"); setComparison(showCorrection ? null : "native"); }}>Apply to the photograph</button>
+                <button type="button" className="obs-btn" data-on={fitFrame === "observed"} onClick={() => setFitFrame("observed")}>Fit the native frame</button>
+                <button type="button" className="obs-btn" data-on={fitFrame === "corrected"} onClick={() => setFitFrame("corrected")}>Fit the corrected frame</button>
+              </div>
+              <label className="obs-field">Picture wipe, corrected to original
+                <input type="range" min={0} max={1} step={0.01} value={wipe} disabled={!opticPreview || fitFrame !== "corrected"} onChange={(e) => setWipe(Number(e.target.value))} />
+              </label>
+              <p className="obs-fine">The wipe is a picture. The fit follows the selected frame. Landmarks stay stored in native pixels. {opticLive ? "This fit is the inverse." : "This fit is the native raster."} {opticReport && !opticReport.invertible ? "The map is not invertible, so the raster is left alone." : ""}</p>
+              <details className="obs-advanced">
+                <summary>Brown–Conrady coefficients</summary>
+                <div className="obs-row">
+                  {(["cx", "cy", "scale", "k1", "k2", "k3", "p1", "p2"] as const).map((key) => (
+                    <label className="obs-field" key={key}>{key}
+                      <input type="number" value={brown[key]} step={key === "cx" || key === "cy" || key === "scale" ? 1 : 0.001} onChange={(e) => editBrown({ ...brown, [key]: Number(e.target.value) })} />
+                    </label>
+                  ))}
+                  <label className="obs-field">fx<input type="number" value={fx} step={1} onChange={(e) => { setFx(Number(e.target.value)); setRegDelta(null); }} /></label>
+                  <label className="obs-field">fy<input type="number" value={fy} step={1} onChange={(e) => { setFy(Number(e.target.value)); setRegDelta(null); }} /></label>
+                  {(["a", "b", "tx", "c", "d", "ty"] as const).map((key) => (
+                    <label className="obs-field" key={key}>affine {key}
+                      <input type="number" value={affine[key]} step={0.001} onChange={(e) => { setAffine({ ...affine, [key]: Number(e.target.value) }); setRegDelta(null); }} />
+                    </label>
+                  ))}
+                </div>
+                <p className="obs-fine">k1 negative is barrel in this forward map. cx, cy are the principal point in native pixels. They are not moved onto the Earth.</p>
+              </details>
+              <p className="obs-fine">{opticsNote}</p>
+              {opticReport ? (
+                <div className="obs-stat">
+                  <span>Optical sensitivity, this model against the identity</span>
+                  <strong>Displacement max {fmt(opticReport.maxDisplacementPx, 2)} px · RMS {fmt(opticReport.rmsDisplacementPx, 2)} px</strong>
+                  <strong>Checker edges RMS {fmt(opticReport.checkerRms * 100, 2)}% · invalid {fmt(opticReport.invalidFraction * 100, 1)}%</strong>
+                  <strong>Jacobian det {fmt(opticReport.minDet, 3)} to {fmt(opticReport.maxDet, 3)}{opticReport.folded ? " · folded" : ""}</strong>
+                  {opticReport.radial.map((row) => <p key={row.at} className="obs-fine">{row.at}: radial {fmt(row.radial, 3)}, tangential {fmt(row.tangential, 3)}</p>)}
+                  <p className="obs-fine">Radial and tangential scale are the optical map. They are not geographic Tissot indicatrices.</p>
+                </div>
+              ) : <p className="obs-fine">Rectilinear reference. Displacement is zero. The checker is square.</p>}
+              <button type="button" className="obs-btn" disabled={opticIdentity} onClick={() => {
+                const quiet = brownZero(plateW / 2, plateH / 2, Math.min(plateW, plateH) / 2);
+                const shared = {
+                  allowHistorical, ghosts: [] as { x: number; y: number }[], lambda, lonStep, latStep,
+                  showGraticule: false, showDeform: false, showField: true, weave: false, tissotMetric: "wgs84" as const,
+                  surface, quantity, normal, sigma, percentile, resolution: Math.min(resolution, 48), probeDeg, sphereRkm: sphereR,
+                  plateW, plateH, doLoo: true, brown: quiet, compare: null,
+                };
+                const placed = points.filter((p) => p.fit && (p.source === "visitor" || allowHistorical));
+                if (placed.length < 4) { setOpticsNote("Place at least four landmarks before comparing the registration. The optical grid above does not need them."); return; }
+                const original = computePlate({ ...shared, points });
+                const correctedPts = points.map((p) => { const q = opticalInverse(p, opticModel); return q ? { ...p, x: q.x, y: q.y } : p; });
+                const corrected = computePlate({ ...shared, points: correctedPts });
+                const snap = (sample: StageModel): RegistrationSnapshot => {
+                  let meanAbsH: number | null = null;
+                  if (sample.grid) {
+                    let sum = 0; let n = 0;
+                    for (const v of sample.grid.values) if (Number.isFinite(v)) { sum += Math.abs(v); n++; }
+                    meanAbsH = n ? sum / n : null;
+                  }
+                  const ellipses = sample.tissot?.samples ?? [];
+                  const finite = ellipses.filter((item) => Number.isFinite(item.anisotropy));
+                  return {
+                    looKm: sample.looRmseKm,
+                    meanAbsH,
+                    tissotAnisotropy: finite.length ? finite.reduce((sum, item) => sum + item.anisotropy, 0) / finite.length : null,
+                    tissotArea: ellipses.length ? ellipses.reduce((sum, item) => sum + item.areaScale, 0) / ellipses.length : null,
+                    landmarkRmsPx: sample.trainInvRmsPx,
+                  };
+                };
+                setRegDelta(registrationDelta(snap(original), snap(corrected)));
+              }}>Compare original and corrected registration</button>
+              {regDelta ? (
+                <div className="obs-stat">
+                  <span>Corrected minus original. Not a target.</span>
+                  <strong>LOO {fmt(regDelta.looKm, 2)} km · landmark RMS {fmt(regDelta.landmarkRmsPx, 3)} px</strong>
+                  <strong>Mean |H| {fmt(regDelta.meanAbsH, 5)} · Tissot anisotropy {fmt(regDelta.tissotAnisotropy, 4)}</strong>
+                  <strong>Tissot area {fmt(regDelta.tissotArea, 4)} · historical baseline {HISTORICAL_LOO_KM} km, unchanged</strong>
+                  <p className="obs-fine">{regDelta.note}</p>
+                </div>
+              ) : null}
+              {opticCue ? (
+                <div className="obs-stat">
+                  <span>Known surfaces, same warp</span>
+                  {opticCue.rows.map((row) => <strong key={row.cap}>{row.cap} H {fmt(row.H, 3)} · outline {fmt(row.radiusRatio, 3)}</strong>)}
+                  <p className="obs-fine">{opticCue.statement} <Link to="/observatory/higher-dimensional/hollow-genius">Hollow Genius</Link> is the face. The observer session is on Calibrate.</p>
+                </div>
+              ) : null}
+              <details className="obs-advanced">
+                <summary>Provenance</summary>
+                {OPTICAL_EVIDENCE.map((item) => <p key={item.id} className="obs-fine"><strong>{item.klass}</strong> · {item.parameter}: {item.value} {item.source}</p>)}
+              </details>
+              <div className="obs-row">
+                <button type="button" className="obs-btn" disabled={showCorrection} onClick={() => {
                   const baked = bakeBrown(points, brown, "apply");
                   commitPoints(baked.points);
-                  setOpticsNote(`Applied. Inverse round-trip ${baked.roundtrip.toExponential(2)} px. Experimental, not a Zeiss calibration.`);
-                }}>Apply to the plate</button>
-                <button className="obs-btn" onClick={() => {
+                  setOpticsNote(`Stored coordinates rewritten. Inverse round-trip ${baked.roundtrip.toExponential(2)} px. Experimental, not a Zeiss calibration.`);
+                }}>Rewrite stored coordinates</button>
+                <button type="button" className="obs-btn" disabled={showCorrection} onClick={() => {
                   const baked = bakeBrown(points, brown, "remove");
                   commitPoints(baked.points);
-                  setOpticsNote(`Removed. Forward round-trip ${baked.roundtrip.toExponential(2)} px.`);
-                }}>Remove from the plate</button>
-                <button className="obs-btn" onClick={() => { setBrown(brownZero(plateW / 2, plateH / 2, Math.min(plateW, plateH) / 2)); setOpticsNote("Coefficients reset to zero. The plate was not moved."); }}>Reset coefficients</button>
+                  setOpticsNote(`Stored coordinates rewritten back. Forward round-trip ${baked.roundtrip.toExponential(2)} px.`);
+                }}>Rewrite them back</button>
+                <button type="button" className="obs-btn" onClick={() => {
+                  const scale = Math.min(plateW, plateH) / 2;
+                  setBrown(brownZero(plateW / 2, plateH / 2, scale));
+                  setFx(scale);
+                  setFy(scale);
+                  setAffine(IDENTITY_AFFINE);
+                  setRegDelta(null);
+                  setOpticsNote("Rectilinear reference restored. Landmarks and the view were not moved.");
+                }}>Reset coefficients</button>
               </div>
+              <p className="obs-fine">{showCorrection ? "Rewriting is off while the live correction is on, so the warp is not applied twice." : "Rewriting changes stored pixels. The live correction does not."}</p>
             </section>
           ) : null}
           {tab === "metrics" ? (
@@ -1589,7 +1924,7 @@ export function Instrument({ returnTo = null }: { returnTo?: string | null }) {
               {stage.excess ? <p className="obs-fine">Angle sum {fmt(stage.excess.sum, 4)}°. Excess {fmt(stage.excess.excess, 4)}°. {stage.excess.note}</p> : <p className="obs-fine">Three excess vertices show the historical ellipsoid excess, labeled as not evidence.</p>}
               <div className="obs-checks">
                 <label><input type="checkbox" checked={compareOn} onChange={(e) => setCompareOn(e.target.checked)} /> Compare</label>
-                <label><input type="checkbox" checked={undistortB} onChange={(e) => setUndistortB(e.target.checked)} /> Undistort B</label>
+                <label><input type="checkbox" checked={undistortB} disabled={opticLive} onChange={(e) => setUndistortB(e.target.checked)} /> Undistort B</label>
               </div>
               <label className="obs-field">λ of model B<input type="number" value={lambdaB} step={0.01} onChange={(e) => setLambdaB(Number(e.target.value))} /></label>
               <div className="obs-row">
