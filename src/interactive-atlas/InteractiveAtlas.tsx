@@ -8,7 +8,7 @@ import { FairMap, WalkStick } from "./walk-ui";
 import { AtlasPresence } from "./npc/encounter";
 import { loadSave } from "./npc/persist";
 import { moonPrompt } from "./lunar-gate";
-import { KEEPER_ATTRIBUTION, KEEPER_VERSE, xtrinsicPrompt } from "./xtrinsic-station";
+import { KEEPER_ATTRIBUTION, KEEPER_VERSE, XTRINSIC_HREF, xtrinsicPrompt } from "./xtrinsic-station";
 import { courtPrompt } from "./court";
 import "./interactive-atlas.css";
 
@@ -349,7 +349,7 @@ export default function InteractiveAtlas() {
               <Link to="/observatory/higher-dimensional/hollow-genius?from=interactive-atlas" className="ia-enter" onClick={() => apiRef.current?.remember()}>
                 Enter Hollow Genius
               </Link>
-              <Link to="/observatory/apollo17?from=interactive-atlas" className="ia-enter" onClick={() => apiRef.current?.remember()}>
+              <Link to={XTRINSIC_HREF} className="ia-enter" onClick={() => apiRef.current?.remember()}>
                 Enter X-trinsic
               </Link>
             </div>
@@ -366,7 +366,7 @@ export default function InteractiveAtlas() {
                   Speak with the Keeper of the Normal
                 </button>
               )}
-              <Link to="/observatory/apollo17?from=interactive-atlas" className="ia-enter" onClick={() => apiRef.current?.remember()}>
+              <Link to={XTRINSIC_HREF} className="ia-enter" onClick={() => apiRef.current?.remember()}>
                 Enter the instrument
               </Link>
             </div>

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { Link } from "react-router-dom";
 import "./xtrinsic.css";
 import { CURVATURE_STOPS, applyPlateTransform, brownZero, type Brown } from "@/lib/a17/kernel";
 import { ARCHIVE, CAMERA_NOMINAL, CSV_SHA256, FRAMES, HISTORICAL_POINTS, SOLVER_SHA256, type FrameId } from "@/lib/a17/presets";
@@ -98,7 +99,7 @@ function tissotReadout(
   return `${chart}${tissotLine("Pointer", pointer, field.unit)}. ${tissotLine("Selected", mark, field.unit)}.`;
 }
 
-export function Instrument() {
+export function Instrument({ returnTo = null }: { returnTo?: string | null }) {
   const frameIds = Object.keys(FRAMES) as FrameId[];
   const [frameId, setFrameId] = useState<FrameId>("readme-3600");
   const frame = FRAMES[frameId];
@@ -1173,6 +1174,7 @@ export function Instrument() {
           <p className="obs-sub">The Cartographer's Frontier. Map the curvature yourself.</p>
         </div>
         <div className="obs-row">
+          {returnTo ? <Link to={returnTo} className="obs-btn">Return to Interactive Atlas</Link> : null}
           <button className="obs-btn" data-on={view === "plate"} onClick={() => setView("plate")}>Plate</button>
           <button className="obs-btn" data-on={view === "calibrate"} onClick={() => { setView("calibrate"); setTab("calibrate"); }}>Calibrate</button>
           <button className="obs-btn" data-on={view === "bench"} onClick={() => setView("bench")}>Known surfaces</button>

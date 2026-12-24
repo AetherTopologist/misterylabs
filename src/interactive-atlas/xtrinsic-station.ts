@@ -8,6 +8,9 @@ import * as THREE from "three";
 
 export const XTRINSIC = { x: 42, y: 0, z: 214, block: 3.8, reach: 14 };
 
+/** North station and the Court of Perception open this same instrument. */
+export const XTRINSIC_HREF = "/observatory/apollo17?from=interactive-atlas";
+
 export const QUARTET = [
   { id: "monge", quadrant: "Known known", name: "Monge", x: 0, z: -2.85 },
   { id: "columbia", quadrant: "Known unknown", name: "Columbia", x: 2.85, z: 0 },

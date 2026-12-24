@@ -1,6 +1,7 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { COURT, COURT_COPY, COURT_SIGN, GRAIL, courtPrompt } from "./court";
-import { MOTHER_HEARTH_DEDICATION, QUARTET, XTRINSIC } from "./xtrinsic-station";
+import { MOTHER_HEARTH_DEDICATION, QUARTET, XTRINSIC, XTRINSIC_HREF } from "./xtrinsic-station";
 import { LAYOUT, PATHS, PLACES, projectOut } from "./world";
 
 describe("Court of Perception", () => {
@@ -49,9 +50,12 @@ describe("Court of Perception", () => {
   it("keeps Mother Hearth's stele and records the dedication", () => {
     const mary = QUARTET.find((seat) => seat.id === "mary");
     expect(mary).toMatchObject({ name: "Mother Hearth", x: -2.85, z: 0 });
-    expect(MOTHER_HEARTH_DEDICATION).toContain("For Mary Ann, who made the world feel like home");
-    expect(MOTHER_HEARTH_DEDICATION).toContain("before I ever wondered about its shape.");
-    expect(MOTHER_HEARTH_DEDICATION).toContain("MrY Labs — Christmas 2026.");
+    expect(MOTHER_HEARTH_DEDICATION).toBe("For Mary Ann, who made the world feel like home\nbefore I ever wondered about its shape.\nMrY Labs — Christmas 2026.");
+    expect(XTRINSIC_HREF).toBe("/observatory/apollo17?from=interactive-atlas");
+    const atlas = readFileSync("src/interactive-atlas/InteractiveAtlas.tsx", "utf8");
+    expect(atlas.split("to={XTRINSIC_HREF}").length - 1).toBe(2);
+    expect(atlas).toContain('to="/observatory/higher-dimensional/hollow-genius?from=interactive-atlas"');
+    expect(COURT_COPY.grail).toMatch(/reserved/i);
   });
 
   it("does not let the walker stand inside the reserved plinth", () => {
