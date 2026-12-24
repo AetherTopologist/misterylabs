@@ -32,7 +32,7 @@ import {
   type CalibrationSpec, type IndicatrixScale, type ShadeKind,
 } from "@/lib/a17/calibration";
 import {
-  OBSERVER_LIMIT, buildBlock, exportTrials, scoreBlock, trialsToCsv,
+  OBSERVER_LIMIT, LEDGER_NOTE, buildBlock, exportTrials, imageClassUnique, scoreBlock, trialsToCsv,
   type Choice, type Stimulus, type TrialResponse,
 } from "@/lib/a17/observer";
 import {
@@ -1679,19 +1679,23 @@ export function Instrument() {
                           <strong>anisotropy {fmt(face.image?.anisotropy ?? null, 3)} · σmax {fmt(face.image?.sigmaMax ?? null, 4)} · σmin {fmt(face.image?.sigmaMin ?? null, 4)}</strong>
                         </div>
                         <p className="obs-fine">{face.equivalenceNote}</p>
+                        <p className="obs-fine">{imageClassUnique(activeStimulus.spec)
+                          ? "This picture separates the surfaces. The response can be compared with the hidden geometry."
+                          : "This picture does not uniquely support one class. Convex, concave, and planar are the same image. Whether the choice matches the hidden geometry is a separate record."}</p>
                         <p className="obs-fine">The block always includes an on-axis orthographic texture-only checker pair. Under that camera the convex cap, the concave cap, and the plane project to the same pixels. That fact is stated after a response, not before it.</p>
                       </>
                     ) : null}
                     {ledger ? (
                       <div className="obs-stat">
                         <span>Session ledger</span>
-                        <strong>Decided accuracy {ledger.accuracy == null ? "—" : `${Math.round(ledger.accuracy * 100)}%`} · {ledger.correct} correct of {ledger.n - ledger.indeterminate} decided</strong>
-                        <strong>Indeterminate {ledger.indeterminate} of {ledger.n} · concave called convex {ledger.concaveCalledConvex}</strong>
-                        <strong>Mean confidence when correct {ledger.confidenceWhenCorrect == null ? "—" : ledger.confidenceWhenCorrect.toFixed(2)} · when wrong {ledger.confidenceWhenWrong == null ? "—" : ledger.confidenceWhenWrong.toFixed(2)}</strong>
+                        <strong>Hidden geometry {ledger.accuracy == null ? "—" : `${Math.round(ledger.accuracy * 100)}%`} · {ledger.correct} matched of {ledger.n - ledger.indeterminate} decided</strong>
+                        <strong>Identifiable pictures {ledger.identifiableCorrect} of {ledger.identifiable}. Ambiguous pictures {ledger.ambiguous}, of which {ledger.ambiguousMatchedGeometry} also matched the hidden geometry.</strong>
+                        <strong>Indeterminate {ledger.indeterminate} of {ledger.n}. Concave called convex {ledger.concaveCalledConvex}. A tally of this block, not a characterization of the visitor.</strong>
+                        <strong>Mean confidence when an identifiable picture matched {ledger.confidenceWhenCorrect == null ? "—" : ledger.confidenceWhenCorrect.toFixed(2)} · when it was missed {ledger.confidenceWhenWrong == null ? "—" : ledger.confidenceWhenWrong.toFixed(2)}</strong>
                         {ledger.byFactor.map((row) => (
                           <strong key={row.factor}>{row.factor}: {row.correct}/{row.n}</strong>
                         ))}
-                        <p className="obs-fine">Confusion, rows are the known surface and columns are the response.</p>
+                        <p className="obs-fine">Confusion, rows are the known surface and columns are the response. {LEDGER_NOTE}</p>
                         {(["convex", "concave", "plane"] as const).map((truth) => (
                           <p key={truth} className="obs-fine">{truth}: convex {ledger.matrix[truth].convex}, concave {ledger.matrix[truth].concave}, planar {ledger.matrix[truth].plane}, indeterminate {ledger.matrix[truth].indeterminate}</p>
                         ))}

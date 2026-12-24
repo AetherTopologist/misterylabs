@@ -6,6 +6,7 @@
 import {
   CALIBRATION_DEFAULTS,
   materialRgb,
+  project,
   type CalibrationSpec,
   type CapKind,
 } from "./calibration";
@@ -60,6 +61,29 @@ const BASE: CalibrationSpec = {
 
 export function baselineSpec(truth: Truth, patch: Partial<CalibrationSpec> = {}): CalibrationSpec {
   return { ...BASE, ...patch, cap: truth, compare: false };
+}
+
+export function imageClassUnique(spec: CalibrationSpec): boolean {
+  if (spec.shade !== "texture") return true;
+  if (spec.normals || spec.indicatrices || spec.wireframe || spec.axes) return true;
+  const pts: [number, number][] = [
+    [spec.aperture * 0.4, spec.aperture * 0.15],
+    [0, spec.aperture * 0.5],
+    [-spec.aperture * 0.25, -spec.aperture * 0.2],
+  ];
+  const caps: Truth[] = ["convex", "concave", "plane"];
+  let compared = 0;
+  for (const [x, y] of pts) {
+    const shots = caps.map((cap) => project({ ...spec, cap, compare: false }, x, y));
+    const first = shots[0];
+    if (!first?.valid) return true;
+    for (const other of shots.slice(1)) {
+      if (!other?.valid) return true;
+      if (Math.hypot(first.u - other.u, first.v - other.v) > 1e-6) return true;
+    }
+    compared += 1;
+  }
+  return compared === 0;
 }
 
 function rngOf(seed: number): () => number {
@@ -119,7 +143,13 @@ export type Ledger = {
   n: number;
   correct: number;
   indeterminate: number;
+  /** Agreement with the hidden geometry among decided responses, including ambiguous pictures. */
   accuracy: number | null;
+  identifiable: number;
+  identifiableCorrect: number;
+  identifiableAccuracy: number | null;
+  ambiguous: number;
+  ambiguousMatchedGeometry: number;
   concaveCalledConvex: number;
   matrix: Record<Truth, Record<Choice, number>>;
   byFactor: { factor: string; n: number; correct: number }[];
@@ -138,6 +168,10 @@ export function scoreBlock(stimuli: Stimulus[], responses: TrialResponse[]): Led
   let correct = 0;
   let indeterminate = 0;
   let concaveCalledConvex = 0;
+  let identifiable = 0;
+  let identifiableCorrect = 0;
+  let ambiguous = 0;
+  let ambiguousMatchedGeometry = 0;
   let confRight = 0;
   let nRight = 0;
   let confWrong = 0;
@@ -150,29 +184,43 @@ export function scoreBlock(stimuli: Stimulus[], responses: TrialResponse[]): Led
     if (!CHOICES.includes(response.choice)) continue;
     matrix[stimulus.truth][response.choice] += 1;
     const hit = response.choice === stimulus.truth;
+    const unique = imageClassUnique(stimulus.spec);
     if (response.choice === "indeterminate") indeterminate += 1;
     else if (hit) correct += 1;
     if (stimulus.truth === "concave" && response.choice === "convex") concaveCalledConvex += 1;
-    if (response.choice !== "indeterminate") {
-      if (hit) {
-        confRight += response.confidence;
-        nRight += 1;
-      } else {
-        confWrong += response.confidence;
-        nWrong += 1;
+    if (unique) {
+      if (response.choice !== "indeterminate") {
+        identifiable += 1;
+        if (hit) {
+          identifiableCorrect += 1;
+          confRight += response.confidence;
+          nRight += 1;
+        } else {
+          confWrong += response.confidence;
+          nWrong += 1;
+        }
       }
+    } else {
+      ambiguous += 1;
+      if (response.choice !== "indeterminate" && hit) ambiguousMatchedGeometry += 1;
     }
     const bucket = factors.get(stimulus.factor) ?? { n: 0, correct: 0 };
     bucket.n += 1;
     if (hit) bucket.correct += 1;
     factors.set(stimulus.factor, bucket);
   }
-  const decided = nRight + nWrong;
+  const n = [...factors.values()].reduce((sum, item) => sum + item.n, 0);
+  const decided = n - indeterminate;
   return {
-    n: [...factors.values()].reduce((sum, item) => sum + item.n, 0),
+    n,
     correct,
     indeterminate,
     accuracy: decided > 0 ? correct / decided : null,
+    identifiable,
+    identifiableCorrect,
+    identifiableAccuracy: identifiable > 0 ? identifiableCorrect / identifiable : null,
+    ambiguous,
+    ambiguousMatchedGeometry,
     concaveCalledConvex,
     matrix,
     byFactor: [...factors.entries()].map(([factor, value]) => ({ factor, ...value })),
@@ -196,6 +244,7 @@ export type TrialRow = {
   aperture: number | null;
   texture: string | null;
   shade: string | null;
+  imageUnique: boolean | null;
 };
 
 export function exportTrials(stimuli: Stimulus[], responses: TrialResponse[]): TrialRow[] {
@@ -216,18 +265,22 @@ export function exportTrials(stimuli: Stimulus[], responses: TrialResponse[]): T
       aperture: stimulus?.spec.aperture ?? null,
       texture: stimulus?.spec.texture ?? null,
       shade: stimulus?.spec.shade ?? null,
+      imageUnique: stimulus ? imageClassUnique(stimulus.spec) : null,
     };
   });
 }
 
 export function trialsToCsv(rows: TrialRow[]): string {
-  const header = ["stimulusId", "factor", "truth", "choice", "confidence", "rtMs", "projection", "distance", "focal", "angleDeg", "radius", "aperture", "texture", "shade"] as const;
+  const header = ["stimulusId", "factor", "truth", "choice", "confidence", "rtMs", "projection", "distance", "focal", "angleDeg", "radius", "aperture", "texture", "shade", "imageUnique"] as const;
   const lines = [header.join(",")];
   for (const row of rows) {
     lines.push(header.map((key) => String(row[key] ?? "")).join(","));
   }
   return lines.join("\n");
 }
+
+export const LEDGER_NOTE =
+  "Agreement with the hidden geometry is not the same claim as whether the picture uniquely supported one class. On a geometrically ambiguous trial the convex cap, the concave cap, and the plane make the same image, so any of those three answers agrees with the picture. A mismatch with the hidden geometry on that trial is not a misreading. The count of concave surfaces called convex is a tally of this block only. It does not characterize a visitor as biased.";
 
 export const OBSERVER_LIMIT =
   "This is a local session on this page. It is not a validated psychological experiment and it is not a reproduction of Todd et al. (2007). Responses are not sent to a server and no personal information is asked for. A classification is a perception. Image anisotropy is the map. H, K, k1, and k2 are the surface. Those are three different claims.";
