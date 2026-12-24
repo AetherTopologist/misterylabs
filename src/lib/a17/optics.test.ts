@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { brownForward, brownZero } from "./kernel";
-import { familyModel, assembleModel, opticalForward, opticalInverse, mappingReport, warpRaster, scaleModel, panToPlace, centersFor, convexityCue, transformationChain, radialTangential, IDENTITY_AFFINE, isIdentityModel, type OpticalModel } from "./optics";
+import { familyModel, assembleModel, opticalForward, opticalInverse, opticalJacobian, mappingReport, warpRaster, scaleModel, panToPlace, centersFor, convexityCue, transformationChain, radialTangential, radialDisplacementPercent, sensitivityModel, surveyDomain, analyticalLandmarks, IDENTITY_AFFINE, isIdentityModel, REFERENCE_RADIUS_FRACTION, ROUNDTRIP_TOLERANCE_PX, SENSITIVITY_PERCENTS, JACOBIAN_SAMPLE_NOTE, type OpticalModel } from "./optics";
 import { HISTORICAL_LOO_KM, MEASURED_LIMB, OPTICAL_EVIDENCE } from "./provenance";
 import { NASA_ARCHIVAL, NASA_SVS } from "./plates";
 import { fitCamera } from "./viewport";
@@ -247,3 +247,252 @@ describe("what a warp is not", () => {
     expect(NASA_SVS.sha256).toBe("366c491fe1731be3f5dd2f511e2cb96a7eb9f61a0c34d69c1f4721cbd6f980fd");
   });
 });
+
+const OFF_AXIS = [
+  { x: 1800, y: 1800 },
+  { x: 2300, y: 1500 },
+  { x: 2800, y: 2100 },
+  { x: 900, y: 2600 },
+  { x: 500, y: 700 },
+  { x: 3100, y: 600 },
+  { x: 400, y: 3200 },
+  { x: 3300, y: 3000 },
+];
+
+describe("nonlinear alignment", () => {
+  it("recovers synthetic features after forward distortion and inverse correction", () => {
+    const corners = [
+      { x: 0, y: 0 },
+      { x: W - 1, y: 0 },
+      { x: 0, y: H - 1 },
+      { x: W - 1, y: H - 1 },
+    ];
+    const edge = [
+      { x: W / 2, y: 0 },
+      { x: W / 2, y: H - 1 },
+      { x: 0, y: H / 2 },
+      { x: W - 1, y: H / 2 },
+    ];
+    for (const family of ["pincushion", "mustache", "tangential", "film-scan"] as const) {
+      const m = model(family);
+      let worst = 0;
+      for (const p of [...OFF_AXIS, ...edge, ...corners]) {
+        const back = opticalInverse(opticalForward(p, m), m);
+        expect(back, `${family} ${p.x},${p.y}`).not.toBeNull();
+        worst = Math.max(worst, Math.hypot(back!.x - p.x, back!.y - p.y));
+      }
+      expect(worst, family).toBeLessThanOrEqual(ROUNDTRIP_TOLERANCE_PX);
+    }
+    const barrel = model("barrel");
+    let interiorWorst = 0;
+    for (const p of [...OFF_AXIS, ...edge]) {
+      const det = opticalJacobian(p, barrel).det;
+      expect(det, `${p.x},${p.y}`).toBeGreaterThan(0);
+      const back = opticalInverse(opticalForward(p, barrel), barrel);
+      expect(back).not.toBeNull();
+      interiorWorst = Math.max(interiorWorst, Math.hypot(back!.x - p.x, back!.y - p.y));
+    }
+    expect(interiorWorst).toBeLessThanOrEqual(ROUNDTRIP_TOLERANCE_PX);
+    for (const p of corners) {
+      expect(opticalJacobian(p, barrel).det).toBeLessThan(0);
+      const back = opticalInverse(opticalForward(p, barrel), barrel);
+      expect(back).not.toBeNull();
+      expect(Math.hypot(back!.x - p.x, back!.y - p.y)).toBeGreaterThan(1);
+    }
+  });
+
+  it("keeps painted features on the inverse-mapped landmark at several off-axis sites", () => {
+    const width = 96;
+    const height = 96;
+    const sites = [
+      { x: 48, y: 48 },
+      { x: 64, y: 40 },
+      { x: 30, y: 62 },
+      { x: 70, y: 70 },
+      { x: 22, y: 28 },
+      { x: 58, y: 20 },
+    ];
+    for (const family of ["barrel", "pincushion", "mustache", "tangential"] as const) {
+      const data = new Uint8ClampedArray(width * height * 4);
+      data.fill(0);
+      for (let i = 0; i < width * height; i++) data[i * 4 + 3] = 255;
+      sites.forEach((site, index) => {
+        const rgb = [40 + index * 30, 20 + index * 15, 80, 255];
+        for (let dy = -1; dy <= 1; dy++) {
+          for (let dx = -1; dx <= 1; dx++) {
+            const xx = site.x + dx;
+            const yy = site.y + dy;
+            const o = (yy * width + xx) * 4;
+            data[o] = rgb[0]!;
+            data[o + 1] = rgb[1]!;
+            data[o + 2] = rgb[2]!;
+            data[o + 3] = 255;
+          }
+        }
+      });
+      const before = data.slice();
+      const m = model(family, width, height);
+      const warped = warpRaster({ width, height, data }, m);
+      expect(warped.rejected, family).toBe(false);
+      expect(Array.from(data)).toEqual(Array.from(before));
+      sites.forEach((site, index) => {
+        const native = { x: site.x + 0.5, y: site.y + 0.5 };
+        const ideal = opticalInverse(native, m);
+        expect(ideal, family).not.toBeNull();
+        const moved = analyticalLandmarks([native], m, true)[0]!;
+        expect(moved.x).toBeCloseTo(ideal!.x, 6);
+        expect(moved.y).toBeCloseTo(ideal!.y, 6);
+        const ix = Math.round(ideal!.x - 0.5);
+        const iy = Math.round(ideal!.y - 0.5);
+        expect(ix).toBeGreaterThan(0);
+        expect(iy).toBeGreaterThan(0);
+        expect(ix).toBeLessThan(width - 1);
+        expect(iy).toBeLessThan(height - 1);
+        const o = (iy * width + ix) * 4;
+        expect(warped.data[o], `${family} site ${index}`).toBe(40 + index * 30);
+        expect(warped.data[o + 1]).toBe(20 + index * 15);
+      });
+    }
+  });
+
+  it("surveys corners and the boundary, and says what a sample cannot prove", () => {
+    for (const family of ["rectilinear", "pincushion", "mustache", "tangential", "film-scan"] as const) {
+      const survey = surveyDomain(model(family), W, H, 6);
+      expect(survey.coversCorners, family).toBe(true);
+      expect(survey.coversBoundary, family).toBe(true);
+      expect(survey.cornerSamples).toBe(4);
+      expect(survey.boundarySamples).toBeGreaterThan(8);
+      expect(survey.interiorSamples).toBeGreaterThan(8);
+      expect(survey.invertibleOnSamples, family).toBe(true);
+      expect(survey.maxRoundtripPx, family).toBeLessThanOrEqual(ROUNDTRIP_TOLERANCE_PX);
+      expect(survey.tolerancePx).toBe(ROUNDTRIP_TOLERANCE_PX);
+      expect(survey.jacobianStepPx).toBe(0.001);
+      expect(survey.note).toBe(JACOBIAN_SAMPLE_NOTE);
+      expect(survey.note.toLowerCase()).toContain("not a certificate");
+    }
+    const barrel = surveyDomain(model("barrel"), W, H, 6);
+    expect(barrel.coversCorners).toBe(true);
+    expect(barrel.foldedSamples).toBeGreaterThanOrEqual(4);
+    expect(barrel.invertibleOnSamples).toBe(false);
+    expect(barrel.maxRoundtripOnUnfoldedPx).toBeLessThanOrEqual(ROUNDTRIP_TOLERANCE_PX);
+    expect(barrel.note).toContain("0.001");
+    const folded = assembleModel({
+      family: "experimental",
+      brown: { ...brownZero(W / 2, H / 2, W / 2), k1: -3 },
+      fx: W / 2,
+      fy: H / 2,
+      affine: IDENTITY_AFFINE,
+      width: W,
+      height: H,
+    });
+    const bad = surveyDomain(folded, W, H, 6);
+    expect(bad.invertibleOnSamples).toBe(false);
+    expect(bad.foldedSamples).toBeGreaterThan(0);
+    expect(bad.note).toContain("0.001");
+  });
+});
+
+describe("radial percentage and sensitivity", () => {
+  it("reads zero on the rectilinear plate and the signed demonstration on barrel and pincushion", () => {
+    expect(radialDisplacementPercent(model("rectilinear"))).toBeCloseTo(0, 8);
+    const barrel = radialDisplacementPercent(model("barrel"))!;
+    const pinch = radialDisplacementPercent(model("pincushion"))!;
+    expect(barrel).toBeLessThan(0);
+    expect(pinch).toBeGreaterThan(0);
+    expect(pinch).toBeCloseTo(-barrel, 6);
+    const fraction = REFERENCE_RADIUS_FRACTION;
+    expect(barrel).toBeCloseTo(model("barrel").brown.k1 * fraction * fraction * 100, 6);
+  });
+
+  it("hits each sensitivity setpoint and does not call it a calibration", () => {
+    for (const magnitude of SENSITIVITY_PERCENTS) {
+      for (const sign of [1, -1]) {
+        const percent = magnitude * sign;
+        const m = sensitivityModel(percent, W, H);
+        expect(radialDisplacementPercent(m)).toBeCloseTo(percent, 6);
+        expect(m.brown.k2).toBe(0);
+        expect(m.brown.k3).toBe(0);
+        expect(m.brown.p1).toBe(0);
+        expect(m.brown.p2).toBe(0);
+        expect(m.authority).not.toBe("rectilinear-assumption");
+        expect(m.historicallyCalibrated).toBeUndefined();
+        const chain = transformationChain({
+          kind: "nasa-svs-30613",
+          sha256: NASA_SVS.sha256,
+          width: W,
+          height: H,
+          model: m,
+          analyticalFrame: "corrected",
+          correctionApplied: true,
+          earthDisplay: false,
+          zoom: 1,
+          panX: 0,
+          panY: 0,
+        });
+        expect(chain.optical.historicallyCalibrated).toBe(false);
+        expect(chain.publicationCrop.known).toBe(false);
+        expect(chain.centers.film).toBeNull();
+      }
+    }
+  });
+
+  it("keeps an earth-centered camera out of the analytical chain", () => {
+    const m = model("barrel");
+    const shared = {
+      kind: "nasa-svs-30613",
+      sha256: NASA_SVS.sha256,
+      width: W,
+      height: H,
+      model: m,
+      analyticalFrame: "observed" as const,
+      correctionApplied: false,
+      zoom: 1,
+    };
+    const native = transformationChain({ ...shared, earthDisplay: false, panX: 0, panY: 0 });
+    const earth = transformationChain({ ...shared, earthDisplay: true, panX: 80, panY: -30 });
+    expect(earth.display.earthCentered).toBe(true);
+    expect(earth.display.analytical).toBe(false);
+    expect(earth.optical).toEqual(native.optical);
+    expect(earth.landmarks).toBe(native.landmarks);
+    expect(earth.centers.principal).toEqual(native.centers.principal);
+    expect(earth.centers.film).toBeNull();
+    expect(earth.historicalLooKm).toBe(native.historicalLooKm);
+    expect(earth.historicalLooKm).toBe(418.8);
+    expect(earth.source.sha256).toBe(native.source.sha256);
+    const domain = { minX: 0, minY: 0, maxX: W, maxY: H, yDown: true as const };
+    const camera = fitCamera();
+    const panned = panToPlace(domain, 900, 700, camera, { x: 1802, y: 1796 }, { x: 450, y: 350 });
+    expect(panned.zoom).toBe(camera.zoom);
+    expect(panned).not.toHaveProperty("k1");
+    expect(analyticalLandmarks([{ x: 10, y: 20 }], m, false)).toEqual([{ x: 10, y: 20 }]);
+  });
+
+  it("registers every quick-experiment anchor to the corrected photograph", async () => {
+    const { EXPERIMENTS } = await import("./experiments");
+    const m = model("barrel");
+    const native = { x: 2500, y: 1400 };
+    const corrected = analyticalLandmarks([native], m, true)[0]!;
+    expect(Math.hypot(corrected.x - native.x, corrected.y - native.y)).toBeGreaterThan(1);
+    const back = opticalForward(corrected, m);
+    expect(Math.hypot(back.x - native.x, back.y - native.y)).toBeLessThanOrEqual(ROUNDTRIP_TOLERANCE_PX);
+    expect(EXPERIMENTS.map((item) => item.id)).toEqual([
+      "deformation", "photograph", "graticule", "checkerboard", "dots", "tissot", "curvature",
+    ]);
+    for (const item of EXPERIMENTS) {
+      expect(JSON.stringify(item.recipe)).not.toMatch(/k1|lambda|landmark|sha256/);
+    }
+  });
+
+  it("warps a preview-sized raster without rejecting the demonstration", () => {
+    for (const side of [360, 720]) {
+      const data = new Uint8ClampedArray(side * side * 4);
+      const started = performance.now();
+      const warped = warpRaster({ width: side, height: side, data }, model("barrel", side, side));
+      const ms = performance.now() - started;
+      expect(warped.rejected, String(side)).toBe(false);
+      expect(warped.width).toBe(side);
+      expect(ms, String(side)).toBeLessThan(2500);
+    }
+  });
+});
+

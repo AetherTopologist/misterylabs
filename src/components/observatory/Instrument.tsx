@@ -24,7 +24,7 @@ import { legendEnds } from "@/lib/a17/legend";
 import { paintFabric } from "@/lib/a17/fabric";
 import { ellipsePoint, type TissotMetric, type TissotSample } from "@/lib/a17/tissot";
 import {
-  EXPERIMENTS, STAGE_LEGEND, applyRecipe, experimentById, matchesRecipe, matchingExperiment, spacingDisclosure, stageLegendKind,
+  DEFAULT_EXPERIMENT, EXPERIMENTS, OPENING_VISUAL, STAGE_LEGEND, applyRecipe, experimentById, glyphGain, glyphStroke, matchesRecipe, matchingExperiment, spacingDisclosure, stageLegendKind,
   type ExperimentId, type ExperimentVisual,
 } from "@/lib/a17/experiments";
 import {
@@ -41,9 +41,9 @@ import {
   type Camera, type Domain, type Frame, type NavTool,
 } from "@/lib/a17/viewport";
 import {
-  IDENTITY_AFFINE, OPTICAL_FAMILIES, assembleModel, authorityLine, centersFor, convexityCue,
-  familyModel, gridLines, isIdentityModel, mappingReport, opticalForward, opticalInverse, panToPlace, registrationDelta,
-  scaleModel, transformationChain, warpRaster, type Affine2, type OpticalFamily, type RegistrationSnapshot,
+  IDENTITY_AFFINE, JACOBIAN_SAMPLE_NOTE, OPTICAL_FAMILIES, REFERENCE_RADIUS_FRACTION, SENSITIVITY_PERCENTS, analyticalLandmarks, assembleModel, authorityLine, centersFor, convexityCue,
+  familyModel, gridLines, isIdentityModel, mappingReport, opticalForward, opticalInverse, panToPlace, radialDisplacementPercent, registrationDelta,
+  scaleModel, sensitivityModel, surveyDomain, transformationChain, warpRaster, type Affine2, type OpticalFamily, type RegistrationSnapshot,
 } from "@/lib/a17/optics";
 import { HISTORICAL_LOO_KM, OPTICAL_EVIDENCE } from "@/lib/a17/provenance";
 
@@ -131,35 +131,44 @@ export function Instrument({ returnTo = null }: { returnTo?: string | null }) {
   const [expanded, setExpanded] = useState(false);
   const [navOpen, setNavOpen] = useState(true);
   const [directTouch, setDirectTouch] = useState(false);
-  const [loupe, setLoupe] = useState(false);
-  const [contours, setContours] = useState(false);
-  const [fieldOpacity, setFieldOpacity] = useState(0.62);
+  const [loupe, setLoupe] = useState(true);
+  const [pointDrag, setPointDrag] = useState(false);
+  const [contours, setContours] = useState(OPENING_VISUAL.contours);
+  const [fieldOpacity, setFieldOpacity] = useState(OPENING_VISUAL.fieldOpacity);
   const [coarse, setCoarse] = useState(false);
   const [spaceDown, setSpaceDown] = useState(false);
   const [layoutTick, setLayoutTick] = useState(0);
   const [archiveId, setArchiveId] = useState<string>(ARCHIVE[0].id);
   const [lambda, setLambda] = useState(0.01);
-  const [lonStep, setLonStep] = useState(2);
-  const [latStep, setLatStep] = useState(2);
-  const [showGraticule, setShowGraticule] = useState(true);
-  const [showChecker, setShowChecker] = useState(true);
-  const [showDots, setShowDots] = useState(true);
-  const [plateMode, setPlateMode] = useState<"photo" | "texture" | "both">("both");
-  const [fabricOpacity, setFabricOpacity] = useState(0.48);
-  const [lineWeight, setLineWeight] = useState(1.4);
-  const [dotSize, setDotSize] = useState(48);
-  const [showEllipses, setShowEllipses] = useState(true);
-  const [tissotMetric, setTissotMetric] = useState<TissotMetric>("wgs84");
-  const [tissotScale, setTissotScale] = useState<"absolute" | "normalized">("absolute");
-  const [tissotRadius, setTissotRadius] = useState(600);
-  const [ellipseOpacity, setEllipseOpacity] = useState(0.9);
-  const [ellipseColor, setEllipseColor] = useState("#e6c36a");
-  const [ellipseFill, setEllipseFill] = useState(false);
-  const [showAxes, setShowAxes] = useState(true);
-  const [showHull, setShowHull] = useState(true);
-  const [showDeform, setShowDeform] = useState(false);
-  const [showField, setShowField] = useState(true);
-  const [experimentId, setExperimentId] = useState<ExperimentId | null>(null);
+  const [lonStep, setLonStep] = useState(OPENING_VISUAL.lonStep);
+  const [latStep, setLatStep] = useState(OPENING_VISUAL.latStep);
+  const [showGraticule, setShowGraticule] = useState(OPENING_VISUAL.showGraticule);
+  const [showChecker, setShowChecker] = useState(OPENING_VISUAL.showChecker);
+  const [showDots, setShowDots] = useState(OPENING_VISUAL.showDots);
+  const [plateMode, setPlateMode] = useState<"photo" | "texture" | "both">(OPENING_VISUAL.plateMode);
+  const [fabricOpacity, setFabricOpacity] = useState(OPENING_VISUAL.fabricOpacity);
+  const [lineWeight, setLineWeight] = useState(OPENING_VISUAL.lineWeight);
+  const [dotSize, setDotSize] = useState(OPENING_VISUAL.dotSize);
+  const [showEllipses, setShowEllipses] = useState(OPENING_VISUAL.showEllipses);
+  const [tissotMetric, setTissotMetric] = useState<TissotMetric>(OPENING_VISUAL.tissotMetric);
+  const [tissotScale, setTissotScale] = useState<"absolute" | "normalized">(OPENING_VISUAL.tissotScale);
+  const [tissotRadius, setTissotRadius] = useState(OPENING_VISUAL.tissotRadius);
+  const [ellipseOpacity, setEllipseOpacity] = useState(OPENING_VISUAL.ellipseOpacity);
+  const [ellipseColor, setEllipseColor] = useState(OPENING_VISUAL.ellipseColor);
+  const [ellipseFill, setEllipseFill] = useState(OPENING_VISUAL.ellipseFill);
+  const [showAxes, setShowAxes] = useState(OPENING_VISUAL.showAxes);
+  const [showHull, setShowHull] = useState(OPENING_VISUAL.showHull);
+  const [showDeform, setShowDeform] = useState(OPENING_VISUAL.showDeform);
+  const [showGlyphs, setShowGlyphs] = useState(OPENING_VISUAL.showGlyphs);
+  const [glyphScale, setGlyphScale] = useState(OPENING_VISUAL.glyphScale);
+  const [glyphSize, setGlyphSize] = useState(OPENING_VISUAL.glyphSize);
+  const [glyphRadius, setGlyphRadius] = useState(OPENING_VISUAL.glyphRadius);
+  const [glyphOpacity, setGlyphOpacity] = useState(OPENING_VISUAL.glyphOpacity);
+  const [glyphColor, setGlyphColor] = useState(OPENING_VISUAL.glyphColor);
+  const [glyphOutline, setGlyphOutline] = useState(OPENING_VISUAL.glyphOutline);
+  const [glyphAxes, setGlyphAxes] = useState(OPENING_VISUAL.glyphAxes);
+  const [showField, setShowField] = useState(OPENING_VISUAL.showField);
+  const [experimentId, setExperimentId] = useState<ExperimentId | null>(DEFAULT_EXPERIMENT);
   const [experimentUndo, setExperimentUndo] = useState<ExperimentVisual | null>(null);
   const [surface, setSurface] = useState<SurfaceId>("residual");
   const [quantity, setQuantity] = useState<QuantityId>("H");
@@ -205,11 +214,13 @@ export function Instrument({ returnTo = null }: { returnTo?: string | null }) {
   );
   const visual = useMemo<ExperimentVisual>(() => ({
     plateMode, showGraticule, showChecker, showDots, showEllipses, showAxes, ellipseFill,
-    showField, contours, showHull, showDeform, lonStep, latStep, fabricOpacity, lineWeight, dotSize,
+    showField, contours, showHull, showDeform, showGlyphs, glyphScale, glyphSize, glyphRadius,
+    glyphOpacity, glyphColor, glyphOutline, glyphAxes, lonStep, latStep, fabricOpacity, lineWeight, dotSize,
     tissotMetric, tissotScale, tissotRadius, ellipseOpacity, ellipseColor, fieldOpacity, surface, quantity,
   }), [
     plateMode, showGraticule, showChecker, showDots, showEllipses, showAxes, ellipseFill,
-    showField, contours, showHull, showDeform, lonStep, latStep, fabricOpacity, lineWeight, dotSize,
+    showField, contours, showHull, showDeform, showGlyphs, glyphScale, glyphSize, glyphRadius,
+    glyphOpacity, glyphColor, glyphOutline, glyphAxes, lonStep, latStep, fabricOpacity, lineWeight, dotSize,
     tissotMetric, tissotScale, tissotRadius, ellipseOpacity, ellipseColor, fieldOpacity, surface, quantity,
   ]);
   const experimentCustom = experimentId != null && !matchesRecipe(visual, experimentById(experimentId).recipe);
@@ -223,7 +234,7 @@ export function Instrument({ returnTo = null }: { returnTo?: string | null }) {
   const [fitFrame, setFitFrame] = useState<"observed" | "corrected">("observed");
   const [wipe, setWipe] = useState(1);
   const [earthDisplay, setEarthDisplay] = useState(false);
-  const [showPrincipal, setShowPrincipal] = useState(true);
+  const [showPrincipal, setShowPrincipal] = useState(false);
   const [showScanCenter, setShowScanCenter] = useState(false);
   const [showEarthCenter, setShowEarthCenter] = useState(false);
   const [showFilmCenter, setShowFilmCenter] = useState(false);
@@ -282,6 +293,11 @@ export function Instrument({ returnTo = null }: { returnTo?: string | null }) {
     () => (opticIdentity ? null : mappingReport(opticModel, plateW, plateH)),
     [opticIdentity, opticModel, plateW, plateH],
   );
+  const opticSurvey = useMemo(
+    () => surveyDomain(opticModel, plateW, plateH, 6),
+    [opticModel, plateW, plateH],
+  );
+  const radialPercent = radialDisplacementPercent(opticModel);
   const opticCue = useMemo(
     () => (opticIdentity ? null : convexityCue(opticModel)),
     [opticIdentity, opticModel],
@@ -310,6 +326,16 @@ export function Instrument({ returnTo = null }: { returnTo?: string | null }) {
     setAffine(next.affine);
     setRegDelta(null);
     setOpticsNote(authorityLine(next));
+  }
+  function useSensitivity(percent: number) {
+    const next = sensitivityModel(percent, plateW, plateH);
+    setBrown(next.brown);
+    setFx(next.fx);
+    setFy(next.fy);
+    setAffine(next.affine);
+    setRegDelta(null);
+    const signed = `${percent > 0 ? "+" : ""}${percent}%`;
+    setOpticsNote(`Sensitivity experiment, ${signed} radial displacement at ${REFERENCE_RADIUS_FRACTION} of the normalization radius. Not a documented lens tolerance. The Brown–Conrady coefficients stay editable. historicallyCalibrated remains false.`);
   }
   function editBrown(next: Brown) {
     setBrown(next);
@@ -636,19 +662,17 @@ export function Instrument({ returnTo = null }: { returnTo?: string | null }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const analyticPoints = useMemo(() => {
-    if (!opticLive) return points;
-    return points.map((p) => {
-      const q = opticalInverse(p, opticModel);
-      return q ? { ...p, x: q.x, y: q.y } : p;
-    });
-  }, [points, opticLive, opticModel]);
+  const analyticPoints = useMemo(
+    () => analyticalLandmarks(points, opticModel, opticLive),
+    [points, opticLive, opticModel],
+  );
 
   const stage: StageModel = useMemo(() => {
     if (view === "bench") return computeBench({ bench, quantity, normal, R: benchR, resolution });
     if (view === "calibrate") return computeBench({ bench: "plane", quantity: "H", normal: 1, R: 1, resolution: 24 });
-    const ghostPts = !allowHistorical ? transformedGhosts(points, draft).map((g) => (opticLive ? opticalInverse(g, opticModel) ?? g : g)) : [];
+    const ghostPts = !allowHistorical ? analyticalLandmarks(transformedGhosts(points, draft), opticModel, opticLive) : [];
     const quiet = brownZero(plateW / 2, plateH / 2, Math.min(plateW, plateH) / 2);
+    const wantTissot = view === "plate" && (showEllipses || showGlyphs || plateMode !== "photo");
     return computePlate({
       points: view === "archive" ? [] : analyticPoints,
       allowHistorical: view !== "archive" && allowHistorical,
@@ -658,12 +682,12 @@ export function Instrument({ returnTo = null }: { returnTo?: string | null }) {
       showDeform: view === "plate" && showDeform,
       showField: view === "plate" && (showField || contours),
       weave: view === "plate" && plateMode !== "photo" && (showChecker || showDots),
-      tissotMetric: view === "plate" && plateMode !== "photo" ? tissotMetric : null,
+      tissotMetric: wantTissot ? tissotMetric : null,
       surface, quantity, normal, sigma, percentile, resolution, probeDeg, sphereRkm: sphereR,
       plateW, plateH, doLoo: view === "plate" && doLoo, brown: opticLive ? quiet : brown,
       compare: view === "plate" && compareOn ? { lambdaB, undistortB: opticLive ? false : undistortB, locked, maxAbs: bounds } : null,
     });
-  }, [view, bench, quantity, normal, benchR, resolution, points, analyticPoints, allowHistorical, draft, lambda, lonStep, latStep, showGraticule, showDeform, showField, contours, surface, sigma, percentile, probeDeg, sphereR, plateW, plateH, doLoo, brown, compareOn, lambdaB, undistortB, locked, bounds, plateMode, showChecker, showDots, tissotMetric, opticLive, opticModel]);
+  }, [view, bench, quantity, normal, benchR, resolution, points, analyticPoints, allowHistorical, draft, lambda, lonStep, latStep, showGraticule, showDeform, showField, contours, surface, sigma, percentile, probeDeg, sphereR, plateW, plateH, doLoo, brown, compareOn, lambdaB, undistortB, locked, bounds, plateMode, showChecker, showDots, showEllipses, showGlyphs, tissotMetric, opticLive, opticModel]);
 
   const opticStamp = `${opticPreview}|${fitFrame}|${wipe}|${showPrincipal}|${showScanCenter}|${showEarthCenter}|${showFilmCenter}|${brown.cx}|${brown.cy}|${brown.k1}|${brown.k2}|${brown.k3}|${brown.p1}|${brown.p2}|${brown.scale}|${fx}|${fy}|${affine.a}|${affine.b}|${affine.c}|${affine.d}|${affine.tx}|${affine.ty}`;
 
@@ -844,6 +868,51 @@ export function Instrument({ returnTo = null }: { returnTo?: string | null }) {
       }
       ctx.restore();
     }
+    if (showGlyphs && stage.tissot && (plateMode !== "photo" || showGlyphs)) {
+      const platePerScreen = Math.max(fr.s, 1e-6);
+      ctx.save();
+      ctx.globalAlpha = glyphOpacity;
+      ctx.lineWidth = 1.35;
+      for (const sample of stage.tissot.samples) {
+        const gain = glyphGain(sample, {
+          scale: glyphScale,
+          sizePx: glyphSize,
+          radius: glyphRadius,
+          metric: stage.tissot.metric,
+          platePerScreen,
+        });
+        const stroke = glyphStroke(sample.orientation, glyphColor);
+        ctx.setLineDash(stroke.dash);
+        ctx.strokeStyle = stroke.color;
+        ctx.lineWidth = stroke.warning ? 1.8 : 1.35;
+        if (glyphOutline) {
+          ctx.beginPath();
+          for (let i = 0; i <= 32; i++) {
+            const offset = ellipsePoint(sample, gain, (2 * Math.PI * i) / 32);
+            const q = toS(sample.x + offset.x, sample.y + offset.y);
+            if (i === 0) ctx.moveTo(q.x, q.y);
+            else ctx.lineTo(q.x, q.y);
+          }
+          ctx.closePath();
+          ctx.stroke();
+        }
+        if (glyphAxes) {
+          const major = ellipsePoint(sample, gain, 0);
+          const minor = ellipsePoint(sample, gain, Math.PI / 2);
+          const west = toS(sample.x - major.x, sample.y - major.y);
+          const east = toS(sample.x + major.x, sample.y + major.y);
+          const south = toS(sample.x - minor.x, sample.y - minor.y);
+          const north = toS(sample.x + minor.x, sample.y + minor.y);
+          ctx.beginPath();
+          ctx.moveTo(west.x, west.y);
+          ctx.lineTo(east.x, east.y);
+          ctx.moveTo(south.x, south.y);
+          ctx.lineTo(north.x, north.y);
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+    }
     ctx.strokeStyle = "rgba(196,164,106,0.9)";
     for (const qv of stage.quiver) {
       const p = toS(qv.x, qv.y);
@@ -851,26 +920,29 @@ export function Instrument({ returnTo = null }: { returnTo?: string | null }) {
       ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(t.x, t.y); ctx.stroke();
     }
     const compact = coarse || w < 900;
-    for (const g of stage.ghosts) {
-      const q = toS(g.x, g.y);
-      ctx.beginPath(); ctx.arc(q.x, q.y, compact ? 3 : 4, 0, Math.PI * 2);
-      ctx.strokeStyle = "rgba(183,28,28,0.95)"; ctx.stroke();
-    }
-    const mark = compact ? 2.4 : 3.4;
-    for (const p of points.filter((pt) => pt.source === "visitor" || allowHistorical)) {
-      const shown = shownPoint(p);
-      const q = toS(shown.x, shown.y);
-      const rad = p.id === selected ? mark + 1.4 : mark;
-      ctx.beginPath(); ctx.arc(q.x, q.y, rad, 0, Math.PI * 2);
-      ctx.fillStyle = p.withhold ? "#8e98a3" : "#c4a46a";
-      ctx.fill();
-      if (p.id === selected) {
-        ctx.strokeStyle = "#e6e1d6";
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.moveTo(q.x - 9, q.y); ctx.lineTo(q.x + 9, q.y);
-        ctx.moveTo(q.x, q.y - 9); ctx.lineTo(q.x, q.y + 9);
-        ctx.stroke();
+    const editingPoints = tool === "move" || tool === "place";
+    if (editingPoints) {
+      for (const g of stage.ghosts) {
+        const q = toS(g.x, g.y);
+        ctx.beginPath(); ctx.arc(q.x, q.y, compact ? 3 : 4, 0, Math.PI * 2);
+        ctx.strokeStyle = "rgba(183,28,28,0.95)"; ctx.stroke();
+      }
+      const mark = compact ? 2.4 : 3.4;
+      for (const p of points.filter((pt) => pt.source === "visitor" || allowHistorical)) {
+        const shown = shownPoint(p);
+        const q = toS(shown.x, shown.y);
+        const rad = p.id === selected ? mark + 1.4 : mark;
+        ctx.beginPath(); ctx.arc(q.x, q.y, rad, 0, Math.PI * 2);
+        ctx.fillStyle = p.withhold ? "#8e98a3" : "#c4a46a";
+        ctx.fill();
+        if (p.id === selected) {
+          ctx.strokeStyle = "#e6e1d6";
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(q.x - 9, q.y); ctx.lineTo(q.x + 9, q.y);
+          ctx.moveTo(q.x, q.y - 9); ctx.lineTo(q.x, q.y + 9);
+          ctx.stroke();
+        }
       }
     }
     if (compact && view === "plate") {
@@ -913,7 +985,7 @@ export function Instrument({ returnTo = null }: { returnTo?: string | null }) {
       ydown: domain.yDown ? "1" : "0",
     });
     paintLoupeRef.current();
-  }, [stage, image, view, zoom, pan, showHull, showField, contours, fieldOpacity, points, selected, allowHistorical, layoutTick, coarse, loupe, plateMode, showChecker, showDots, fabricOpacity, dotSize, lineWeight, plateW, plateH, showEllipses, tissotScale, tissotRadius, ellipseOpacity, ellipseColor, ellipseFill, showAxes, opticStamp, opticPreview, opticModel, fitFrame, wipe, showPrincipal, showScanCenter, showEarthCenter, showFilmCenter, plateCenters]);
+  }, [stage, image, view, zoom, pan, showHull, showField, contours, fieldOpacity, points, selected, allowHistorical, layoutTick, coarse, loupe, plateMode, showChecker, showDots, fabricOpacity, dotSize, lineWeight, plateW, plateH, showEllipses, tissotScale, tissotRadius, ellipseOpacity, ellipseColor, ellipseFill, showAxes, showGlyphs, glyphScale, glyphSize, glyphRadius, glyphOpacity, glyphColor, glyphOutline, glyphAxes, tool, opticStamp, opticPreview, opticModel, fitFrame, wipe, showPrincipal, showScanCenter, showEarthCenter, showFilmCenter, plateCenters]);
 
   useEffect(() => {
     const canvas = opticGridRef.current;
@@ -998,28 +1070,36 @@ export function Instrument({ returnTo = null }: { returnTo?: string | null }) {
         };
       }
       drag.current = null;
+      setPointDrag(false);
       return;
     }
     if (intent === "none") {
       drag.current = null;
+      setPointDrag(false);
       return;
     }
     if (intent === "select" && hit) {
       setSelected(hit.id);
       drag.current = null;
+      setPointDrag(false);
       return;
     }
     if (intent === "place" && wpt) {
       placeAt(wpt);
       drag.current = null;
+      setPointDrag(false);
       return;
     }
     if (intent === "move" && hit && wpt) {
       setSelected(hit.id);
       drag.current = { kind: "point", id: hit.id, lx: ev.clientX, ly: ev.clientY, snapshot: pointsRef.current.map((p) => ({ ...p })), moved: false };
+      setPointDrag(true);
       return;
     }
-    if (intent === "pan") drag.current = { kind: "pan", lx: ev.clientX, ly: ev.clientY };
+    if (intent === "pan") {
+      drag.current = { kind: "pan", lx: ev.clientX, ly: ev.clientY };
+      setPointDrag(false);
+    }
   }
 
   function onPointerMove(ev: ReactPointerEvent<HTMLCanvasElement>) {
@@ -1108,6 +1188,7 @@ export function Instrument({ returnTo = null }: { returnTo?: string | null }) {
       redoRef.current = [];
     }
     drag.current = null;
+    setPointDrag(false);
   }
 
   useEffect(() => {
@@ -1154,7 +1235,7 @@ export function Instrument({ returnTo = null }: { returnTo?: string | null }) {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, size, size);
     const hv = hoverRef.current;
-    if (!loupe || !hv || !image || view !== "plate") return;
+    if (!loupe || !pointDrag || !hv || !image || view !== "plate") return;
     const src = 72;
     ctx.drawImage(image, hv.x - src / 2, hv.y - src / 2, src, src, 0, 0, size, size);
     ctx.strokeStyle = "#e6e1d6";
@@ -1331,6 +1412,14 @@ export function Instrument({ returnTo = null }: { returnTo?: string | null }) {
     setContours(next.contours);
     setShowHull(next.showHull);
     setShowDeform(next.showDeform);
+    setShowGlyphs(next.showGlyphs);
+    setGlyphScale(next.glyphScale);
+    setGlyphSize(next.glyphSize);
+    setGlyphRadius(next.glyphRadius);
+    setGlyphOpacity(next.glyphOpacity);
+    setGlyphColor(next.glyphColor);
+    setGlyphOutline(next.glyphOutline);
+    setGlyphAxes(next.glyphAxes);
     setLonStep(next.lonStep);
     setLatStep(next.latStep);
     setFabricOpacity(next.fabricOpacity);
@@ -1368,7 +1457,7 @@ export function Instrument({ returnTo = null }: { returnTo?: string | null }) {
   }
 
   return (
-    <main className="obs" data-expanded={expanded} data-inspector={inspectorOpen} data-nav={navOpen} data-coarse={coarse} data-tool={tool} data-space={spaceDown} data-observer={observerOn ? (hideTruth ? "blind" : "open") : "off"} data-experiment={experimentId ?? "none"} data-custom={experimentCustom ? "true" : "false"} data-optic={opticModel.family} data-optic-frame={opticLive ? "corrected" : "observed"} data-earth-display={earthDisplay ? "true" : "false"} data-correction={opticPreview ? "true" : "false"}>
+    <main className="obs" data-expanded={expanded} data-inspector={inspectorOpen} data-nav={navOpen} data-coarse={coarse} data-tool={tool} data-space={spaceDown} data-observer={observerOn ? (hideTruth ? "blind" : "open") : "off"} data-experiment={experimentId ?? "none"} data-custom={experimentCustom ? "true" : "false"} data-optic={opticModel.family} data-optic-frame={opticLive ? "corrected" : "observed"} data-earth-display={earthDisplay ? "true" : "false"} data-correction={opticPreview ? "true" : "false"} data-glyphs={showGlyphs ? glyphScale : "off"}>
       <header className="obs-bar">
         <div>
           <p className="obs-kicker">MrYLabs Observatory · A17-R1</p>
@@ -1403,7 +1492,7 @@ export function Instrument({ returnTo = null }: { returnTo?: string | null }) {
                 onPointerCancel={endPointer}
                 onContextMenu={(ev) => ev.preventDefault()}
               />
-              {loupe && view === "plate" ? <canvas ref={loupeRef} className="obs-loupe" aria-hidden="true" /> : null}
+              {loupe && pointDrag && view === "plate" ? <canvas ref={loupeRef} className="obs-loupe" aria-hidden="true" /> : null}
               </>
             )}
             <div className="obs-pads" hidden={!navOpen || view !== "plate"}>
@@ -1519,7 +1608,7 @@ export function Instrument({ returnTo = null }: { returnTo?: string | null }) {
                 {experimentCustom ? "Custom. " : experimentId ? "" : "No preset. "}
                 {experimentId ? experimentById(experimentId).blurb : "Pick a starting picture. Landmarks, registration, λ, and the camera stay put."}
               </p>
-              <p className="obs-fine" data-spacing="true">{visual.showChecker || visual.showDots || visual.showGraticule || visual.showEllipses
+              <p className="obs-fine" data-spacing="true">{visual.showChecker || visual.showDots || visual.showGraticule || visual.showEllipses || visual.showGlyphs
                 ? spacingDisclosure(lonStep, latStep, stage.spacing)
                 : "No geographic texture is drawn. The step controls stay in Layers."}</p>
               <div className="obs-row">
@@ -1541,7 +1630,7 @@ export function Instrument({ returnTo = null }: { returnTo?: string | null }) {
                 <button className="obs-tool" data-on={tool === "move"} onClick={() => setTool("move")}>Move</button>
                 <button className="obs-tool" data-on={tool === "place"} onClick={() => setTool("place")}>Place</button>
               </div>
-              <p className="obs-fine">Desktop: wheel zooms at the cursor. Space-drag or the middle button pans. Arrows nudge the selected landmark by one plate pixel. Mobile: the joystick pans and +/− zoom about the center. One finger does not move the photograph unless direct touch is on.</p>
+              <p className="obs-fine">Desktop: wheel zooms at the cursor. Space-drag or the middle button pans. Arrows nudge the selected landmark by one plate pixel. Mobile: the joystick pans and +/− zoom about the center. One finger does not move the photograph unless direct touch is on. Registered landmarks stay hidden until Move or Place.</p>
               <div className="obs-row">
                 <button className="obs-btn" onClick={placeAtCenter}>Place point</button>
                 <button className="obs-btn" onClick={moveSelectedToCenter} disabled={!selected}>Move selected point</button>
@@ -1628,7 +1717,7 @@ export function Instrument({ returnTo = null }: { returnTo?: string | null }) {
                 <label><input type="checkbox" checked={contours} onChange={(e) => setContours(e.target.checked)} /> Contours</label>
                 <label><input type="checkbox" checked={showHull} onChange={(e) => setShowHull(e.target.checked)} /> Hull</label>
                 <label><input type="checkbox" checked={showDeform} onChange={(e) => setShowDeform(e.target.checked)} /> TPS − affine</label>
-                <label><input type="checkbox" checked={loupe} onChange={(e) => setLoupe(e.target.checked)} /> Loupe</label>
+                <label><input type="checkbox" checked={loupe} onChange={(e) => setLoupe(e.target.checked)} /> Loupe while editing</label>
               </div>
               <label className="obs-field">Regularization λ<input type="number" value={lambda} min={0} step={0.01} onChange={(e) => setLambda(Number(e.target.value))} /></label>
               <div className="obs-row">
@@ -1696,6 +1785,34 @@ export function Instrument({ returnTo = null }: { returnTo?: string | null }) {
               </label>
               <p className="obs-fine">{tissotScale === "normalized" ? "Normalized shape is on. Absolute scale is removed from the drawing only. The readout below still reports scale." : "Absolute scale is on. Ellipse size is the image of the reference circle."} {stage.tissot ? stage.tissot.note : "The ellipses appear once the landmarks are in the fit."}</p>
               <p className="obs-fine">{tissotReadout(stage, hover, points.find((p) => p.id === selected) ?? null)}</p>
+              <p className="obs-kicker">Principal deformation axes</p>
+              <div className="obs-checks">
+                <label><input type="checkbox" checked={showGlyphs} onChange={(e) => setShowGlyphs(e.target.checked)} /> Glyphs</label>
+                <label><input type="checkbox" checked={glyphOutline} onChange={(e) => setGlyphOutline(e.target.checked)} /> Ellipse outline</label>
+                <label><input type="checkbox" checked={glyphAxes} onChange={(e) => setGlyphAxes(e.target.checked)} /> Principal axes</label>
+              </div>
+              <label className="obs-field">Glyph drawing
+                <select value={glyphScale} onChange={(e) => setGlyphScale(e.target.value as "absolute" | "normalized")}>
+                  <option value="absolute">Absolute reference circle</option>
+                  <option value="normalized">Normalized major axis</option>
+                </select>
+              </label>
+              {glyphScale === "normalized" ? (
+                <label className="obs-field">Major radius (screen px)
+                  <input type="number" min={6} max={80} step={1} value={glyphSize} onChange={(e) => setGlyphSize(Number(e.target.value))} />
+                </label>
+              ) : (
+                <label className="obs-field">{tissotMetric === "raw" ? "Reference circle (degrees)" : "Reference circle (km)"}
+                  <input type="number" min={1} step={tissotMetric === "raw" ? 0.25 : 10} value={glyphRadius} onChange={(e) => setGlyphRadius(Number(e.target.value))} />
+                </label>
+              )}
+              <label className="obs-field">Glyph opacity
+                <input type="range" min={0.2} max={1} step={0.02} value={glyphOpacity} onChange={(e) => setGlyphOpacity(Number(e.target.value))} />
+              </label>
+              <label className="obs-field">Glyph color
+                <input type="color" value={glyphColor} onChange={(e) => setGlyphColor(e.target.value)} />
+              </label>
+              <p className="obs-fine">These are principal deformation axes of the geographic map. They reuse the Tissot singular values above. They are not principal curvatures and not stress axes. {glyphScale === "normalized" ? `Normalized to ${glyphSize} px. The reference circle stays ${glyphRadius} ${tissotMetric === "raw" ? "degrees" : "km"} and is not the drawing size.` : `Absolute size is the image of a ${glyphRadius} ${tissotMetric === "raw" ? "degree" : "km"} circle.`} A dashed gold glyph is a local orientation reversal, including when the ordinary glyphs are red. Fill stays off.</p>
               <label className="obs-field">Grid<input type="number" value={resolution} min={24} max={120} step={4} onChange={(e) => setResolution(Number(e.target.value))} /></label>
               {view === "bench" ? (
                 <>
@@ -1797,6 +1914,15 @@ export function Instrument({ returnTo = null }: { returnTo?: string | null }) {
                 ))}
               </div>
               <p className="obs-fine">{OPTICAL_FAMILIES.find((item) => item.id === opticModel.family)?.detail ?? "The numbers no longer match a demonstration."}</p>
+              <p className="obs-fine" data-radial="true">Radial displacement {radialPercent == null ? "—" : `${radialPercent.toFixed(2)}%`} at {Math.round(REFERENCE_RADIUS_FRACTION * 100)}% of the normalization radius ({fmt(REFERENCE_RADIUS_FRACTION * brown.scale, 1)} px). Positive is outward. This is not a historical tolerance.</p>
+              <div className="obs-row" role="group" aria-label="Radial sensitivity experiments">
+                {SENSITIVITY_PERCENTS.flatMap((magnitude) => [-magnitude, magnitude]).map((percent) => (
+                  <button key={percent} type="button" className="obs-btn" data-sensitivity={percent} onClick={() => useSensitivity(percent)}>
+                    {percent > 0 ? "+" : ""}{percent}%
+                  </button>
+                ))}
+              </div>
+              <p className="obs-fine">Sensitivity experiments. Each button sets k1 so the radial displacement at the declared radius matches the label, and clears k2, k3, p1, and p2. Not a Zeiss tolerance. The coefficients below stay editable.</p>
               <canvas ref={opticGridRef} className="obs-optic-grid" aria-label="Synthetic calibration grid" />
               <p className="obs-fine">Synthetic grid in the plate's own pixels. It is not the NASA photograph. Brass is the distorted grid. A rectilinear model leaves it straight.</p>
               <div className="obs-row">
@@ -1834,9 +1960,10 @@ export function Instrument({ returnTo = null }: { returnTo?: string | null }) {
                   <strong>Checker edges RMS {fmt(opticReport.checkerRms * 100, 2)}% · invalid {fmt(opticReport.invalidFraction * 100, 1)}%</strong>
                   <strong>Jacobian det {fmt(opticReport.minDet, 3)} to {fmt(opticReport.maxDet, 3)}{opticReport.folded ? " · folded" : ""}</strong>
                   {opticReport.radial.map((row) => <p key={row.at} className="obs-fine">{row.at}: radial {fmt(row.radial, 3)}, tangential {fmt(row.tangential, 3)}</p>)}
+                  <p className="obs-fine" data-domain-survey={opticSurvey.invertibleOnSamples ? "pass" : "fail"}>Sampled domain {opticSurvey.invertibleOnSamples ? "recovers" : "does not recover"} every one of {opticSurvey.samples} points ({opticSurvey.cornerSamples} corners, {opticSurvey.boundarySamples} boundary). Unfolded round trip {fmt(opticSurvey.maxRoundtripOnUnfoldedPx, 4)} px. Non-positive Jacobian samples {opticSurvey.foldedSamples}. {opticModel.family === "barrel" && opticSurvey.foldedSamples > 0 ? "The barrel demonstration folds at the extreme corners of a square frame. Those corners are not inverted. The coefficient was not changed to hide that." : ""} {JACOBIAN_SAMPLE_NOTE}</p>
                   <p className="obs-fine">Radial and tangential scale are the optical map. They are not geographic Tissot indicatrices.</p>
                 </div>
-              ) : <p className="obs-fine">Rectilinear reference. Displacement is zero. The checker is square.</p>}
+              ) : <p className="obs-fine" data-domain-survey={opticSurvey.invertibleOnSamples ? "pass" : "fail"}>Rectilinear reference. Displacement is zero. The checker is square. Sampled domain recovers {opticSurvey.samples} points. {JACOBIAN_SAMPLE_NOTE}</p>}
               <button type="button" className="obs-btn" disabled={opticIdentity} onClick={() => {
                 const quiet = brownZero(plateW / 2, plateH / 2, Math.min(plateW, plateH) / 2);
                 const shared = {

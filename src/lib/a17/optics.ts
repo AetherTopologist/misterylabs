@@ -5,7 +5,7 @@
  * The principal point is whatever the caller passes. It is never inferred from the Earth limb.
  */
 import { project, groundTruth, type CapKind } from "./calibration";
-import { brownForward, brownIsIdeal, type Brown, type XY } from "./kernel";
+import { brownForward, brownIsIdeal, brownZero, type Brown, type XY } from "./kernel";
 import { HISTORICAL_LOO_KM, MEASURED_LIMB, type KnownPlate } from "./provenance";
 import { frameOf, type Camera, type Domain } from "./viewport";
 
@@ -211,6 +211,161 @@ export function radialTangential(p: XY, m: OpticalModel): { radial: number; tang
   const tangential = Math.hypot(j.j00 * utx + j.j01 * uty, j.j10 * utx + j.j11 * uty);
   return { radial, tangential };
 }
+
+/**
+ * Declared radius for the percentage readout and the sensitivity setpoints.
+ * 0.70 of the Brown normalization radius (half the shorter frame side when the model is assembled that way).
+ */
+export const REFERENCE_RADIUS_FRACTION = 0.7;
+
+/** Interior and boundary recovery of a synthetic feature. Not a claim about the film. */
+export const ROUNDTRIP_TOLERANCE_PX = 1e-3;
+
+export const SENSITIVITY_PERCENTS = [0.1, 0.5, 1, 2, 5] as const;
+
+/**
+ * The Jacobian below is a forward difference. The survey visits corners, edges, and an interior lattice.
+ * A pass does not certify the open set between samples, and the difference can miss a fold narrower than its step.
+ */
+export const JACOBIAN_SAMPLE_NOTE =
+  "Invertibility here is a sampled check, not a certificate. The samples are the four corners, an edge lattice, and an interior lattice. The Jacobian is a forward difference of 0.001 px. A passing sample does not prove the map between the samples, and a fold narrower than the step can be missed.";
+
+/** Radial point displacement at the declared fraction of the normalization radius, in percent. Positive is outward. */
+export function radialDisplacementPercent(m: OpticalModel, fraction = REFERENCE_RADIUS_FRACTION): number | null {
+  const radius = fraction * m.brown.scale;
+  if (!(radius > 1e-9) || !Number.isFinite(radius)) return null;
+  const origin = { x: m.brown.cx, y: m.brown.cy };
+  const p = { x: origin.x + radius, y: origin.y };
+  const q = opticalForward(p, m);
+  const urx = 1;
+  const ury = 0;
+  const radial = (q.x - p.x) * urx + (q.y - p.y) * ury;
+  return (radial / radius) * 100;
+}
+
+/**
+ * Pure k1 that produces `percent` radial displacement at the declared reference radius.
+ * A sensitivity experiment. Not a historical lens tolerance, and not a Zeiss coefficient.
+ */
+export function sensitivityModel(percent: number, width: number, height: number): OpticalModel {
+  const fraction = REFERENCE_RADIUS_FRACTION;
+  const k1 = (percent / 100) / (fraction * fraction);
+  const scale = Math.min(width, height) / 2;
+  return assembleModel({
+    family: "experimental",
+    brown: { ...brownZero(width / 2, height / 2, scale), k1 },
+    fx: scale,
+    fy: scale,
+    affine: IDENTITY_AFFINE,
+    width,
+    height,
+  });
+}
+
+export type DomainKind = "corner" | "boundary" | "interior";
+
+export type DomainSurvey = {
+  samples: number;
+  cornerSamples: number;
+  boundarySamples: number;
+  interiorSamples: number;
+  lost: number;
+  foldedSamples: number;
+  maxRoundtripPx: number;
+  maxRoundtripOnUnfoldedPx: number;
+  unfoldedSamples: number;
+  minDet: number;
+  coversCorners: boolean;
+  coversBoundary: boolean;
+  tolerancePx: number;
+  jacobianStepPx: number;
+  invertibleOnSamples: boolean;
+  note: string;
+};
+
+/** Corners, the boundary, and an interior lattice. The note states what this does not prove. */
+export function surveyDomain(m: OpticalModel, width: number, height: number, n = 8): DomainSurvey {
+  const pts: { p: XY; kind: DomainKind }[] = [];
+  const x1 = Math.max(0, width - 1);
+  const y1 = Math.max(0, height - 1);
+  const corners = [
+    { x: 0, y: 0 },
+    { x: x1, y: 0 },
+    { x: 0, y: y1 },
+    { x: x1, y: y1 },
+  ];
+  for (const p of corners) pts.push({ p, kind: "corner" });
+  const edgeN = Math.max(2, n);
+  for (let i = 1; i < edgeN; i++) {
+    const t = i / edgeN;
+    pts.push({ p: { x: t * x1, y: 0 }, kind: "boundary" });
+    pts.push({ p: { x: t * x1, y: y1 }, kind: "boundary" });
+    pts.push({ p: { x: 0, y: t * y1 }, kind: "boundary" });
+    pts.push({ p: { x: x1, y: t * y1 }, kind: "boundary" });
+  }
+  const inner = Math.max(2, n);
+  for (let j = 1; j < inner; j++) {
+    for (let i = 1; i < inner; i++) {
+      pts.push({ p: { x: (i / inner) * x1, y: (j / inner) * y1 }, kind: "interior" });
+    }
+  }
+  let lost = 0;
+  let folded = 0;
+  let maxTrip = 0;
+  let unfoldedTrip = 0;
+  let unfolded = 0;
+  let minDet = Infinity;
+  for (const item of pts) {
+    const det = opticalJacobian(item.p, m).det;
+    const foldedHere = !Number.isFinite(det) || det <= 1e-4;
+    if (foldedHere) folded++;
+    else minDet = Math.min(minDet, det);
+    const q = opticalForward(item.p, m);
+    const back = opticalInverse(q, m);
+    if (!back) {
+      lost++;
+      continue;
+    }
+    const trip = Math.hypot(back.x - item.p.x, back.y - item.p.y);
+    maxTrip = Math.max(maxTrip, trip);
+    if (!foldedHere) {
+      unfolded++;
+      unfoldedTrip = Math.max(unfoldedTrip, trip);
+    }
+  }
+  const cornerSamples = pts.filter((item) => item.kind === "corner").length;
+  const boundarySamples = pts.filter((item) => item.kind === "boundary").length;
+  const interiorSamples = pts.filter((item) => item.kind === "interior").length;
+  const invertibleOnSamples = lost === 0 && folded === 0 && maxTrip <= ROUNDTRIP_TOLERANCE_PX && minDet > 1e-4;
+  return {
+    samples: pts.length,
+    cornerSamples,
+    boundarySamples,
+    interiorSamples,
+    lost,
+    foldedSamples: folded,
+    maxRoundtripPx: maxTrip,
+    maxRoundtripOnUnfoldedPx: unfoldedTrip,
+    unfoldedSamples: unfolded,
+    minDet: Number.isFinite(minDet) ? minDet : 0,
+    coversCorners: cornerSamples === 4,
+    coversBoundary: boundarySamples > 0,
+    tolerancePx: ROUNDTRIP_TOLERANCE_PX,
+    jacobianStepPx: 1e-3,
+    invertibleOnSamples,
+    note: JACOBIAN_SAMPLE_NOTE,
+  };
+}
+
+/** Stored landmarks move into the inverse-sampled frame. Identity when the correction is not live. */
+export function analyticalLandmarks<T extends XY>(points: T[], m: OpticalModel, corrected: boolean): T[] {
+  if (!corrected) return points;
+  return points.map((p) => {
+    const q = opticalInverse(p, m);
+    return q ? { ...p, x: q.x, y: q.y } : p;
+  });
+}
+
 
 export type MappingReport = {
   invertible: boolean;

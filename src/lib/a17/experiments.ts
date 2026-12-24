@@ -7,12 +7,15 @@ import type { TissotMetric } from "./tissot";
 import { CELL_CAP } from "./fabric";
 
 export type ExperimentId =
+  | "deformation"
   | "photograph"
   | "graticule"
   | "checkerboard"
   | "dots"
   | "tissot"
   | "curvature";
+
+export type GlyphScale = "normalized" | "absolute";
 
 export type ExperimentVisual = {
   plateMode: "photo" | "texture" | "both";
@@ -26,6 +29,16 @@ export type ExperimentVisual = {
   contours: boolean;
   showHull: boolean;
   showDeform: boolean;
+  showGlyphs: boolean;
+  glyphScale: GlyphScale;
+  /** Major-axis length of a normalized glyph, in screen pixels. Presentation only. */
+  glyphSize: number;
+  /** Absolute reference-circle radius. Kilometres on a metric indicatrix, degrees when raw. */
+  glyphRadius: number;
+  glyphOpacity: number;
+  glyphColor: string;
+  glyphOutline: boolean;
+  glyphAxes: boolean;
   lonStep: number;
   latStep: number;
   fabricOpacity: number;
@@ -61,9 +74,44 @@ const quiet: ExperimentRecipe = {
   contours: false,
   showHull: false,
   showDeform: false,
+  showGlyphs: false,
+  glyphScale: "absolute",
+  glyphSize: 6,
+  glyphRadius: 100,
+  glyphOpacity: 0.92,
+  glyphColor: "#d1242f",
+  glyphOutline: true,
+  glyphAxes: false,
 };
 
+/** Opening picture. Absolute 100 km is the reference circle; see the qualification note if the drawing scale changes. */
+export const DEFORMATION_REFERENCE_KM = 100;
+
 export const EXPERIMENTS: readonly ExperimentSpec[] = [
+  {
+    id: "deformation",
+    label: "Deformation",
+    blurb: "Photograph, a 5° checkerboard, and compact principal-deformation glyphs. The reference circle is 100 km. The opening drawing is normalized so the ratio stays readable. Not curvature, and not the full Tissot drawing.",
+    recipe: {
+      ...quiet,
+      plateMode: "both",
+      showChecker: true,
+      showGlyphs: true,
+      glyphAxes: true,
+      glyphScale: "normalized",
+      glyphRadius: DEFORMATION_REFERENCE_KM,
+      glyphSize: 6,
+      glyphOpacity: 0.92,
+      glyphColor: "#d1242f",
+      glyphOutline: true,
+      lonStep: 5,
+      latStep: 5,
+      fabricOpacity: 0.58,
+      lineWeight: 0.8,
+      tissotMetric: "wgs84",
+      ellipseFill: false,
+    },
+  },
   {
     id: "photograph",
     label: "Photograph",
@@ -177,6 +225,7 @@ const OVERLAYS = [
   "showChecker",
   "showDots",
   "showEllipses",
+  "showGlyphs",
   "showField",
   "contours",
   "showHull",
@@ -187,14 +236,15 @@ export function enabledOverlays(recipe: ExperimentRecipe): string[] {
   return OVERLAYS.filter((key) => recipe[key] === true);
 }
 
-export type LegendKind = "curvature" | "tissot" | "fabric" | "graticule" | "none";
+export type LegendKind = "curvature" | "tissot" | "deformation" | "fabric" | "graticule" | "none";
 
 export function stageLegendKind(state: Pick<
   ExperimentVisual,
-  "showField" | "contours" | "showEllipses" | "showChecker" | "showDots" | "showGraticule"
+  "showField" | "contours" | "showEllipses" | "showGlyphs" | "showChecker" | "showDots" | "showGraticule"
 >): LegendKind {
   if (state.showField || state.contours) return "curvature";
   if (state.showEllipses) return "tissot";
+  if (state.showGlyphs) return "deformation";
   if (state.showChecker || state.showDots) return "fabric";
   if (state.showGraticule) return "graticule";
   return "none";
@@ -202,10 +252,38 @@ export function stageLegendKind(state: Pick<
 
 export const STAGE_LEGEND: Record<Exclude<LegendKind, "curvature">, string> = {
   tissot: "Tissot indicatrices of the geographic map. Anisotropy here is not extrinsic curvature. A red stroke is a local reversal, not a negative determinant.",
+  deformation: "Principal deformation axes of the geographic map. The glyph uses the Tissot ratio and direction. It is not a principal curvature and not a stress axis. A dashed gold stroke is a local orientation reversal, even when the ordinary glyphs are red. Normalized size changes the drawing only.",
   fabric: "The weave is the inverse thin-plate map. A bent boundary is that warp, not physical extrinsic curvature. Red is a local reversal, not a negative determinant.",
   graticule: "Graticule of the inverse map. Red is a local orientation reversal against the north-up plate, not a negative determinant.",
   none: "Photograph only. Overlays are off. The fit is unchanged.",
 };
+
+/** Gold, dashed. Distinct from a red ordinary glyph, and not a curvature or stress warning. */
+export const REVERSAL_GLYPH_COLOR = "#f3e2a4";
+
+export function glyphStroke(
+  orientation: "expected" | "reversed" | "singular",
+  color: string,
+): { color: string; dash: number[]; warning: boolean } {
+  if (orientation === "reversed") return { color: REVERSAL_GLYPH_COLOR, dash: [3.5, 2.5], warning: true };
+  if (orientation === "singular") return { color: "#d4a017", dash: [1.5, 2], warning: true };
+  return { color, dash: [], warning: false };
+}
+
+/**
+ * Gain passed to the existing ellipse sampler.
+ * Normalized mode fixes the major axis in screen pixels. Absolute mode is the image of the reference circle.
+ * Neither mode edits σ.
+ */
+export function glyphGain(
+  sample: { sigmaMax: number },
+  opts: { scale: GlyphScale; sizePx: number; radius: number; metric: TissotMetric; platePerScreen: number },
+): number {
+  if (opts.scale === "normalized") {
+    return opts.sizePx / (Math.max(sample.sigmaMax, 1e-12) * Math.max(opts.platePerScreen, 1e-6));
+  }
+  return opts.metric === "raw" ? opts.radius : opts.radius * 1000;
+}
 
 function degrees(value: number): string {
   const rounded = Math.round(value * 1000) / 1000;
@@ -225,3 +303,47 @@ export function spacingDisclosure(
   }
   return `Requested ${requested}. Effective ${shown}. The weave stops at ${CELL_CAP} cells, so the grid was coarsened.`;
 }
+
+/** Previous unpreset workbench. Not the opening picture. */
+export const VISUAL_BLANK: ExperimentVisual = {
+  plateMode: "both",
+  showGraticule: true,
+  showChecker: true,
+  showDots: true,
+  showEllipses: true,
+  showAxes: true,
+  ellipseFill: false,
+  showField: true,
+  contours: false,
+  showHull: true,
+  showDeform: false,
+  showGlyphs: false,
+  glyphScale: "absolute",
+  glyphSize: 6,
+  glyphRadius: DEFORMATION_REFERENCE_KM,
+  glyphOpacity: 0.92,
+  glyphColor: "#d1242f",
+  glyphOutline: true,
+  glyphAxes: false,
+  lonStep: 2,
+  latStep: 2,
+  fabricOpacity: 0.48,
+  lineWeight: 1.4,
+  dotSize: 48,
+  tissotMetric: "wgs84",
+  tissotScale: "absolute",
+  tissotRadius: 600,
+  ellipseOpacity: 0.9,
+  ellipseColor: "#e6c36a",
+  fieldOpacity: 0.62,
+  surface: "residual",
+  quantity: "H",
+};
+
+export const DEFAULT_EXPERIMENT: ExperimentId = "deformation";
+
+export function openingVisual(): ExperimentVisual {
+  return applyRecipe(VISUAL_BLANK, experimentById(DEFAULT_EXPERIMENT).recipe);
+}
+
+export const OPENING_VISUAL: ExperimentVisual = openingVisual();
