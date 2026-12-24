@@ -128,6 +128,13 @@ export type StageModel = {
   excess: null | { angles: number[]; sum: number; excess: number; note: string };
   fabric: Fabric | null;
   tissot: TissotField | null;
+  /** Geographic step actually used for the graticule, the weave, and indicatrix nodes. */
+  spacing: null | {
+    requestedLonStep: number;
+    requestedLatStep: number;
+    lonStep: number;
+    latStep: number;
+  };
   sampleAt: (x: number, y: number) => { value: number; lon: number | null; lat: number | null } | null;
 };
 
@@ -155,6 +162,7 @@ const EMPTY: StageModel = {
   excess: null,
   fabric: null,
   tissot: null,
+  spacing: null,
   sampleAt: () => null,
 };
 
@@ -594,6 +602,12 @@ export function computePlate(opts: {
     excess,
     fabric,
     tissot,
+    spacing: {
+      requestedLonStep: gridLines.requestedLonStep,
+      requestedLatStep: gridLines.requestedLatStep,
+      lonStep: gridLines.lonStep,
+      latStep: gridLines.latStep,
+    },
     sampleAt,
   };
 }
