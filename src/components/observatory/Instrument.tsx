@@ -23,10 +23,18 @@ import { legendEnds } from "@/lib/a17/legend";
 import { paintFabric } from "@/lib/a17/fabric";
 import { ellipsePoint, type TissotMetric, type TissotSample } from "@/lib/a17/tissot";
 import {
+  EXPERIMENTS, STAGE_LEGEND, applyRecipe, experimentById, matchesRecipe, matchingExperiment, spacingDisclosure, stageLegendKind,
+  type ExperimentId, type ExperimentVisual,
+} from "@/lib/a17/experiments";
+import {
   CALIBRATION_DEFAULTS, CALIBRATION_LIMIT, HILL_BRUCE_1993, HILL_JOHNSTON_2007, TODD_2007,
   focalFromFov, fovFromFocal, paintCalibration, probeCalibration, summarize,
   type CalibrationSpec, type IndicatrixScale, type ShadeKind,
 } from "@/lib/a17/calibration";
+import {
+  OBSERVER_LIMIT, LEDGER_NOTE, buildBlock, exportTrials, imageClassUnique, scoreBlock, trialsToCsv,
+  type Choice, type Stimulus, type TrialResponse,
+} from "@/lib/a17/observer";
 import {
   fitCamera, frameOf, gestureIntent, isoSegments, nudgePlate, screenToWorld, zoomAbout,
   type Camera, type Domain, type Frame, type NavTool,
@@ -144,6 +152,8 @@ export function Instrument() {
   const [showHull, setShowHull] = useState(true);
   const [showDeform, setShowDeform] = useState(false);
   const [showField, setShowField] = useState(true);
+  const [experimentId, setExperimentId] = useState<ExperimentId | null>(null);
+  const [experimentUndo, setExperimentUndo] = useState<ExperimentVisual | null>(null);
   const [surface, setSurface] = useState<SurfaceId>("residual");
   const [quantity, setQuantity] = useState<QuantityId>("H");
   const [normal, setNormal] = useState<1 | -1>(1);
@@ -156,11 +166,47 @@ export function Instrument() {
   const [benchR, setBenchR] = useState(10);
   const [cal, setCal] = useState<CalibrationSpec>(CALIBRATION_DEFAULTS);
   const [calPointer, setCalPointer] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
+  const [observerOn, setObserverOn] = useState(false);
+  const [block, setBlock] = useState<Stimulus[] | null>(null);
+  const [trialIndex, setTrialIndex] = useState(0);
+  const [trialResponses, setTrialResponses] = useState<TrialResponse[]>([]);
+  const [deferReveal, setDeferReveal] = useState(false);
+  const [trialRevealed, setTrialRevealed] = useState(false);
+  const [confidence, setConfidence] = useState(70);
+  const trialOnset = useRef(0);
+  const answeredId = useRef<string | null>(null);
   const calibration = useMemo(() => summarize(cal), [cal]);
-  const calibrationProbe = useMemo(
-    () => (calPointer ? probeCalibration(cal, calPointer.w, calPointer.h, calPointer.x, calPointer.y) : null),
-    [cal, calPointer],
+  const activeStimulus = observerOn && block && block.length
+    ? block[Math.min(trialIndex, Math.max(0, block.length - 1))] ?? null
+    : null;
+  const observerDone = Boolean(observerOn && block && trialResponses.length >= block.length);
+  const hideTruth = Boolean(observerOn && activeStimulus && !trialRevealed && !observerDone);
+  const shown = useMemo(
+    () => summarize(activeStimulus ? activeStimulus.spec : cal),
+    [activeStimulus, cal],
   );
+  const face = observerOn && activeStimulus ? shown : calibration;
+  const ledger = observerOn && block && !hideTruth && trialResponses.length > 0 && (trialRevealed || observerDone)
+    ? scoreBlock(block, trialResponses)
+    : null;
+  const exportAllowed = Boolean(block && trialResponses.length > 0 && (observerDone || (!deferReveal && trialRevealed)));
+  const calibrationProbe = useMemo(
+    () => (calPointer && !hideTruth
+      ? probeCalibration(activeStimulus ? activeStimulus.spec : cal, calPointer.w, calPointer.h, calPointer.x, calPointer.y)
+      : null),
+    [cal, calPointer, activeStimulus, hideTruth],
+  );
+  const visual = useMemo<ExperimentVisual>(() => ({
+    plateMode, showGraticule, showChecker, showDots, showEllipses, showAxes, ellipseFill,
+    showField, contours, showHull, showDeform, lonStep, latStep, fabricOpacity, lineWeight, dotSize,
+    tissotMetric, tissotScale, tissotRadius, ellipseOpacity, ellipseColor, fieldOpacity, surface, quantity,
+  }), [
+    plateMode, showGraticule, showChecker, showDots, showEllipses, showAxes, ellipseFill,
+    showField, contours, showHull, showDeform, lonStep, latStep, fabricOpacity, lineWeight, dotSize,
+    tissotMetric, tissotScale, tissotRadius, ellipseOpacity, ellipseColor, fieldOpacity, surface, quantity,
+  ]);
+  const experimentCustom = experimentId != null && !matchesRecipe(visual, experimentById(experimentId).recipe);
+  const legendKind = stageLegendKind(visual);
   const [doLoo, setDoLoo] = useState(true);
   const [brown, setBrown] = useState<Brown>(brownZero(1800, 1800, 1800));
   const [opticsNote, setOpticsNote] = useState("Coefficients are zero. This is an ideal pinhole, not a lens calibration.");
@@ -711,11 +757,18 @@ export function Instrument() {
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    paintCalibration(ctx, w, h, cal);
+    const stimulus = observerOn && block ? block[Math.min(trialIndex, Math.max(0, block.length - 1))] ?? null : null;
+    const done = Boolean(observerOn && block && trialResponses.length >= block.length);
+    const blind = Boolean(observerOn && stimulus && !trialRevealed && !done);
+    paintCalibration(ctx, w, h, stimulus ? stimulus.spec : cal, blind);
     canvas.dataset.cssw = String(w);
     canvas.dataset.cssh = String(h);
     canvas.dataset.view = "calibrate";
-  }, [view, cal, layoutTick]);
+  }, [view, cal, layoutTick, observerOn, block, trialIndex, trialRevealed, trialResponses.length]);
+
+  useEffect(() => {
+    if (view === "calibrate" && observerOn && hideTruth) trialOnset.current = performance.now();
+  }, [view, observerOn, hideTruth, trialIndex]);
 
   function onPointerDown(ev: ReactPointerEvent<HTMLCanvasElement>) {
     if (view !== "plate") return;
@@ -914,7 +967,11 @@ export function Instrument() {
   const ward = guardian === "apollo" ? null : GUARDIANS.find((g) => g.id === guardian) ?? null;
   const wardLine = guardian === "monge" ? line : guardianLine(guardian, qual?.loo_rmse_km ?? stage.looRmseKm);
   const statusText = view === "calibrate"
-    ? "Calibration bench. Ground-truth curvature is not the image-plane distortion."
+    ? hideTruth
+      ? "Unlabeled stimulus. The picture is the only evidence."
+      : observerOn
+        ? "Observer session. A revealed surface is the calibration geometry, not a perception and not the image distortion."
+        : "Calibration bench. Ground-truth curvature is not the image-plane distortion."
     : registration === "loading"
     ? plateNote
     : sizeMismatch
@@ -995,6 +1052,60 @@ export function Instrument() {
     stickVec.current = { x: 0, y: 0, on: false };
     setStickUi({ x: 0, y: 0 });
   }
+  function startBlock() {
+    const seed = (Math.floor(Math.random() * 0x7fffffff) ^ (Date.now() >>> 0)) >>> 0;
+    answeredId.current = null;
+    setBlock(buildBlock(seed, 10));
+    setTrialIndex(0);
+    setTrialResponses([]);
+    setTrialRevealed(false);
+    setObserverOn(true);
+    setView("calibrate");
+    setTab("calibrate");
+  }
+  function classify(choice: Choice) {
+    if (!observerOn || !block || !activeStimulus || observerDone || trialRevealed) return;
+    if (answeredId.current === activeStimulus.id) return;
+    answeredId.current = activeStimulus.id;
+    const rtMs = trialOnset.current ? Math.round(performance.now() - trialOnset.current) : null;
+    const next = [...trialResponses, {
+      stimulusId: activeStimulus.id,
+      choice,
+      confidence: Math.min(1, Math.max(0, confidence / 100)),
+      rtMs,
+    }];
+    setTrialResponses(next);
+    if (deferReveal) {
+      if (trialIndex + 1 < block.length) setTrialIndex(trialIndex + 1);
+      setTrialRevealed(false);
+    } else {
+      setTrialRevealed(true);
+    }
+  }
+  function nextStimulus() {
+    if (!block || trialIndex + 1 >= block.length) return;
+    setTrialIndex(trialIndex + 1);
+    setTrialRevealed(false);
+  }
+  function leaveObserver() {
+    setObserverOn(false);
+    setTrialRevealed(false);
+  }
+  function downloadSession(kind: "csv" | "json") {
+    if (!block || !exportAllowed) return;
+    const rows = exportTrials(block, trialResponses);
+    const text = kind === "csv" ? trialsToCsv(rows) : JSON.stringify(rows, null, 2);
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([text], { type: kind === "csv" ? "text/csv" : "application/json" }));
+    a.download = kind === "csv" ? "observer-session.csv" : "observer-session.json";
+    a.click();
+  }
+  const answerChoices: { id: Choice; label: string }[] = [
+    { id: "convex", label: "Convex" },
+    { id: "concave", label: "Concave" },
+    { id: "plane", label: "Planar" },
+    { id: "indeterminate", label: "Indeterminate" },
+  ];
   function deleteSelected() {
     if (!selected) return;
     commitPoints(pointsRef.current.filter((p) => p.id !== selected));
@@ -1005,8 +1116,56 @@ export function Instrument() {
     commitPoints(pointsRef.current.map((p) => (p.id === selected ? { ...p, ...partial } : p)));
   }
 
+  function writeVisual(next: ExperimentVisual) {
+    setPlateMode(next.plateMode);
+    setShowGraticule(next.showGraticule);
+    setShowChecker(next.showChecker);
+    setShowDots(next.showDots);
+    setShowEllipses(next.showEllipses);
+    setShowAxes(next.showAxes);
+    setEllipseFill(next.ellipseFill);
+    setShowField(next.showField);
+    setContours(next.contours);
+    setShowHull(next.showHull);
+    setShowDeform(next.showDeform);
+    setLonStep(next.lonStep);
+    setLatStep(next.latStep);
+    setFabricOpacity(next.fabricOpacity);
+    setLineWeight(next.lineWeight);
+    setDotSize(next.dotSize);
+    setTissotMetric(next.tissotMetric);
+    setTissotScale(next.tissotScale);
+    setTissotRadius(next.tissotRadius);
+    setEllipseOpacity(next.ellipseOpacity);
+    setEllipseColor(next.ellipseColor);
+    setFieldOpacity(next.fieldOpacity);
+    setSurface(next.surface);
+    setQuantity(next.quantity);
+  }
+  function chooseExperiment(id: ExperimentId) {
+    if (experimentId === id) {
+      writeVisual(applyRecipe(visual, experimentById(id).recipe));
+      return;
+    }
+    setExperimentUndo(visual);
+    writeVisual(applyRecipe(visual, experimentById(id).recipe));
+    setExperimentId(id);
+    setView("plate");
+  }
+  function resetExperiment() {
+    if (!experimentId) return;
+    writeVisual(applyRecipe(visual, experimentById(experimentId).recipe));
+    setView("plate");
+  }
+  function restoreExperiment() {
+    if (!experimentUndo) return;
+    writeVisual(experimentUndo);
+    setExperimentId(matchingExperiment(experimentUndo));
+    setView("plate");
+  }
+
   return (
-    <main className="obs" data-expanded={expanded} data-inspector={inspectorOpen} data-nav={navOpen} data-coarse={coarse} data-tool={tool} data-space={spaceDown}>
+    <main className="obs" data-expanded={expanded} data-inspector={inspectorOpen} data-nav={navOpen} data-coarse={coarse} data-tool={tool} data-space={spaceDown} data-observer={observerOn ? (hideTruth ? "blind" : "open") : "off"} data-experiment={experimentId ?? "none"} data-custom={experimentCustom ? "true" : "false"}>
       <header className="obs-bar">
         <div>
           <p className="obs-kicker">MrYLabs Observatory · A17-R1</p>
@@ -1061,11 +1220,15 @@ export function Instrument() {
           </div>
           <div className="obs-legend">
             {view === "calibrate" ? (
+              hideTruth ? (
+                <p className="obs-fine">Unlabeled stimulus. Answer from the picture. Curvature stays hidden until you respond.</p>
+              ) : (
               <>
-                <p className="obs-fine">Ground truth at the apex: H {fmt(calibration.truth.H, 4)}, K {fmt(calibration.truth.K, 4)}, k1 {fmt(calibration.truth.k1, 4)}, k2 {fmt(calibration.truth.k2, 4)}.</p>
-                <p className="obs-fine">Image plane at the apex: anisotropy {calibration.image ? fmt(calibration.image.anisotropy, 3) : "—"}, σmax {calibration.image ? fmt(calibration.image.sigmaMax, 4) : "—"}, σmin {calibration.image ? fmt(calibration.image.sigmaMin, 4) : "—"}. Not the curvature.</p>
+                <p className="obs-fine">Ground truth at the apex: H {fmt(face.truth.H, 4)}, K {fmt(face.truth.K, 4)}, k1 {fmt(face.truth.k1, 4)}, k2 {fmt(face.truth.k2, 4)}.</p>
+                <p className="obs-fine">Image plane at the apex: anisotropy {face.image ? fmt(face.image.anisotropy, 3) : "—"}, σmax {face.image ? fmt(face.image.sigmaMax, 4) : "—"}, σmin {face.image ? fmt(face.image.sigmaMin, 4) : "—"}. Not the curvature.</p>
               </>
-            ) : (
+              )
+            ) : legendKind === "curvature" ? (
               <>
             <div className="obs-ramp" style={{ background: ramp }} />
             <div className="obs-legend-scale">
@@ -1076,37 +1239,92 @@ export function Instrument() {
             <p className="obs-fine">{legend.low} · {legend.mid} · {legend.high}</p>
             <p className="obs-fine" title={legend.caution}>{legend.normal} {stage.grid ? `Clipped ${(stage.grid.clip * 100).toFixed(1)}%.` : ""} {legend.caution}</p>
               </>
+            ) : (
+              <p className="obs-fine">{STAGE_LEGEND[legendKind]}</p>
             )}
           </div>
           <div className="obs-readout">
             {view === "calibrate" ? (
+              hideTruth ? (
+                <>
+                  <div><span>Stimulus</span><strong>{block ? `${Math.min(trialIndex + 1, block.length)} of ${block.length}` : "—"}</strong></div>
+                  <div><span>Task</span><strong>Unlabeled</strong></div>
+                  <div><span>Confidence</span><strong>{confidence}</strong></div>
+                </>
+              ) : (
               <>
-                <div><span>Pointer H</span><strong>{calibrationProbe ? fmt(calibrationProbe.truth.H, 4) : fmt(calibration.truth.H, 4)}</strong></div>
-                <div><span>Pointer K</span><strong>{calibrationProbe ? fmt(calibrationProbe.truth.K, 4) : fmt(calibration.truth.K, 4)}</strong></div>
-                <div><span>Image anisotropy</span><strong>{fmt((calibrationProbe?.image ?? calibration.image)?.anisotropy ?? null, 3)}</strong></div>
+                <div><span>Pointer H</span><strong>{calibrationProbe ? fmt(calibrationProbe.truth.H, 4) : fmt(face.truth.H, 4)}</strong></div>
+                <div><span>Pointer K</span><strong>{calibrationProbe ? fmt(calibrationProbe.truth.K, 4) : fmt(face.truth.K, 4)}</strong></div>
+                <div><span>Image anisotropy</span><strong>{fmt((calibrationProbe?.image ?? face.image)?.anisotropy ?? null, 3)}</strong></div>
               </>
+              )
             ) : (
               <>
             <div><span>Pointer</span><strong>{hover ? `${fmt(hover.x, 1)}, ${fmt(hover.y, 1)}` : "—"}</strong></div>
             <div><span>Lon / lat</span><strong>{hover?.lon != null ? `${fmt(hover.lon, 3)}°, ${fmt(hover.lat, 3)}°` : "—"}</strong></div>
-            <div><span>{stage.grid?.unit ?? "Value"}</span><strong>{fmt(hover?.value ?? null, 4)}</strong></div>
+            <div><span>{legendKind === "curvature" ? (stage.grid?.unit ?? "Value") : "Field"}</span><strong>{legendKind === "curvature" ? fmt(hover?.value ?? null, 4) : "off"}</strong></div>
               </>
             )}
           </div>
-          <div className="obs-row obs-stage-tools">
+          <div className="obs-row obs-stage-tools" data-answers={hideTruth ? "true" : "false"}>
+            {hideTruth ? (
+              <>
+                {answerChoices.map((item) => (
+                  <button key={item.id} type="button" className="obs-btn obs-answer" data-choice={item.id} onClick={() => classify(item.id)}>{item.label}</button>
+                ))}
+                <label className="obs-confidence">Confidence {confidence}
+                  <input aria-label="Confidence" type="range" min={0} max={100} value={confidence} onChange={(e) => setConfidence(Number(e.target.value))} />
+                </label>
+              </>
+            ) : (
+              <>
+            {observerOn && trialRevealed && !observerDone ? (
+              <button type="button" className="obs-btn obs-answer" onClick={nextStimulus}>Next stimulus</button>
+            ) : null}
             <button className="obs-btn" onClick={resetView}>Fit image</button>
             <button className="obs-btn" onClick={resetView}>Reset view</button>
             <button className="obs-btn" onClick={() => setNavOpen((v) => !v)}>{navOpen ? "Hide controls" : "Show controls"}</button>
             <button className="obs-btn" onClick={() => setInspectorOpen((v) => !v)}>{inspectorOpen ? "Hide inspector" : "Show inspector"}</button>
             <button className="obs-btn" onClick={undoPoints}>Undo</button>
             <button className="obs-btn" onClick={redoPoints}>Redo</button>
+              </>
+            )}
           </div>
         </section>
         <aside className="obs-rail">
-          <div className="obs-tabs" role="tablist">
+          <div className="obs-rail-head">
+            <div className="obs-experiments" role="region" aria-label="Quick experiments">
+              <p className="obs-kicker">Quick experiments</p>
+              <div className="obs-row" role="group" aria-label="Quick experiments">
+                {EXPERIMENTS.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className="obs-btn"
+                    data-on={experimentId === item.id && !experimentCustom}
+                    data-experiment={item.id}
+                    aria-pressed={experimentId === item.id && !experimentCustom}
+                    onClick={() => chooseExperiment(item.id)}
+                  >{item.label}</button>
+                ))}
+              </div>
+              <p className="obs-fine">
+                {experimentCustom ? "Custom. " : experimentId ? "" : "No preset. "}
+                {experimentId ? experimentById(experimentId).blurb : "Pick a starting picture. Landmarks, registration, λ, and the camera stay put."}
+              </p>
+              <p className="obs-fine" data-spacing="true">{visual.showChecker || visual.showDots || visual.showGraticule || visual.showEllipses
+                ? spacingDisclosure(lonStep, latStep, stage.spacing)
+                : "No geographic texture is drawn. The step controls stay in Layers."}</p>
+              <div className="obs-row">
+                <button type="button" className="obs-btn" disabled={!experimentId} onClick={resetExperiment}>Reset to preset</button>
+                <button type="button" className="obs-btn" disabled={!experimentUndo} onClick={restoreExperiment}>Restore previous</button>
+              </div>
+            </div>
+            <div className="obs-tabs" role="tablist">
             {TABS.map((item) => (
               <button key={item.id} className="obs-btn" role="tab" aria-selected={tab === item.id} data-on={tab === item.id} onClick={() => { setTab(item.id); if (item.id === "calibrate") setView("calibrate"); }}>{item.label}</button>
             ))}
+            </div>
           </div>
           {tab === "points" ? (
             <section className="obs-module">
@@ -1210,6 +1428,7 @@ export function Instrument() {
                 <label className="obs-field">Lon step<input type="number" value={lonStep} min={0.25} step={0.5} onChange={(e) => setLonStep(Number(e.target.value))} /></label>
                 <label className="obs-field">Lat step<input type="number" value={latStep} min={0.25} step={0.5} onChange={(e) => setLatStep(Number(e.target.value))} /></label>
               </div>
+              <p className="obs-fine" data-spacing="layers">{spacingDisclosure(lonStep, latStep, stage.spacing)}</p>
               <p className="obs-kicker">Cartographer's fabric</p>
               <label className="obs-field">Display
                 <select value={plateMode} onChange={(e) => setPlateMode(e.target.value as "photo" | "texture" | "both")}>
@@ -1425,6 +1644,74 @@ export function Instrument() {
             <section className="obs-module">
               <h2>Calibrate</h2>
               <p className="obs-fine">Convex cap, concave cap, and a plane. Same aperture, same curvature magnitude, same camera. The picture is the projection of the graph. It is not a drawing of a checkerboard.</p>
+              <div className="obs-module" data-observer-panel="true">
+                <h2>Observer</h2>
+                <p className="obs-fine">{OBSERVER_LIMIT}</p>
+                {!observerOn ? (
+                  <button type="button" className="obs-btn" onClick={startBlock}>Start an unlabeled block</button>
+                ) : (
+                  <>
+                    <p className="obs-fine">{observerDone ? "Block complete." : `Stimulus ${Math.min(trialIndex + 1, block?.length ?? 0)} of ${block?.length ?? 0}.`} {hideTruth ? "What is the surface? The picture is the only evidence." : trialRevealed ? "Revealed after the response." : ""}</p>
+                    <label className="obs-checks"><input type="checkbox" checked={deferReveal} disabled={trialResponses.length > 0} onChange={(e) => setDeferReveal(e.target.checked)} /> Defer reveals until the end of the block</label>
+                    {hideTruth ? (
+                      <div className="obs-row">
+                        {answerChoices.map((item) => (
+                          <button key={item.id} type="button" className="obs-btn obs-answer" data-choice={item.id} onClick={() => classify(item.id)}>{item.label}</button>
+                        ))}
+                        <label className="obs-confidence">Confidence {confidence}
+                          <input aria-label="Confidence" type="range" min={0} max={100} value={confidence} onChange={(e) => setConfidence(Number(e.target.value))} />
+                        </label>
+                      </div>
+                    ) : null}
+                    {trialRevealed && !observerDone ? (
+                      <button type="button" className="obs-btn" onClick={nextStimulus}>Next stimulus</button>
+                    ) : null}
+                    {observerOn && !hideTruth && activeStimulus ? (
+                      <>
+                        <p className="obs-fine">True surface: {activeStimulus.truth}. Condition: {activeStimulus.factor}. Projection {activeStimulus.spec.projection}, distance {fmt(activeStimulus.spec.distance, 2)}, focal {fmt(activeStimulus.spec.focal, 2)}, angle {fmt(activeStimulus.spec.angleDeg, 1)}°, radius {fmt(activeStimulus.spec.radius, 2)}, texture {activeStimulus.spec.texture}, {activeStimulus.spec.shade}.</p>
+                        <div className="obs-stat">
+                          <span>Known geometry, apex</span>
+                          <strong>H {fmt(face.truth.H, 4)} · K {fmt(face.truth.K, 4)}</strong>
+                          <strong>k1 {fmt(face.truth.k1, 4)} · k2 {fmt(face.truth.k2, 4)}</strong>
+                        </div>
+                        <div className="obs-stat">
+                          <span>Image plane, apex</span>
+                          <strong>anisotropy {fmt(face.image?.anisotropy ?? null, 3)} · σmax {fmt(face.image?.sigmaMax ?? null, 4)} · σmin {fmt(face.image?.sigmaMin ?? null, 4)}</strong>
+                        </div>
+                        <p className="obs-fine">{face.equivalenceNote}</p>
+                        <p className="obs-fine">{imageClassUnique(activeStimulus.spec)
+                          ? "This picture separates the surfaces. The response can be compared with the hidden geometry."
+                          : "This picture does not uniquely support one class. Convex, concave, and planar are the same image. Whether the choice matches the hidden geometry is a separate record."}</p>
+                        <p className="obs-fine">The block always includes an on-axis orthographic texture-only checker pair. Under that camera the convex cap, the concave cap, and the plane project to the same pixels. That fact is stated after a response, not before it.</p>
+                      </>
+                    ) : null}
+                    {ledger ? (
+                      <div className="obs-stat">
+                        <span>Session ledger</span>
+                        <strong>Hidden geometry {ledger.accuracy == null ? "—" : `${Math.round(ledger.accuracy * 100)}%`} · {ledger.correct} matched of {ledger.n - ledger.indeterminate} decided</strong>
+                        <strong>Identifiable pictures {ledger.identifiableCorrect} of {ledger.identifiable}. Ambiguous pictures {ledger.ambiguous}, of which {ledger.ambiguousMatchedGeometry} also matched the hidden geometry.</strong>
+                        <strong>Indeterminate {ledger.indeterminate} of {ledger.n}. Concave called convex {ledger.concaveCalledConvex}. A tally of this block, not a characterization of the visitor.</strong>
+                        <strong>Mean confidence when an identifiable picture matched {ledger.confidenceWhenCorrect == null ? "—" : ledger.confidenceWhenCorrect.toFixed(2)} · when it was missed {ledger.confidenceWhenWrong == null ? "—" : ledger.confidenceWhenWrong.toFixed(2)}</strong>
+                        {ledger.byFactor.map((row) => (
+                          <strong key={row.factor}>{row.factor}: {row.correct}/{row.n}</strong>
+                        ))}
+                        <p className="obs-fine">Confusion, rows are the known surface and columns are the response. {LEDGER_NOTE}</p>
+                        {(["convex", "concave", "plane"] as const).map((truth) => (
+                          <p key={truth} className="obs-fine">{truth}: convex {ledger.matrix[truth].convex}, concave {ledger.matrix[truth].concave}, planar {ledger.matrix[truth].plane}, indeterminate {ledger.matrix[truth].indeterminate}</p>
+                        ))}
+                      </div>
+                    ) : null}
+                    <div className="obs-row">
+                      <button type="button" className="obs-btn" disabled={!exportAllowed} onClick={() => downloadSession("csv")}>Export CSV</button>
+                      <button type="button" className="obs-btn" disabled={!exportAllowed} onClick={() => downloadSession("json")}>Export JSON</button>
+                      <button type="button" className="obs-btn" onClick={leaveObserver}>Leave observer</button>
+                      {observerDone ? <button type="button" className="obs-btn" onClick={startBlock}>Start another block</button> : null}
+                    </div>
+                  </>
+                )}
+              </div>
+              {observerOn ? null : (
+              <>
               <div className="obs-row">
                 <button className="obs-btn" onClick={() => setCal((c) => ({ ...c, projection: "orthographic", angleDeg: 0, compare: true, shade: "texture" }))}>Matched orthographic pair</button>
                 <button className="obs-btn" onClick={() => setCal((c) => ({ ...c, projection: "perspective", angleDeg: 0, compare: true, shade: "texture" }))}>Matched perspective pair</button>
@@ -1536,11 +1823,17 @@ export function Instrument() {
               <p className="obs-fine">{calibration.ambiguityNote}</p>
               <p className="obs-fine">On-axis orthographic separation {fmt(calibration.ambiguity.axisOrthographic, 4)}. On-axis perspective separation {fmt(calibration.ambiguity.axisPerspective, 4)}. Far perspective, distance 80, separation {fmt(calibration.ambiguity.farPerspective, 4)}. Orthographic at 40° separation {fmt(calibration.ambiguity.tiltedOrthographic, 4)}. Current camera {fmt(calibration.ambiguity.current, 4)}.</p>
               <p className="obs-fine">{cal.indicatrixScale === "normalized" ? "Normalized shape changes the drawing only. The σ numbers above keep their scale." : "Absolute scale draws the image of a circle of the stated object length."} {calibration.resolved.projection === "orthographic" ? "Orthographic magnification is not focal length." : "Focal length scales the perspective image. Distance changes the relief."}</p>
+              </>
+              )}
+              {hideTruth ? null : (
+              <>
               <p className="obs-fine">
                 <a href={TODD_2007.url}>{TODD_2007.authors} ({TODD_2007.year})</a>, {TODD_2007.journal} {TODD_2007.volume}, DOI {TODD_2007.doi}.
                 {" "}<a href={HILL_BRUCE_1993.url}>Hill and Bruce ({HILL_BRUCE_1993.year})</a> and <a href={HILL_JOHNSTON_2007.url}>Hill and Johnston ({HILL_JOHNSTON_2007.year})</a> are the hollow-face connection: a convexity preference when depth is ambiguous. Hollow Genius asks that question of a face. This bench only shows the matched caps.
               </p>
               <p className="obs-fine">{CALIBRATION_LIMIT}</p>
+              </>
+              )}
             </section>
           ) : null}
           {tab === "quartet" ? (
