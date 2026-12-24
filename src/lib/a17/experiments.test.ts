@@ -4,10 +4,16 @@ import { geographicGrid } from "./fabric";
 import { computePlate } from "./field";
 import { HISTORICAL_POINTS } from "./presets";
 import {
+  DEFAULT_EXPERIMENT,
+  DEFORMATION_REFERENCE_KM,
   EXPERIMENTS,
+  OPENING_VISUAL,
+  REVERSAL_GLYPH_COLOR,
   applyRecipe,
   enabledOverlays,
   experimentById,
+  glyphGain,
+  glyphStroke,
   matchesRecipe,
   matchingExperiment,
   spacingDisclosure,
@@ -27,6 +33,14 @@ const base: ExperimentVisual = {
   contours: false,
   showHull: true,
   showDeform: false,
+  showGlyphs: false,
+  glyphScale: "absolute",
+  glyphSize: 16,
+  glyphRadius: 100,
+  glyphOpacity: 0.92,
+  glyphColor: "#d1242f",
+  glyphOutline: true,
+  glyphAxes: false,
   lonStep: 2,
   latStep: 2,
   fabricOpacity: 0.48,
@@ -56,6 +70,7 @@ function historicalSpan() {
 describe("quick experiments", () => {
   it("gives each preset one picture and turns the others off", () => {
     expect(EXPERIMENTS.map((item) => item.id)).toEqual([
+      "deformation",
       "photograph",
       "graticule",
       "checkerboard",
@@ -63,6 +78,7 @@ describe("quick experiments", () => {
       "tissot",
       "curvature",
     ]);
+    expect(enabledOverlays(experimentById("deformation").recipe)).toEqual(["showChecker", "showGlyphs"]);
     expect(enabledOverlays(experimentById("photograph").recipe)).toEqual([]);
     expect(enabledOverlays(experimentById("graticule").recipe)).toEqual(["showGraticule"]);
     expect(enabledOverlays(experimentById("checkerboard").recipe)).toEqual(["showGraticule", "showChecker"]);
@@ -74,7 +90,60 @@ describe("quick experiments", () => {
       expect(item.recipe.showDeform).toBe(false);
       expect(item.recipe.contours).toBe(false);
       expect(item.recipe.showHull).toBe(false);
+      expect(item.recipe.showEllipses === true).toBe(item.id === "tissot");
+      expect(item.recipe.showGlyphs === true).toBe(item.id === "deformation");
     }
+  });
+
+  it("opens on the deformation picture and keeps glyphs off the other presets", () => {
+    const recipe = experimentById("deformation").recipe;
+    expect(DEFAULT_EXPERIMENT).toBe("deformation");
+    expect(matchesRecipe(OPENING_VISUAL, recipe)).toBe(true);
+    expect(matchingExperiment(OPENING_VISUAL)).toBe("deformation");
+    expect(recipe.plateMode).toBe("both");
+    expect(recipe.showChecker).toBe(true);
+    expect(recipe.showDots).toBe(false);
+    expect(recipe.showGraticule).toBe(false);
+    expect(recipe.showField).toBe(false);
+    expect(recipe.contours).toBe(false);
+    expect(recipe.showEllipses).toBe(false);
+    expect(recipe.ellipseFill).toBe(false);
+    expect(recipe.glyphAxes).toBe(true);
+    expect(recipe.glyphOutline).toBe(true);
+    expect(recipe.glyphScale).toBe("normalized");
+    expect(recipe.glyphSize).toBe(6);
+    expect(recipe.glyphRadius).toBe(DEFORMATION_REFERENCE_KM);
+    expect(recipe.tissotMetric).toBe("wgs84");
+    expect(recipe.lonStep).toBe(5);
+    expect(recipe.latStep).toBe(5);
+    expect(recipe.fabricOpacity).toBeGreaterThanOrEqual(0.55);
+    expect(recipe.fabricOpacity).toBeLessThanOrEqual(0.6);
+    expect(stageLegendKind(OPENING_VISUAL)).toBe("deformation");
+    const forbidden = ["lambda", "k1", "k2", "cx", "points", "sha256", "zoom", "panX"];
+    for (const item of EXPERIMENTS) {
+      for (const key of forbidden) expect(item.recipe).not.toHaveProperty(key);
+    }
+  });
+
+  it("draws a normalized glyph without changing the anisotropy it was given", () => {
+    const wide = { sigmaMax: 4, sigmaMin: 2, anisotropy: 2 };
+    const narrow = { sigmaMax: 8, sigmaMin: 2, anisotropy: 4 };
+    const opts = { scale: "normalized" as const, sizePx: 6, radius: 100, metric: "wgs84" as const, platePerScreen: 0.25 };
+    expect(wide.sigmaMax * glyphGain(wide, opts) * opts.platePerScreen).toBeCloseTo(6, 6);
+    expect(narrow.sigmaMax * glyphGain(narrow, opts) * opts.platePerScreen).toBeCloseTo(6, 6);
+    const absolute = glyphGain(wide, { ...opts, scale: "absolute", radius: 100 });
+    expect(absolute).toBe(100_000);
+    expect(glyphGain(narrow, { ...opts, scale: "absolute", radius: 100 })).toBe(absolute);
+    expect(wide.anisotropy).toBe(2);
+    const ordinary = glyphStroke("expected", "#d1242f");
+    const reversed = glyphStroke("reversed", "#d1242f");
+    expect(ordinary.color).toBe("#d1242f");
+    expect(ordinary.dash).toEqual([]);
+    expect(reversed.warning).toBe(true);
+    expect(reversed.color).toBe(REVERSAL_GLYPH_COLOR);
+    expect(reversed.color).not.toBe(ordinary.color);
+    expect(reversed.dash.length).toBeGreaterThan(0);
+    expect(glyphStroke("singular", "#d1242f").color).not.toBe("#d1242f");
   });
 
   it("starts the checkerboard at 3° and about 65% opacity, with a thin boundary", () => {
