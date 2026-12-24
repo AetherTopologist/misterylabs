@@ -441,6 +441,16 @@ const DEMO_CARDS: Array<{
     status: "A17-R1",
   },
   {
+    href: "/observatory/finger-lakes",
+    label: "Finger Lakes",
+    sub: "The Cartographer's Frontier II",
+    desc: "ISS031-E-123071, the historical landmark tables, and a partial limb. The photograph is not a disc, and the map is not a depth.",
+    accent: "text-sky-300/80",
+    border: "border-sky-500/20 hover:border-sky-500/40",
+    maturity: "Experimental",
+    status: "FLM-R0",
+  },
+  {
     href: "/observatory/triad",
     label: "TRIAD",
     sub: "Three-node coherence range",
