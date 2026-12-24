@@ -31,7 +31,7 @@ import {
   type LimbSample,
 } from "@/lib/flm/limb";
 import { DEFORMATION_COLUMNS, MODEL_BOUNDARY, RESERVED_MODEL } from "@/lib/flm/model";
-import { OPENING, buildFingerPlate, deformationGlyph, type PlatePoint } from "@/lib/flm/plate";
+import { OPENING, SUPPORT_NOTE, FRAME_WARNING, buildFingerPlate, deformationGlyph, type PlateExtent, type PlatePoint } from "@/lib/flm/plate";
 import { EVIDENCE, FRAME_ID, HISTORICAL_CIRCLE, HISTORICAL_LOO_LAMBDA, NASA_SHA256, PLATE_SHA256, PLATE_URL, UNRESOLVED } from "@/lib/flm/provenance";
 import { registrationVerdict } from "@/lib/flm/registration";
 import { FIELD_NOTES } from "@/lib/flm/story";
@@ -74,6 +74,7 @@ export function FingerLakes({ returnTo }: { returnTo: string | null }) {
   const [marks, setMarks] = useState<Mark[]>(() => cloneSet("control_points.csv"));
   const [selected, setSelected] = useState<string | null>(null);
   const [step, setStep] = useState<(typeof STEPS)[number]>(0.5);
+  const [extent, setExtent] = useState<PlateExtent>("supported");
   const [lambda, setLambda] = useState(OPENING.lambda);
   const [tab, setTab] = useState<Tab>("map");
   const [tool, setTool] = useState<Tool>("navigate");
@@ -89,7 +90,7 @@ export function FingerLakes({ returnTo }: { returnTo: string | null }) {
 
   const live = corrected && !isIdentityModel(optic);
   const shown = useMemo(() => analyticalLandmarks(marks, optic, live), [marks, optic, live]);
-  const plate = useMemo(() => buildFingerPlate(shown, { lonStep: step, latStep: step, lambda }), [shown, step, lambda]);
+  const plate = useMemo(() => buildFingerPlate(shown, { lonStep: step, latStep: step, lambda, extent }), [shown, step, lambda, extent]);
   const pool = limbKind === "cloud-boundary" ? cloud : samples.filter((sample) => sample.kind === limbKind);
   const limbFit = useMemo(() => (pool.length >= 6 ? fitLimb(pool, pool.length <= 80) : null), [pool]);
   const uvCount = useMemo(() => uvGrid(HISTORICAL_MODEL, FRAME.width, FRAME.height).length, []);
@@ -196,12 +197,26 @@ export function FingerLakes({ returnTo }: { returnTo: string | null }) {
     }
     if (plate) {
       ctx.save();
-      ctx.globalAlpha = 0.92;
-      for (const sample of plate.tissot.samples) {
+      ctx.strokeStyle = "rgba(196,164,106,0.9)";
+      ctx.lineWidth = 1.25;
+      ctx.setLineDash([5, 4]);
+      ctx.beginPath();
+      plate.support.image.forEach((point, index) => {
+        const q = toS(point.x, point.y);
+        if (index === 0) ctx.moveTo(q.x, q.y);
+        else ctx.lineTo(q.x, q.y);
+      });
+      ctx.closePath();
+      ctx.stroke();
+      ctx.restore();
+      const drawGlyph = (
+        sample: { x: number; y: number; sigmaMax: number; orientation: "expected" | "reversed" | "singular" },
+        stroke: { color: string; dash: number[]; warning: boolean },
+      ) => {
         const drawn = deformationGlyph(sample, Math.max(fr.s, 1e-6), cssW);
-        ctx.setLineDash(drawn.stroke.dash);
-        ctx.strokeStyle = drawn.stroke.color;
-        ctx.lineWidth = drawn.stroke.warning ? 1.8 : 1.35;
+        ctx.setLineDash(stroke.dash);
+        ctx.strokeStyle = stroke.color;
+        ctx.lineWidth = stroke.warning ? 1.5 : 1.35;
         ctx.beginPath();
         for (let i = 0; i <= 28; i++) {
           const offset = ellipsePoint(sample, drawn.gain, (2 * Math.PI * i) / 28);
@@ -218,7 +233,12 @@ export function FingerLakes({ returnTo }: { returnTo: string | null }) {
         ctx.moveTo(west.x, west.y);
         ctx.lineTo(east.x, east.y);
         ctx.stroke();
-      }
+      };
+      ctx.save();
+      ctx.globalAlpha = 0.92;
+      for (const sample of plate.tissot.samples) drawGlyph(sample, deformationGlyph(sample, Math.max(fr.s, 1e-6), cssW).stroke);
+      ctx.globalAlpha = 0.7;
+      for (const sample of plate.extrapolatedGlyphs) drawGlyph(sample, { color: "#8e98a3", dash: [3, 3], warning: true });
       ctx.restore();
     }
     if (showLimb) {
@@ -449,7 +469,10 @@ export function FingerLakes({ returnTo }: { returnTo: string | null }) {
             onPointerUp={onPointerUp}
             onWheel={onWheel}
           />
-          <p className="flm-legend" data-spacing="true">Principal deformation axes of the geographic map. Not curvature. {spacing}</p>
+          <p className="flm-legend" data-spacing="true">
+            Principal deformation axes of the geographic map. Not curvature. {spacing}
+            {plate?.warning ? ` ${plate.warning}` : ""}
+          </p>
         </div>
         <aside className="flm-side">
           <div className="flm-tabs" role="tablist">
@@ -470,6 +493,12 @@ export function FingerLakes({ returnTo }: { returnTo: string | null }) {
                 </select>
               </label>
               <p data-spacing="true">{spacing}</p>
+              <p className="muted">{SUPPORT_NOTE}</p>
+              <label className="row">
+                <input type="checkbox" checked={extent === "frame"} onChange={(event) => setExtent(event.target.checked ? "frame" : "supported")} />
+                Show full-frame extrapolation
+              </label>
+              {plate?.warning ? <p className="warn">{FRAME_WARNING}</p> : null}
               <label>
                 TPS λ
                 <input type="number" step="0.001" min={0} value={lambda} onChange={(event) => setLambda(Number(event.target.value))} />

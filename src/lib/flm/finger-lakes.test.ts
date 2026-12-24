@@ -3,12 +3,13 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { HISTORICAL_POINTS } from "../a17/presets";
 import { HISTORICAL_LOO_KM } from "../a17/provenance";
-import { analyticalLandmarks, familyModel, isIdentityModel } from "../a17/optics";
+import { analyticalLandmarks, familyModel, isIdentityModel, mappingReport } from "../a17/optics";
+import { pointInPoly } from "../a17/kernel";
 import { CONTROL_SETS, HISTORICAL_LOO, controlSet } from "./datasets";
 import { compareHistoricalLoo, historicalLooRmseKm, leaveOneOut } from "./diagnostics";
 import { HISTORICAL_MODEL, curvatureOf, fitCircle, fitParabola, sampleNormals, uvGrid } from "./limb";
 import { RESERVED_MODEL } from "./model";
-import { OPENING, buildFingerPlate } from "./plate";
+import { FRAME_WARNING, OPENING, SUPPORT_NOTE, buildFingerPlate, imageHull, inSupport } from "./plate";
 import { FIT_SHA256, HISTORICAL_CIRCLE, HISTORICAL_LOO_LAMBDA, LIMB_SCRIPT_SHA256, NASA_SHA256, PLATE_SHA256 } from "./provenance";
 import { canTransferLandmarks, registrationVerdict } from "./registration";
 
@@ -105,6 +106,23 @@ describe("Finger Lakes historical recovery", () => {
     expect(OPENING.glyphColor).toBe("#d1242f");
     expect(plate?.tissot.metric).toBe("wgs84");
     expect(plate?.tissot.samples.length).toBeGreaterThan(8);
+    expect(plate?.extent).toBe("supported");
+    expect(plate?.warning).toBeNull();
+    expect(plate?.extrapolatedGlyphs).toEqual([]);
+    expect(plate?.support.image).not.toEqual(imageHull(1440, 960));
+    expect(pointInPoly({ x: 720, y: 40 }, plate!.support.image)).toBe(false);
+    expect(plate?.fabric.patches.every((patch) => patch.status !== "extrapolated" && patch.status !== "outside")).toBe(true);
+    expect(plate?.fabric.patches.every((patch) => patch.pts.every((pt) => pt.y > 200))).toBe(true);
+    expect(plate?.tissot.samples.every((sample) => inSupport(sample, plate.support))).toBe(true);
+    expect(SUPPORT_NOTE).toMatch(/not that hull/i);
+    const frame = buildFingerPlate(controlSet("control_points.csv").points, { extent: "frame" });
+    expect(frame?.warning).toBe(FRAME_WARNING);
+    expect(frame?.fabric.patches.some((patch) => patch.status === "extrapolated")).toBe(true);
+    expect(frame?.fabric.patches.filter((patch) => patch.status === "valid").every((patch) => {
+      const c = patch.pts.reduce((acc, pt) => ({ x: acc.x + pt.x, y: acc.y + pt.y }), { x: 0, y: 0 });
+      return pointInPoly({ x: c.x / patch.pts.length, y: c.y / patch.pts.length }, frame!.support.image);
+    })).toBe(true);
+    expect(frame?.extrapolatedGlyphs.every((sample) => !inSupport(sample, frame.support))).toBe(true);
     expect(RESERVED_MODEL.vacuum.status).toBe("reserved");
     expect(RESERVED_MODEL.atmosphericGrin.status).toBe("reserved");
     expect(RESERVED_MODEL.xprimeray.predicted).toEqual([]);
@@ -112,6 +130,15 @@ describe("Finger Lakes historical recovery", () => {
     expect(isIdentityModel(identity)).toBe(true);
     const moved = analyticalLandmarks(controlSet("control_points.csv").points, identity, true);
     expect(moved[0]).toEqual(controlSet("control_points.csv").points[0]);
+    const stored = { x: 700, y: 500 };
+    expect(analyticalLandmarks([{ ...controlSet("control_points.csv").points[0]!, x: stored.x, y: stored.y }], identity, false)[0]).toMatchObject(stored);
+    const barrel = familyModel("barrel", 1440, 960);
+    const aligned = mappingReport(barrel, 1440, 960, 7);
+    expect(aligned.invertible).toBe(true);
+    expect(aligned.maxRoundtripPx).toBeLessThan(0.2);
+    const folded = familyModel("barrel", 1440, 960);
+    folded.brown.k1 = -2.4;
+    expect(mappingReport(folded, 1440, 960, 7).invertible).toBe(false);
   });
 
   it("does not touch the Apollo historical baseline", () => {
