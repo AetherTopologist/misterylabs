@@ -15,8 +15,12 @@ export const COURT_COPY = {
   district: "The Court of Perception",
   shading: "Hollow Genius — Shape from shading",
   texture: "X-trinsic — Shape from texture",
+  lakes: "Finger Lakes — Through the atmospheric lens",
   grail: "The Holy Grail — reserved",
 } as const;
+
+export const FINGER_LAKES = { x: -185, y: 0, z: 22.6, block: 0.85, reach: 6 };
+export const FINGER_LAKES_HREF = "/observatory/finger-lakes?from=interactive-atlas";
 
 export function courtPrompt(pos: { x: number; z: number } | null) {
   if (!pos) return false;
@@ -114,6 +118,17 @@ export function buildPerceptionCourt() {
     reserved.mesh.position.set(GRAIL.x, 0.72, GRAIL.z + 0.55);
     group.add(reserved.mesh);
     textures.push(reserved.tex);
+  }
+
+  const lakesPost = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 1.15, 8), stone);
+  lakesPost.position.set(FINGER_LAKES.x, 0.58, FINGER_LAKES.z);
+  lakesPost.name = "court-finger-lakes-post";
+  group.add(lakesPost);
+  const lakes = stoneBoard("court-sign-lakes", ["Finger Lakes", "Atmospheric lens"], 1.05, 0.48);
+  if (lakes) {
+    lakes.mesh.position.set(FINGER_LAKES.x, 1.05, FINGER_LAKES.z + 0.08);
+    group.add(lakes.mesh);
+    textures.push(lakes.tex);
   }
 
   return {

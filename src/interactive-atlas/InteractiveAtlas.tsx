@@ -9,7 +9,7 @@ import { AtlasPresence } from "./npc/encounter";
 import { loadSave } from "./npc/persist";
 import { moonPrompt } from "./lunar-gate";
 import { KEEPER_ATTRIBUTION, KEEPER_VERSE, XTRINSIC_HREF, xtrinsicPrompt } from "./xtrinsic-station";
-import { courtPrompt } from "./court";
+import { FINGER_LAKES_HREF, courtPrompt } from "./court";
 import "./interactive-atlas.css";
 
 const INITIAL: AtlasUi = {
@@ -345,12 +345,15 @@ export default function InteractiveAtlas() {
               <p className="ia-kicker">The Court of Perception</p>
               <p className="ia-hall">Shape from shading, shape from texture</p>
               <p className="ia-question">The picture is not the surface.</p>
-              <p className="ia-note">Hollow Genius is west. This mark is X-trinsic. The Cenotaph quartet stays at the north station. The Holy Grail plinth is reserved, not an attraction.</p>
+              <p className="ia-note">Hollow Genius is west. This mark is X-trinsic. The Finger Lakes stele is the partial limb. The Cenotaph quartet stays at the north station. The Holy Grail plinth is reserved, not an attraction.</p>
               <Link to="/observatory/higher-dimensional/hollow-genius?from=interactive-atlas" className="ia-enter" onClick={() => apiRef.current?.remember()}>
                 Enter Hollow Genius
               </Link>
               <Link to={XTRINSIC_HREF} className="ia-enter" onClick={() => apiRef.current?.remember()}>
                 Enter X-trinsic
+              </Link>
+              <Link to={FINGER_LAKES_HREF} className="ia-enter" onClick={() => apiRef.current?.remember()}>
+                Enter the Finger Lakes
               </Link>
             </div>
           ) : nearXtrinsic ? (

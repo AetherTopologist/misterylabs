@@ -4,7 +4,7 @@ import { constrainCenotaph } from "./ascent";
 import { BABEL_SIGN, CONFORMAL_GATE, FLAT_MOON_GATE, HALPATINE, PAULI, PAULI_ALTAR, PENROSE } from "./npc/place";
 import { GATEWAY_BLOCK, lunarGatewaySolid } from "./lunar-gate";
 import { XTRINSIC } from "./xtrinsic-station";
-import { COURT, COURT_SIGN, GRAIL } from "./court";
+import { COURT, COURT_SIGN, FINGER_LAKES, GRAIL } from "./court";
 
 /** One coordinate record for the fair. The scene, the walker, and the map all read this. */
 export const LAYOUT = 6.6;
@@ -131,6 +131,7 @@ export function projectOut(x: number, z: number, vx: number, vz: number, ox = x,
   push(COURT.x, COURT.z, COURT.block);
   push(GRAIL.x, GRAIL.z, GRAIL.block);
   push(COURT_SIGN.x, COURT_SIGN.z, COURT_SIGN.block);
+  push(FINGER_LAKES.x, FINGER_LAKES.z, FINGER_LAKES.block);
   const lim = GROUND_WALK;
   const r = Math.hypot(x, z);
   if (r > lim) {
