@@ -8,7 +8,8 @@ import { FairMap, WalkStick } from "./walk-ui";
 import { AtlasPresence } from "./npc/encounter";
 import { loadSave } from "./npc/persist";
 import { moonPrompt } from "./lunar-gate";
-import { KEEPER_ATTRIBUTION, KEEPER_VERSE, xtrinsicPrompt } from "./xtrinsic-station";
+import { KEEPER_ATTRIBUTION, KEEPER_VERSE, XTRINSIC_HREF, xtrinsicPrompt } from "./xtrinsic-station";
+import { courtPrompt } from "./court";
 import "./interactive-atlas.css";
 
 const INITIAL: AtlasUi = {
@@ -156,6 +157,7 @@ export default function InteractiveAtlas() {
   }, []);
   const nearMoon = saveTick >= 0 && moonPrompt(walking ? ui.walker : null, loadSave());
   const nearXtrinsic = xtrinsicPrompt(walking ? ui.walker : null);
+  const nearCourt = courtPrompt(walking ? ui.walker : null);
   const [keeperOpen, setKeeperOpen] = useState(false);
   const atDoor = Boolean(walking && ui.walker && atCenotaphDoor(ui.walker.x, ui.walker.z));
   const setMode = (mode: AtlasMode) => apiRef.current?.setMode(mode);
@@ -338,6 +340,19 @@ export default function InteractiveAtlas() {
                 Enter the Flat Moon
               </Link>
             </div>
+          ) : nearCourt ? (
+            <div className="ia-plate">
+              <p className="ia-kicker">The Court of Perception</p>
+              <p className="ia-hall">Shape from shading, shape from texture</p>
+              <p className="ia-question">The picture is not the surface.</p>
+              <p className="ia-note">Hollow Genius is west. This mark is X-trinsic. The Cenotaph quartet stays at the north station. The Holy Grail plinth is reserved, not an attraction.</p>
+              <Link to="/observatory/higher-dimensional/hollow-genius?from=interactive-atlas" className="ia-enter" onClick={() => apiRef.current?.remember()}>
+                Enter Hollow Genius
+              </Link>
+              <Link to={XTRINSIC_HREF} className="ia-enter" onClick={() => apiRef.current?.remember()}>
+                Enter X-trinsic
+              </Link>
+            </div>
           ) : nearXtrinsic ? (
             <div className="ia-plate">
               <p className="ia-kicker">X-trinsic</p>
@@ -351,7 +366,7 @@ export default function InteractiveAtlas() {
                   Speak with the Keeper of the Normal
                 </button>
               )}
-              <Link to="/observatory/apollo17?from=interactive-atlas" className="ia-enter" onClick={() => apiRef.current?.remember()}>
+              <Link to={XTRINSIC_HREF} className="ia-enter" onClick={() => apiRef.current?.remember()}>
                 Enter the instrument
               </Link>
             </div>

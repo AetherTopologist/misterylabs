@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { Link } from "react-router-dom";
 import "./xtrinsic.css";
 import { CURVATURE_STOPS, applyPlateTransform, brownZero, type Brown } from "@/lib/a17/kernel";
 import { ARCHIVE, CAMERA_NOMINAL, CSV_SHA256, FRAMES, HISTORICAL_POINTS, SOLVER_SHA256, type FrameId } from "@/lib/a17/presets";
@@ -98,7 +99,7 @@ function tissotReadout(
   return `${chart}${tissotLine("Pointer", pointer, field.unit)}. ${tissotLine("Selected", mark, field.unit)}.`;
 }
 
-export function Instrument() {
+export function Instrument({ returnTo = null }: { returnTo?: string | null }) {
   const frameIds = Object.keys(FRAMES) as FrameId[];
   const [frameId, setFrameId] = useState<FrameId>("readme-3600");
   const frame = FRAMES[frameId];
@@ -1173,6 +1174,7 @@ export function Instrument() {
           <p className="obs-sub">The Cartographer's Frontier. Map the curvature yourself.</p>
         </div>
         <div className="obs-row">
+          {returnTo ? <Link to={returnTo} className="obs-btn">Return to Interactive Atlas</Link> : null}
           <button className="obs-btn" data-on={view === "plate"} onClick={() => setView("plate")}>Plate</button>
           <button className="obs-btn" data-on={view === "calibrate"} onClick={() => { setView("calibrate"); setTab("calibrate"); }}>Calibrate</button>
           <button className="obs-btn" data-on={view === "bench"} onClick={() => setView("bench")}>Known surfaces</button>
@@ -1870,7 +1872,7 @@ export function Instrument() {
                   </ul>
                   <p className="obs-fine">A preference for convex faces is not image-plane distortion. Image-plane distortion is not the signed curvature of a synthetic residual or a chosen sphere. None of those is a reconstruction of the Earth's surface. Stretch in this weave is the thin-plate warp of the landmarks you placed.</p>
                   <h3>The Court of Perception</h3>
-                  <p className="obs-fine">Proposed, not built. Hollow Genius, shape from shading, stands on the western spur near (−238, 26). X-trinsic, shape from texture, stands north at (42, 214). A later district could seat the texture station just east of that hall, near (−185, 26), without closing the hall's entrance. The third seat, controlled geometry and optics, is only a name.</p>
+                  <p className="obs-fine">Seated, not a new hall. Hollow Genius, shape from shading, stays on the western spur near (−238, 26), and its entrance from the north remains open. The Court of Perception stands just east of that hall, near (−185, 26): a sign for this instrument, shape from texture, and a reserved Holy Grail plinth farther east. The plinth is not an attraction. The Cenotaph quartet is still the north station at (42, 214). Mother Hearth's stele carries a dedication to Mary Ann.</p>
                 </section>
               ) : null}
               {guardian === "mary" ? (

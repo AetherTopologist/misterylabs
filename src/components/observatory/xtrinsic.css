@@ -55,6 +55,11 @@
   margin: 0;
 }
 
+.obs-bar .obs-btn {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
 .obs-kicker {
   font-family: var(--font-sans);
   letter-spacing: 0.18em;
