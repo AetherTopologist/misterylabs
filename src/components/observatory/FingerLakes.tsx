@@ -610,6 +610,7 @@ export function FingerLakes({ returnTo }: { returnTo: string | null }) {
               <h2>Partial limb</h2>
               <p>{LIMB_NORMAL_NOTE}</p>
               <p>Archived circle: center ({fmt(HISTORICAL_CIRCLE.cx, 4)}, {fmt(HISTORICAL_CIRCLE.cy, 4)}) px, radius {fmt(HISTORICAL_CIRCLE.r, 4)} px, mean residual {fmt(HISTORICAL_CIRCLE.residMeanPx, 4)} px. The detector samples behind that residual were not archived.</p>
+              <p><Link to="/observatory/finger-lakes/broken-circle">Open the Broken Circle laboratory</Link></p>
               <label>
                 Fit these samples
                 <select value={limbKind} onChange={(event) => setLimbKind(event.target.value as LimbSample["kind"])}>

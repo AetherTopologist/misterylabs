@@ -64,6 +64,15 @@
   touch-action: none;
 }
 
+.flm svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  margin: 0.4rem 0 0.8rem;
+  border: 1px solid var(--color-line);
+  border-radius: 0.35rem;
+}
+
 .flm-legend {
   position: absolute;
   left: 0.7rem;
