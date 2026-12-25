@@ -20,7 +20,7 @@ export type JacobianReport = {
 /** A predicted field. A later xPRIMEray transport can implement this. This module does not. */
 export type PredictedProvider = {
   id: string;
-  kind: "vacuum" | "observed-tps" | "xprimeray";
+  kind: "vacuum" | "observed-tps" | "grin" | "xprimeray";
   project(lon: number, lat: number, heightM: number): RaySample;
   jacobian(lon: number, lat: number, heightM: number): JacobianReport;
 };

@@ -168,6 +168,9 @@ const Observatory = () => {
             <Link to="/observatory/finger-lakes/residual" className="inline-flex items-center gap-2 rounded-lg border border-border/40 px-5 py-2.5 text-sm hover:bg-secondary/50">
               Residual Chamber
             </Link>
+            <Link to="/observatory/finger-lakes/atmosphere" className="inline-flex items-center gap-2 rounded-lg border border-border/40 px-5 py-2.5 text-sm hover:bg-secondary/50">
+              Atmospheric Lens
+            </Link>
             <Link to="/media" className="inline-flex items-center gap-2 rounded-lg border border-border/40 px-5 py-2.5 text-sm hover:bg-secondary/50">
               Diagnostic Gallery
             </Link>
