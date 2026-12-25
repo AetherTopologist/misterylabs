@@ -1,17 +1,19 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { fitCamera, frameOf, screenToWorld, type Camera, type Domain } from "@/lib/a17/viewport";
+import { fitCamera, frameOf, gestureIntent, panBy, screenToWorld, zoomAbout, type Camera, type Domain, type NavTool } from "@/lib/a17/viewport";
 import { publicUrl } from "@/lib/a17/public-url";
 import {
   BROKEN_CIRCLE_BOUNDARY,
   DISTINCTIONS,
+  GEOMETRIC_DISTANCE_NOTE,
+  SAMPLE_CLASS_NOTE,
   clipInterval,
   ellipseEvolute,
   fitCurve,
   fitEllipse,
   normalAngleDeg,
   projectConvexLimb,
-  type CurveFit,
+  type CurveAttempt,
   type CurveKind,
   type SphereRig,
 } from "@/lib/flm/broken-circle";
@@ -24,7 +26,7 @@ import {
   uvGrid,
   type LimbSample,
 } from "@/lib/flm/limb";
-import { HISTORICAL_CIRCLE, PLATE_URL } from "@/lib/flm/provenance";
+import { PLATE_URL } from "@/lib/flm/provenance";
 import "@/components/observatory/xtrinsic.css";
 import "@/components/observatory/finger-lakes.css";
 
@@ -100,12 +102,14 @@ export function BrokenCircle() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const imageRef = useRef<HTMLImageElement | null>(null);
   const drag = useRef<string | null>(null);
+  const pan = useRef<{ x: number; y: number; cam: Camera } | null>(null);
   const [samples, setSamples] = useState<Sample[]>(seededArchive);
   const [filter, setFilter] = useState<KindFilter>("archived-curve");
   const [x0, setX0] = useState(0);
   const [x1, setX1] = useState(FRAME.width);
   const [selected, setSelected] = useState<string | null>(null);
-  const [camera] = useState<Camera>(fitCamera());
+  const [tool, setTool] = useState<NavTool>("navigate");
+  const [camera, setCamera] = useState<Camera>(fitCamera());
   const [showHistorical, setShowHistorical] = useState(true);
   const [showFits, setShowFits] = useState(true);
   const [showNormals, setShowNormals] = useState(true);
@@ -129,7 +133,7 @@ export function BrokenCircle() {
     return clipInterval(kinded, x0, x1);
   }, [samples, filter, x0, x1]);
   const fits = useMemo(() => {
-    const out = {} as Partial<Record<CurveKind, CurveFit | null>>;
+    const out = {} as Record<CurveKind, CurveAttempt>;
     for (const kind of ["circle", "ellipse", "parabola"] as const) out[kind] = fitCurve(kind, active, 12);
     return out;
   }, [active]);
@@ -184,20 +188,18 @@ export function BrokenCircle() {
       }
     }
     if (showHistorical) drawCurve(ctx, toS, circleArc(HISTORICAL_MODEL.cx, HISTORICAL_MODEL.cy, HISTORICAL_MODEL.r, 0, FRAME.width), "#7eb6ff", 2.2);
-    if (showFits) {
-      const circle = fits.circle?.parameters;
-      if (circle) {
-        const cx = circle.find((item) => item.name === "cx")?.value ?? 0;
-        const cy = circle.find((item) => item.name === "cy")?.value ?? 0;
-        const r = circle.find((item) => item.name === "r")?.value ?? 0;
-        drawCurve(ctx, toS, circleArc(cx, cy, r, x0, x1), "#d1242f", 1.6);
-      }
-      const para = fits.parabola?.parameters;
-      if (para) {
-        drawCurve(ctx, toS, parabolaArc(para.find((item) => item.name === "a")?.value ?? 0, para.find((item) => item.name === "b")?.value ?? 0, para.find((item) => item.name === "c")?.value ?? 0, x0, x1), "#e6c36a", 1.5);
-      }
-      if (ellipse) drawCurve(ctx, toS, ellipseArc(ellipse), "#c4a46a", 1.5);
+    if (showFits && fits.circle.status === "converged") {
+      const circle = fits.circle.parameters;
+      const cx = circle.find((item) => item.name === "cx")?.value ?? 0;
+      const cy = circle.find((item) => item.name === "cy")?.value ?? 0;
+      const r = circle.find((item) => item.name === "r")?.value ?? 0;
+      drawCurve(ctx, toS, circleArc(cx, cy, r, x0, x1), "#d1242f", 1.6);
     }
+    if (showFits && fits.parabola.status === "converged") {
+      const para = fits.parabola.parameters;
+      drawCurve(ctx, toS, parabolaArc(para.find((item) => item.name === "a")?.value ?? 0, para.find((item) => item.name === "b")?.value ?? 0, para.find((item) => item.name === "c")?.value ?? 0, x0, x1), "#e6c36a", 1.5);
+    }
+    if (showFits && fits.ellipse.status === "converged" && ellipse) drawCurve(ctx, toS, ellipseArc(ellipse), "#c4a46a", 1.5);
     if (showEvolute && ellipse) {
       ctx.fillStyle = "#b9a6e0";
       for (const point of ellipseEvolute(ellipse)) {
@@ -206,7 +208,7 @@ export function BrokenCircle() {
         ctx.fillRect(q.x - 1.5, q.y - 1.5, 3, 3);
       }
     }
-    if (showNormals && fits.circle) {
+    if (showNormals && fits.circle.status === "converged") {
       const cx = fits.circle.parameters.find((item) => item.name === "cx")?.value ?? 0;
       const cy = fits.circle.parameters.find((item) => item.name === "cy")?.value ?? 0;
       ctx.strokeStyle = "rgba(209,36,47,0.8)";
@@ -252,23 +254,54 @@ export function BrokenCircle() {
         best = distance;
       }
     }
-    if (event.shiftKey || !hit) {
+    const coarse = window.matchMedia("(pointer: coarse)").matches;
+    const intent = gestureIntent({
+      coarse,
+      directTouch: true,
+      pointers: 1,
+      button: event.button,
+      space: event.shiftKey,
+      tool,
+      hit: Boolean(hit),
+    });
+    if (intent === "place") {
       const id = `visitor:${Date.now()}`;
       setSamples((current) => [...current, { id, x: world.x, y: world.y, kind: "visitor" }]);
       setSelected(id);
       setFilter("all");
       return;
     }
-    setSelected(hit.id);
-    drag.current = hit.id;
-    event.currentTarget.setPointerCapture(event.pointerId);
+    if (intent === "move" && hit) {
+      setSelected(hit.id);
+      drag.current = hit.id;
+      event.currentTarget.setPointerCapture(event.pointerId);
+      return;
+    }
+    if (intent === "select" && hit) {
+      setSelected(hit.id);
+      return;
+    }
+    if (intent === "pan") {
+      pan.current = { x: event.clientX, y: event.clientY, cam: camera };
+      event.currentTarget.setPointerCapture(event.pointerId);
+    }
   }
 
   function onPointerMove(event: React.PointerEvent<HTMLCanvasElement>) {
-    if (!drag.current) return;
-    const world = pointer(event);
-    const id = drag.current;
-    setSamples((current) => current.map((sample) => (sample.id === id ? { ...sample, x: world.x, y: world.y } : sample)));
+    if (drag.current) {
+      const world = pointer(event);
+      const id = drag.current;
+      setSamples((current) => current.map((sample) => (sample.id === id ? { ...sample, x: world.x, y: world.y } : sample)));
+      return;
+    }
+    if (!pan.current) return;
+    setCamera(panBy(pan.current.cam, event.clientX - pan.current.x, event.clientY - pan.current.y));
+  }
+
+  function onWheel(event: React.WheelEvent<HTMLCanvasElement>) {
+    const rect = event.currentTarget.getBoundingClientRect();
+    const factor = Math.exp(-event.deltaY * 0.001);
+    setCamera(zoomAbout(domain, rect.width, rect.height, camera, event.clientX - rect.left, event.clientY - rect.top, factor));
   }
 
   function loadDetected(kind: "atmospheric-edge" | "cloud-boundary") {
@@ -287,7 +320,7 @@ export function BrokenCircle() {
     setFilter(kind);
   }
 
-  const firstNormal = fits.circle && active[0]
+  const firstNormal = fits.circle.status === "converged" && active[0]
     ? normalAngleDeg((fits.circle.parameters.find((item) => item.name === "cx")?.value ?? 0) - active[0].x, (fits.circle.parameters.find((item) => item.name === "cy")?.value ?? 0) - active[0].y)
     : null;
   const evoluteInside = ellipse ? ellipseEvolute(ellipse).filter((point) => point.x >= 0 && point.y >= 0 && point.x <= FRAME.width && point.y <= FRAME.height).length : 0;
@@ -303,13 +336,18 @@ export function BrokenCircle() {
       </header>
       <div className="flm-body">
         <div className="flm-stage">
-          <canvas ref={canvasRef} style={{ gridRow: "1 / -1" }} aria-label="Broken Circle limb laboratory" onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={() => { drag.current = null; }} />
-          <p className="flm-legend">{LIMB_NORMAL_NOTE} Shift-click adds a visitor sample. Drag moves one.</p>
+          <div className="flm-tools">
+            {(["navigate", "move", "place"] as NavTool[]).map((item) => (
+              <button key={item} type="button" data-on={tool === item} onClick={() => setTool(item)}>{item}</button>
+            ))}
+          </div>
+          <canvas ref={canvasRef} aria-label="Broken Circle limb laboratory" onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={() => { drag.current = null; pan.current = null; }} onWheel={onWheel} />
+          <p className="flm-legend">{LIMB_NORMAL_NOTE} Navigate pans. Move drags a sample. Place adds one. One finger does not scroll the page across the plate.</p>
         </div>
         <aside className="flm-side">
           <p className="warn">{BROKEN_CIRCLE_BOUNDARY}</p>
           <h2>Identical samples</h2>
-          <p className="muted">Circle, ellipse, and parabola are fit to the same points. Archived-curve samples trace the published circle. They are not the missing detector samples behind the {fmt(HISTORICAL_CIRCLE.residMeanPx, 3)} px residual.</p>
+          <p className="muted">{SAMPLE_CLASS_NOTE[filter]} {GEOMETRIC_DISTANCE_NOTE}</p>
           <label>
             Sample set
             <select value={filter} onChange={(event) => setFilter(event.target.value as KindFilter)}>
@@ -331,39 +369,42 @@ export function BrokenCircle() {
             <tbody>
               {(["circle", "ellipse", "parabola"] as const).map((kind) => {
                 const fit = fits[kind];
+                const failure = fit.bootstrapDraws ? `, bootstrap failures ${(fit.bootstrapFailureFraction * 100).toFixed(0)}%` : "";
                 return (
                   <tr key={kind}>
                     <td>{kind}</td>
-                    <td>{fit ? `RMS ${fmt(fit.orthogonal.rms, 3)} px, max ${fmt(fit.orthogonal.max, 3)}` : "No stable fit"}</td>
+                    <td>{fit.status === "converged" && fit.orthogonal ? `RMS ${fmt(fit.orthogonal.rms, 3)} px, max ${fmt(fit.orthogonal.max, 3)}${failure}` : `Failed. ${fit.reason}`}</td>
                   </tr>
                 );
               })}
             </tbody>
           </table>
-          {fits.circle ? (
+          {fits.circle.status === "converged" ? (
             <p className="muted">
               Circle center ({fmt(fits.circle.parameters.find((item) => item.name === "cx")?.value ?? 0, 1)}, {fmt(fits.circle.parameters.find((item) => item.name === "cy")?.value ?? 0, 1)}),
               R {fmt(fits.circle.parameters.find((item) => item.name === "r")?.value ?? 0, 1)} px.
-              Bootstrap σ(R) {fmt(fits.circle.parameters.find((item) => item.name === "r")?.bootstrapStd ?? 0, 2)} px.
+              Bootstrap σ(R) {fmt(fits.circle.parameters.find((item) => item.name === "r")?.bootstrapStd ?? 0, 2)} px
+              from {fits.circle.bootstrapDraws - fits.circle.bootstrapFailures} of {fits.circle.bootstrapDraws} draws
+              (failure fraction {fmt(fits.circle.bootstrapFailureFraction, 2)}).
               A 1 px nudge moves R by {fmt(fits.circle.parameters.find((item) => item.name === "r")?.sensitivity ?? 0, 2)} px.
               {firstNormal !== null ? ` First normal ${fmt(firstNormal, 1)}°.` : ""}
             </p>
-          ) : null}
-          <p className="muted">{ellipse ? fits.ellipse?.note : "The ellipse did not settle on this arc. A short limb can look like a circle, a parabola, or an ellipse with a wild axis."} {showEvolute ? (evoluteInside ? `${evoluteInside} evolute samples fall inside the frame.` : "The evolute is outside the frame. For a near-circle it is the algebraic center.") : ""}</p>
+          ) : <p className="warn">Circle fit failed. {fits.circle.reason}</p>}
+          <p className="muted">{fits.ellipse.status === "converged" ? "Orthogonal distance to the fitted ellipse. A short arc can leave the axes uncertain even when the residual is small." : fits.ellipse.reason} {showEvolute ? (evoluteInside ? `${evoluteInside} evolute samples fall inside the frame.` : "The evolute is outside the frame. For a near-circle it is the algebraic center.") : ""}</p>
           <label className="row"><input type="checkbox" checked={showHistorical} onChange={(event) => setShowHistorical(event.target.checked)} /> Historical circle</label>
           <label className="row"><input type="checkbox" checked={showFits} onChange={(event) => setShowFits(event.target.checked)} /> Recomputed circle, ellipse, parabola</label>
           <label className="row"><input type="checkbox" checked={showNormals} onChange={(event) => setShowNormals(event.target.checked)} /> Image-plane normals</label>
           <label className="row"><input type="checkbox" checked={showEvolute} onChange={(event) => setShowEvolute(event.target.checked)} /> Evolute</label>
           <label className="row"><input type="checkbox" checked={showUv} onChange={(event) => setShowUv(event.target.checked)} /> Historical UV grid</label>
           <h2>Convex sphere</h2>
-          <p className="muted">{projection.note} Physical curvature {projection.physicalCurvaturePerKm.toExponential(3)} /km. Apparent radius at zero tilt and zero distortion {fmt(projection.apparentRadiusPx, 1)} px. Concavity: {projection.concavity}.</p>
+          <p className="muted">{projection.note} Physical curvature {projection.physicalCurvaturePerKm.toExponential(3)} /km. Apparent on-axis radius {fmt(projection.apparentRadiusPx, 1)} px. Observer altitude {fmt(projection.altitudeKm, 1)} km. Distance to sphere center {fmt(projection.centerDistanceKm, 1)} km. Concavity: {projection.concavity}.</p>
           <div className="grid2">
-            <label>Altitude km<input type="number" value={rig.altitudeKm} onChange={(event) => setRig({ ...rig, altitudeKm: Number(event.target.value) })} /></label>
+            <label>Altitude above surface, km<input type="number" value={rig.altitudeKm} onChange={(event) => setRig({ ...rig, altitudeKm: Number(event.target.value) })} /></label>
             <label>Focal px<input type="number" value={rig.focalPx} onChange={(event) => setRig({ ...rig, focalPx: Number(event.target.value) })} /></label>
             <label>Tilt deg<input type="number" value={rig.tiltDeg} onChange={(event) => setRig({ ...rig, tiltDeg: Number(event.target.value) })} /></label>
             <label>k1<input type="number" step="0.01" value={rig.k1} onChange={(event) => setRig({ ...rig, k1: Number(event.target.value) })} /></label>
           </div>
-          <p>Synthetic samples in frame: {projection.points.length}. Circle RMS {projectionFit ? fmt(projectionFit.orthogonal.rms, 3) : "—"} px. The declared radius stays {rig.radiusKm} km.</p>
+          <p>Synthetic samples in frame: {projection.points.length}. Circle RMS {projectionFit.orthogonal ? fmt(projectionFit.orthogonal.rms, 3) : "failed"} px. The declared radius stays {rig.radiusKm} km. Center distance stays {fmt(projection.centerDistanceKm, 1)} km.</p>
           <svg viewBox={`0 0 ${rig.width} ${rig.height}`} role="img" aria-label="Projected convex silhouette">
             <rect width={rig.width} height={rig.height} fill="#10161c" />
             {projection.points.filter((_, index) => index % 2 === 0).map((point, index) => (

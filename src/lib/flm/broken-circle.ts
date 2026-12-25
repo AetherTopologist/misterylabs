@@ -29,12 +29,31 @@ export type ParameterUncertainty = {
   sensitivity: number;
 };
 
-export type CurveFit = {
+export type CurveAttempt = {
   kind: CurveKind;
-  orthogonal: ResidualReport;
+  status: "converged" | "failed";
+  reason: string;
+  orthogonal: ResidualReport | null;
   parameters: ParameterUncertainty[];
-  note: string;
+  bootstrapDraws: number;
+  bootstrapFailures: number;
+  bootstrapFailureFraction: number;
+  sampleCount: number;
+  /** A failed ellipse is never rewritten as a circle. This stays false. */
+  substituted: false;
 };
+
+export const GEOMETRIC_DISTANCE_NOTE =
+  "Circle, ellipse, and parabola are scored on the same samples by orthogonal geometric distance. The circle's parameters are the algebraic fit. The parabola's parameters are the vertical least-squares estimate. The ellipse minimizes the orthogonal distance. A failed ellipse is not replaced by a circle.";
+
+export const SAMPLE_CLASS_NOTE = {
+  "archived-curve":
+    "These points are sampled from the archived fitted circle. A near-zero orthogonal residual is expected. They are not the unpublished detector measurements behind the 0.490 px mean residual.",
+  "atmospheric-edge": "New dark-to-bright detector candidates on the working raster. Not the archived detector set.",
+  "cloud-boundary": "A later bright rise. A different sample set from the outer edge and from the archived curve.",
+  visitor: "Samples placed in this laboratory. Not historical measurements.",
+  all: "Every loaded sample in the interval, still one shared set for all three curves.",
+} as const;
 
 export const BROKEN_CIRCLE_BOUNDARY =
   "A fitted image-plane curve does not decide whether a surface is concave. The same bright edge can be a convex silhouette, an atmospheric boundary, a cloud, or a bent lens. This laboratory does not infer physical Earth concavity.";
@@ -168,7 +187,11 @@ function ellipseSigned(point: XY, model: EllipseModel): number {
 }
 
 export function fitEllipse(points: XY[]): EllipseModel | null {
-  if (points.length < 6) return null;
+  return attemptEllipse(points).model;
+}
+
+export function attemptEllipse(points: XY[]): { model: EllipseModel | null; status: "converged" | "failed"; reason: string } {
+  if (points.length < 6) return { model: null, status: "failed", reason: "Fewer than 6 samples." };
   let cx = 0;
   let cy = 0;
   for (const point of points) {
@@ -180,6 +203,7 @@ export function fitEllipse(points: XY[]): EllipseModel | null {
   let reach = 1;
   for (const point of points) reach = Math.max(reach, Math.hypot(point.x - cx, point.y - cy));
   let current: EllipseModel = { mode: "ellipse", cx, cy, a: reach, b: Math.max(reach * 0.7, 1), theta: 0 };
+  let reason = "Ellipse iteration limit reached.";
   for (let iter = 0; iter < 28; iter++) {
     const base = [current.cx, current.cy, current.a, current.b, current.theta];
     const residual = points.map((point) => ellipseSigned(point, current));
@@ -211,7 +235,10 @@ export function fitEllipse(points: XY[]): EllipseModel | null {
       rhs[row] = sum;
     }
     const delta = solveLinear(normal, rhs);
-    if (delta.length !== 5 || delta.some((value) => !Number.isFinite(value))) break;
+    if (delta.length !== 5 || delta.some((value) => !Number.isFinite(value))) {
+      reason = "Ellipse normal equations did not converge to a finite step.";
+      break;
+    }
     current = {
       mode: "ellipse",
       cx: base[0]! - delta[0]!,
@@ -220,11 +247,20 @@ export function fitEllipse(points: XY[]): EllipseModel | null {
       b: Math.max(Math.abs(base[3]! - delta[3]!), 1e-3),
       theta: base[4]! - delta[4]!,
     };
-    if (Math.hypot(delta[0]!, delta[1]!, delta[2]!, delta[3]!, delta[4]!) < 1e-6) break;
+    if (Math.hypot(delta[0]!, delta[1]!, delta[2]!, delta[3]!, delta[4]!) < 1e-6) {
+      reason = "converged";
+      break;
+    }
   }
   const rms = Math.sqrt(points.reduce((sum, point) => sum + ellipseOrthogonal(point, current) ** 2, 0) / points.length);
-  if (!Number.isFinite(rms) || rms > Math.max(current.b, 1) * 0.05) return null;
-  return current;
+  if (!Number.isFinite(rms) || rms > Math.max(current.b, 1) * 0.05) {
+    return {
+      model: null,
+      status: "failed",
+      reason: reason === "converged" ? "Orthogonal residual stayed above the tolerance. The circle was not substituted." : `${reason} The circle was not substituted.`,
+    };
+  }
+  return { model: current, status: "converged", reason: "converged" };
 }
 
 function lcg(seed: number): () => number {
@@ -249,32 +285,62 @@ function parameterMap(kind: CurveKind, points: XY[]): Record<string, number> | n
   if (points.length < 6) return null;
   if (kind === "circle") {
     const fit = fitCircle(points);
+    if (![fit.model.cx, fit.model.cy, fit.model.r].every(Number.isFinite) || !(fit.model.r > 0)) return null;
     return { cx: fit.model.cx, cy: fit.model.cy, r: fit.model.r };
   }
   if (kind === "parabola") {
     const fit = fitParabola(points);
+    if (![fit.model.a, fit.model.b, fit.model.c].every(Number.isFinite)) return null;
     return { a: fit.model.a, b: fit.model.b, c: fit.model.c };
   }
-  const ellipse = fitEllipse(points);
-  if (!ellipse) return null;
-  return { cx: ellipse.cx, cy: ellipse.cy, a: ellipse.a, b: ellipse.b, theta: ellipse.theta };
+  const ellipse = attemptEllipse(points);
+  if (!ellipse.model) return null;
+  return { cx: ellipse.model.cx, cy: ellipse.model.cy, a: ellipse.model.a, b: ellipse.model.b, theta: ellipse.model.theta };
 }
 
-export function fitCurve(kind: CurveKind, points: XY[], draws = 24): CurveFit | null {
-  if (points.length < 6) return null;
+export function geometricDistance(kind: CurveKind, point: XY, params: Record<string, number>): number {
+  if (kind === "circle") return circleOrthogonal(point, { mode: "circle", cx: params.cx!, cy: params.cy!, r: params.r! });
+  if (kind === "parabola") return parabolaOrthogonal(point, { mode: "parabola", a: params.a!, b: params.b!, c: params.c! });
+  return ellipseOrthogonal(point, { mode: "ellipse", cx: params.cx!, cy: params.cy!, a: params.a!, b: params.b!, theta: params.theta! });
+}
+
+function failedAttempt(kind: CurveKind, points: XY[], reason: string): CurveAttempt {
+  const told = kind === "ellipse" && !reason.includes("not substituted") ? `${reason} The circle was not substituted.` : reason;
+  return {
+    kind,
+    status: "failed",
+    reason,
+    orthogonal: null,
+    parameters: [],
+    bootstrapDraws: 0,
+    bootstrapFailures: 0,
+    bootstrapFailureFraction: 1,
+    sampleCount: points.length,
+    substituted: false,
+  };
+}
+
+export function fitCurve(kind: CurveKind, points: XY[], draws = 24): CurveAttempt {
+  if (points.length < 6) return failedAttempt(kind, points, "Fewer than 6 samples.");
+  const ellipseAttempt = kind === "ellipse" ? attemptEllipse(points) : null;
   const base = parameterMap(kind, points);
-  if (!base) return null;
-  const orthogonal = points.map((point) => {
-    if (kind === "circle") return circleOrthogonal(point, { mode: "circle", cx: base.cx!, cy: base.cy!, r: base.r! });
-    if (kind === "parabola") return parabolaOrthogonal(point, { mode: "parabola", a: base.a!, b: base.b!, c: base.c! });
-    return ellipseOrthogonal(point, { mode: "ellipse", cx: base.cx!, cy: base.cy!, a: base.a!, b: base.b!, theta: base.theta! });
-  });
+  if (!base) {
+    const reason = ellipseAttempt?.reason ?? (kind === "circle"
+      ? "Circle normal equations did not converge to a finite radius. The ellipse was not used in its place."
+      : "Parabola normal equations did not converge.");
+    return failedAttempt(kind, points, reason);
+  }
+  const orthogonal = points.map((point) => geometricDistance(kind, point, base));
   const random = lcg(1729);
   const bags: Record<string, number[]> = {};
   for (const name of Object.keys(base)) bags[name] = [];
+  let failures = 0;
   for (let i = 0; i < draws; i++) {
     const next = parameterMap(kind, resample(points, random));
-    if (!next) continue;
+    if (!next || Object.values(next).some((value) => !Number.isFinite(value))) {
+      failures += 1;
+      continue;
+    }
     for (const name of Object.keys(base)) bags[name]!.push(next[name]!);
   }
   const nudged = points.map((point) => ({ x: point.x + 1, y: point.y }));
@@ -283,15 +349,20 @@ export function fitCurve(kind: CurveKind, points: XY[], draws = 24): CurveFit | 
     name,
     value,
     bootstrapStd: std(bags[name] ?? []),
-    sensitivity: shifted ? Math.abs(shifted[name]! - value) : Number.NaN,
+    sensitivity: shifted && Number.isFinite(shifted[name]) ? Math.abs(shifted[name]! - value) : Number.NaN,
   }));
-  const note =
-    kind === "ellipse"
-      ? "Orthogonal distance to the fitted ellipse. A short arc can make the axes uncertain even when the residual is small."
-      : kind === "circle"
-        ? "Orthogonal distance to the fitted circle. The center is an image point, not a physical center."
-        : "Orthogonal distance to the fitted parabola, not the vertical residual.";
-  return { kind, orthogonal: stats(orthogonal), parameters, note };
+  return {
+    kind,
+    status: "converged",
+    reason: "converged",
+    orthogonal: stats(orthogonal),
+    parameters,
+    bootstrapDraws: draws,
+    bootstrapFailures: failures,
+    bootstrapFailureFraction: draws ? failures / draws : 1,
+    sampleCount: points.length,
+    substituted: false,
+  };
 }
 
 export function ellipseEvolute(model: EllipseModel, n = 72): XY[] {
@@ -300,13 +371,39 @@ export function ellipseEvolute(model: EllipseModel, n = 72): XY[] {
   const points: XY[] = [];
   for (let i = 0; i < n; i++) {
     const t = (2 * Math.PI * i) / n;
-    const ct = Math.cos(t);
-    const st = Math.sin(t);
-    const ex = ((model.a * model.a - model.b * model.b) * ct * ct * ct) / model.a;
-    const ey = ((model.b * model.b - model.a * model.a) * st * st * st) / model.b;
-    points.push({ x: model.cx + ex * cos - ey * sin, y: model.cy + ex * sin + ey * cos });
+    const local = ellipseEvoluteLocal(model.a, model.b, t);
+    points.push({ x: model.cx + local.x * cos - local.y * sin, y: model.cy + local.x * sin + local.y * cos });
   }
   return points;
+}
+
+function ellipseEvoluteLocal(a: number, b: number, t: number): XY {
+  const ct = Math.cos(t);
+  const st = Math.sin(t);
+  return {
+    x: ((a * a - b * b) * ct * ct * ct) / a,
+    y: ((b * b - a * a) * st * st * st) / b,
+  };
+}
+
+/** κ(t) = ab / ((a sin t)^2 + (b cos t)^2)^(3/2), local parameter of the axis-aligned ellipse. */
+export function ellipseCurvature(model: EllipseModel, t: number): number {
+  const s = Math.sin(t);
+  const c = Math.cos(t);
+  return (model.a * model.b) / Math.pow(model.a * model.a * s * s + model.b * model.b * c * c, 1.5);
+}
+
+export function circleCurvature(radius: number): number {
+  return 1 / radius;
+}
+
+export function parabolaCurvature(model: ParabolaModel, x: number): number {
+  const slope = 2 * model.a * x + model.b;
+  return Math.abs(2 * model.a) / Math.pow(1 + slope * slope, 1.5);
+}
+
+export function circleEvolute(model: CircleModel): XY {
+  return { x: model.cx, y: model.cy };
 }
 
 export function normalAngleDeg(nx: number, ny: number): number {
@@ -329,16 +426,33 @@ export type SphereProjection = {
   points: XY[];
   physicalCurvaturePerKm: number;
   apparentRadiusPx: number;
+  altitudeKm: number;
+  centerDistanceKm: number;
+  onAxis: boolean;
   concavity: "not-inferred";
   note: string;
 };
 
+/** Height above the surface is not the distance from the observer to the sphere's center. */
+export function sphereCenterDistanceKm(radiusKm: number, altitudeKm: number): number {
+  return radiusKm + altitudeKm;
+}
+
+/** On-axis pinhole radius of the tangent cone: f * R / sqrt(D^2 - R^2), D = R + altitude. */
+export function analyticLimbRadiusPx(rig: Pick<SphereRig, "radiusKm" | "altitudeKm" | "focalPx">): number {
+  const radius = Math.max(rig.radiusKm, 1e-6);
+  const distance = sphereCenterDistanceKm(radius, Math.max(rig.altitudeKm, 1e-3));
+  return rig.focalPx * (radius / Math.sqrt(distance * distance - radius * radius));
+}
+
 export function projectConvexLimb(rig: SphereRig): SphereProjection {
   const radius = Math.max(rig.radiusKm, 1e-6);
-  const distance = radius + Math.max(rig.altitudeKm, 1e-3);
+  const altitudeKm = Math.max(rig.altitudeKm, 1e-3);
+  const distance = sphereCenterDistanceKm(radius, altitudeKm);
   const alpha = Math.asin(Math.min(0.999999, radius / distance));
   const tilt = (rig.tiltDeg * Math.PI) / 180;
   const yaw = (rig.yawDeg * Math.PI) / 180;
+  const onAxis = rig.tiltDeg === 0 && rig.yawDeg === 0 && rig.k1 === 0;
   const ux = Math.sin(tilt);
   const uy = Math.cos(tilt) * Math.sin(yaw);
   const uz = Math.cos(tilt) * Math.cos(yaw);
@@ -378,8 +492,11 @@ export function projectConvexLimb(rig: SphereRig): SphereProjection {
   return {
     points,
     physicalCurvaturePerKm: 1 / radius,
-    apparentRadiusPx: rig.focalPx * (radius / Math.sqrt(distance * distance - radius * radius)),
+    apparentRadiusPx: analyticLimbRadiusPx({ radiusKm: radius, altitudeKm, focalPx: rig.focalPx }),
+    altitudeKm,
+    centerDistanceKm: distance,
+    onAxis,
     concavity: "not-inferred",
-    note: "Perspective silhouette of a declared convex sphere. Image curvature is not the solid's curvature, and neither sign is a concavity finding.",
+    note: "Observer altitude is the height above the surface. Distance to the sphere center is radius plus altitude, not the altitude. This is a perspective silhouette of a declared convex sphere. Image curvature is not the solid's curvature, and neither sign is a concavity finding.",
   };
 }
