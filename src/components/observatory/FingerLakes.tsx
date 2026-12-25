@@ -638,6 +638,7 @@ export function FingerLakes({ returnTo }: { returnTo: string | null }) {
           {tab === "models" ? (
             <section>
               <h2>Reserved model</h2>
+              <p><Link to="/observatory/finger-lakes/vacuum">Open the vacuum observatory</Link>. Straight rays only. The geographic TPS on this page is not applied there.</p>
               <p>{MODEL_BOUNDARY}</p>
               <ul>
                 <li>Camera: {RESERVED_MODEL.camera.body}, {RESERVED_MODEL.camera.focalLengthMm} mm, distortion {RESERVED_MODEL.camera.distortion}.</li>
