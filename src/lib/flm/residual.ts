@@ -4,7 +4,7 @@
  * and they are not the curvature of a surface.
  */
 import { convexHull, evalInv, fitBidir, pointInPoly, tpsGrad, type Bidir, type XY } from "../a17/kernel";
-import { WGS84_A_M, WGS84_F, calibrateVacuum, catalogSpec, projectLonLat, type Landmark, type VacuumSpec } from "./vacuum";
+import { WGS84_A_M, WGS84_F, catalogSpec, compareCameraModels, projectLonLat, WEST_WITHHELD, type CameraModelId, type Landmark, type VacuumSpec } from "./vacuum";
 
 export type Mat2 = [[number, number], [number, number]];
 
@@ -112,14 +112,33 @@ export type ResidualAlgebra = {
   F: Mat2 | null;
   stretchMajor: number;
   stretchMinor: number;
+  /** Signed det(F). Negative means the residual map reverses orientation. */
+  signedDet: number;
+  /** Absolute area magnification |det(F)|. Not a substitute for the signed determinant. */
+  absoluteArea: number;
+  reversed: boolean;
+  /** @deprecated alias of signedDet, kept so older reads do not silently become absolute area. */
   areaRatio: number;
   anisotropy: number;
+  /** Right singular vector, east-north degrees. Not the glyph axis. */
+  rightDeg: number;
+  /** Left singular vector, image-plane degrees. This is the glyph axis. */
+  leftDeg: number;
   geographicDeg: number;
   imageDeg: number;
   conditionObs: number;
   conditionVac: number;
   E: Mat2 | null;
 };
+
+export function undirectedDegrees(a: number, b: number): number {
+  const wrapped = Math.abs((((a - b) % 180) + 180) % 180);
+  return Math.min(wrapped, 180 - wrapped);
+}
+
+export function glyphAxisDeg(algebra: { leftDeg: number }): number {
+  return algebra.leftDeg;
+}
 
 export function residualFromJacobians(observed: Mat2, predicted: Mat2, limit = CONDITION_LIMIT): ResidualAlgebra {
   const obs = principalStretches(observed);
@@ -130,8 +149,13 @@ export function residualFromJacobians(observed: Mat2, predicted: Mat2, limit = C
     F: null,
     stretchMajor: Number.NaN,
     stretchMinor: Number.NaN,
+    signedDet: Number.NaN,
+    absoluteArea: Number.NaN,
+    reversed: false,
     areaRatio: Number.NaN,
     anisotropy: Number.NaN,
+    rightDeg: Number.NaN,
+    leftDeg: Number.NaN,
     geographicDeg: Number.NaN,
     imageDeg: Number.NaN,
     conditionObs: obs?.condition ?? Number.NaN,
@@ -149,14 +173,20 @@ export function residualFromJacobians(observed: Mat2, predicted: Mat2, limit = C
   if (!stretch) return blank("The residual mapping was not finite.");
   const ftf = mul(transpose(F), F);
   const E: Mat2 = [[0.5 * (ftf[0][0] - 1), 0.5 * ftf[0][1]], [0.5 * ftf[1][0], 0.5 * (ftf[1][1] - 1)]];
+  const signedDet = inverted.det === 0 ? Number.NaN : (observed[0][0] * observed[1][1] - observed[0][1] * observed[1][0]) / inverted.det;
   return {
     refused: false,
     reason: "accepted",
     F,
     stretchMajor: stretch.major,
     stretchMinor: stretch.minor,
-    areaRatio: inverted.det === 0 ? Number.NaN : (observed[0][0] * observed[1][1] - observed[0][1] * observed[1][0]) / inverted.det,
+    signedDet,
+    absoluteArea: Math.abs(signedDet),
+    reversed: signedDet < 0,
+    areaRatio: signedDet,
     anisotropy: stretch.minor > 1e-14 ? stretch.major / stretch.minor : Number.POSITIVE_INFINITY,
+    rightDeg: stretch.geographicDeg,
+    leftDeg: stretch.imageDeg,
     geographicDeg: stretch.geographicDeg,
     imageDeg: stretch.imageDeg,
     conditionObs: obs.condition,
@@ -302,13 +332,17 @@ export function fieldSummary(samples: ResidualSample[]) {
     const sorted = [...values].sort((a, b) => a - b);
     return sorted[Math.floor(sorted.length / 2)]!;
   };
+  const reversals = accepted.filter((sample) => sample.reversed);
   return {
     samples: samples.length,
     supported: samples.filter((sample) => sample.supported).length,
     accepted: accepted.length,
     refused: samples.filter((sample) => sample.supported && sample.refused).length,
     medianStretch: mid(accepted.map((sample) => sample.stretchMajor)),
-    medianArea: mid(accepted.map((sample) => sample.areaRatio)),
+    medianSignedDet: mid(accepted.map((sample) => sample.signedDet)),
+    medianAbsoluteArea: mid(accepted.map((sample) => sample.absoluteArea)),
+    reversals: reversals.length,
+    medianArea: mid(accepted.map((sample) => sample.signedDet)),
     medianAnisotropy: mid(accepted.map((sample) => sample.anisotropy)),
   };
 }
@@ -318,6 +352,84 @@ export function catalogVacuumField(points: Landmark[], stepDeg = 0.5) {
 }
 
 export function fittedVacuumField(points: Landmark[], stepDeg = 0.5) {
-  const fit = calibrateVacuum(points, catalogSpec(), ["yawDeg", "pitchDeg", "rollDeg", "focalPx"], 8);
-  return { fit, samples: sampleResidualField(points, vacuumProvider(fit.spec), stepDeg, fit.spec.elevationM) };
+  const fit = compareCameraModels(points, WEST_WITHHELD, 8).find((row) => row.id === "pose-plus-focal");
+  if (!fit) return { fit: null, samples: [] as ResidualSample[] };
+  const marked = points.map((point) => ({ ...point, withhold: (WEST_WITHHELD as readonly string[]).includes(point.name) }));
+  return { fit: fit.report, samples: sampleResidualField(marked, vacuumProvider(fit.report.spec), stepDeg, fit.report.spec.elevationM) };
+}
+
+export type CameraResidualField = {
+  id: CameraModelId;
+  role: "catalog" | "optimized";
+  withheld: string[];
+  report: ReturnType<typeof compareCameraModels>[number]["report"];
+  samples: ResidualSample[];
+  summary: ReturnType<typeof fieldSummary>;
+};
+
+/** Residual fields for the four R2 cameras. Every field uses the western withheld set. */
+export function modelResidualFields(points: Landmark[], stepDeg = 0.5): CameraResidualField[] {
+  const marked = points.map((point) => ({ ...point, withhold: (WEST_WITHHELD as readonly string[]).includes(point.name) }));
+  return compareCameraModels(points, WEST_WITHHELD, 8).map((row) => {
+    const samples = sampleResidualField(marked, vacuumProvider(row.report.spec), stepDeg, row.report.spec.elevationM);
+    return {
+      id: row.id,
+      role: row.id === "catalog-only" ? "catalog" : "optimized",
+      withheld: [...row.withheld],
+      report: row.report,
+      samples,
+      summary: fieldSummary(samples),
+    };
+  });
+}
+
+export const RESIDUAL_PROVENANCE = {
+  signedDet: "det(F). A negative value is an orientation reversal, not a small area.",
+  absoluteArea: "|det(F)|. Area magnification, without the sign.",
+  left: "Left singular vector, in image pixels. Principal-axis glyphs use this direction.",
+  right: "Right singular vector, in east-north meters. It is not the glyph axis.",
+  withheld: "The same western landmarks are withheld from every camera model.",
+  support: "Glyphs are drawn only for samples inside the landmark hull whose Jacobians pass the condition limit.",
+};
+
+export function residualCsv(field: CameraResidualField): string {
+  const header = ["camera", "role", "withheld", "lon", "lat", "supported", "refused", "stretchMajor", "stretchMinor", "signedDet", "absoluteArea", "reversed", "anisotropy", "leftDeg", "rightDeg", "conditionObs", "conditionVac"];
+  const held = field.withheld.join("|");
+  const lines = [header.join(",")];
+  for (const sample of field.samples) {
+    lines.push([
+      field.id,
+      field.role,
+      JSON.stringify(held),
+      sample.lon.toFixed(4),
+      sample.lat.toFixed(4),
+      sample.supported,
+      sample.refused,
+      sample.stretchMajor,
+      sample.stretchMinor,
+      sample.signedDet,
+      sample.absoluteArea,
+      sample.reversed,
+      sample.anisotropy,
+      sample.leftDeg,
+      sample.rightDeg,
+      sample.conditionObs,
+      sample.conditionVac,
+    ].join(","));
+  }
+  return lines.join("\n");
+}
+
+export function residualJson(fields: CameraResidualField[]): string {
+  return JSON.stringify({
+    provenance: RESIDUAL_PROVENANCE,
+    fields: fields.map((field) => ({
+      id: field.id,
+      role: field.role,
+      withheld: field.withheld,
+      status: field.report.status,
+      summary: field.summary,
+      parameters: field.report.parameters,
+    })),
+  }, null, 2);
 }

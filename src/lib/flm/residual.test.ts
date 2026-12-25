@@ -7,9 +7,14 @@ import {
   geographicHull,
   metricScale,
   observedProvider,
+  glyphAxisDeg,
+  modelResidualFields,
+  residualCsv,
   residualFromJacobians,
+  residualJson,
   rotateBasis,
   sampleResidualField,
+  undirectedDegrees,
   type Mat2,
 } from "./residual";
 import { HISTORICAL_LOO_KM } from "../a17/provenance";
@@ -96,5 +101,57 @@ describe("residual chamber", () => {
     expect(spoiled.spec.rollDeg).toBeCloseTo(clean.spec.rollDeg, 6);
     expect(canTransferLandmarks()).toBe(false);
     expect(HISTORICAL_LOO_KM).toBe(418.8);
+  });
+
+  it("separates signed area from absolute area and reports a reversal", () => {
+    const mirror = residualFromJacobians([[1, 0], [0, -1]], I);
+    expect(mirror.refused).toBe(false);
+    expect(mirror.signedDet).toBeCloseTo(-1, 8);
+    expect(mirror.absoluteArea).toBeCloseTo(1, 8);
+    expect(mirror.reversed).toBe(true);
+    expect(mirror.stretchMajor).toBeCloseTo(1, 8);
+    expect(mirror.areaRatio).toBe(mirror.signedDet);
+  });
+
+  it("points glyphs along the left singular vector, not the geographic one", () => {
+    const shear: Mat2 = [[1, 0.5], [0, 1]];
+    const ata00 = 1;
+    const ata01 = 0.5;
+    const ata11 = 1.25;
+    const trace = ata00 + ata11;
+    const det = ata00 * ata11 - ata01 * ata01;
+    const major = trace / 2 + Math.sqrt(trace * trace / 4 - det);
+    const right = (Math.atan2(-(ata00 - major) / ata01, 1) * 180) / Math.PI;
+    const aat00 = 1.25;
+    const left = (Math.atan2(-(aat00 - major) / ata01, 1) * 180) / Math.PI;
+    const got = residualFromJacobians(shear, I);
+    expect(undirectedDegrees(got.rightDeg, right)).toBeLessThan(0.05);
+    expect(undirectedDegrees(got.leftDeg, left)).toBeLessThan(0.05);
+    expect(undirectedDegrees(got.leftDeg, got.rightDeg)).toBeGreaterThan(5);
+    expect(glyphAxisDeg(got)).toBe(got.leftDeg);
+    const theta = 25;
+    const c = Math.cos((theta * Math.PI) / 180);
+    const s = Math.sin((theta * Math.PI) / 180);
+    const turned = residualFromJacobians([[2 * c, -0.5 * s], [2 * s, 0.5 * c]], I);
+    expect(undirectedDegrees(turned.leftDeg, theta)).toBeLessThan(0.05);
+    expect(undirectedDegrees(turned.rightDeg, 0)).toBeLessThan(0.05);
+    expect(undirectedDegrees(glyphAxisDeg(turned), turned.rightDeg)).toBeGreaterThan(10);
+  });
+
+  it("uses one withheld set for the catalog and the three optimized cameras", () => {
+    const points = controlSet("control_points.csv").points.map((point) => ({ ...point }));
+    const fields = modelResidualFields(points, 1);
+    expect(fields.map((field) => field.id)).toEqual(["catalog-only", "pose-only", "pose-plus-focal", "extended-camera"]);
+    const held = fields[0]!.withheld.join("|");
+    for (const field of fields) {
+      expect(field.withheld.join("|")).toBe(held);
+      expect(field.summary.supported).toBeGreaterThan(0);
+      expect(field.samples.some((sample) => !sample.supported)).toBe(true);
+    }
+    expect(fields[0]!.role).toBe("catalog");
+    expect(fields[0]!.report.spec.yawDeg).toBe(0);
+    expect(fields.slice(1).every((field) => field.role === "optimized")).toBe(true);
+    expect(residualCsv(fields[0]!)).toContain("signedDet,absoluteArea,reversed");
+    expect(residualJson(fields)).toContain("orientation reversal");
   });
 });

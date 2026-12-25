@@ -10,12 +10,11 @@ import { PLATE_URL } from "@/lib/flm/provenance";
 import {
   GRIN_RESERVED,
   RESIDUAL_BOUNDARY,
-  catalogVacuumField,
-  fieldSummary,
-  fittedVacuumField,
-  type ResidualSample,
+  modelResidualFields,
+  residualCsv,
+  residualJson,
 } from "@/lib/flm/residual";
-import { catalogSpec, doeBundle, ledgerCsv, ledgerJson, projectLonLat, type ModelComparison } from "@/lib/flm/vacuum";
+import { doeBundle, ledgerCsv, projectLonLat, type CameraModelId, type ModelComparison } from "@/lib/flm/vacuum";
 import "@/components/observatory/xtrinsic.css";
 import "@/components/observatory/finger-lakes.css";
 
@@ -68,13 +67,14 @@ export function ResidualChamber() {
   const pan = useRef<{ x: number; y: number; cam: Camera } | null>(null);
   const [experiment, setExperiment] = useState<Experiment>("residual");
   const [magnification, setMagnification] = useState(1);
-  const [fitted, setFitted] = useState(false);
+  const [modelId, setModelId] = useState<CameraModelId>("catalog-only");
   const [camera, setCamera] = useState<Camera>(fitCamera());
   const [paintTick, setPaintTick] = useState(0);
   const [ledger, setLedger] = useState<{ west: ModelComparison[]; east: ModelComparison[] } | null>(null);
   const marks = useMemo(() => controlSet("control_points.csv").points.map((point) => ({ ...point })), []);
-  const field = useMemo(() => (fitted ? fittedVacuumField(marks, 0.5) : { fit: null, samples: catalogVacuumField(marks, 0.5) }), [fitted, marks]);
-  const summary = useMemo(() => fieldSummary(field.samples), [field]);
+  const models = useMemo(() => modelResidualFields(marks, 0.5), [marks]);
+  const field = models.find((item) => item.id === modelId) ?? models[0]!;
+  const summary = field.summary;
   const plate = useMemo(() => (experiment === "observed" || experiment === "compare" ? buildFingerPlate(marks) : null), [experiment, marks]);
 
   useEffect(() => {
@@ -167,7 +167,7 @@ export function ResidualChamber() {
         }
       }
       if (experiment === "vectors") {
-        const spec = field.fit?.spec ?? catalogSpec();
+        const spec = field.report.spec;
         for (const mark of marks) {
           const predicted = projectLonLat(mark.lon, mark.lat, spec.elevationM, spec);
           const observed = toS(mark.x, mark.y);
@@ -237,9 +237,14 @@ export function ResidualChamber() {
           <label>Glyph magnification {fmt(magnification, 2)}
             <input type="range" min="0.5" max="3" step="0.25" value={magnification} onChange={(event) => setMagnification(Number(event.target.value))} />
           </label>
-          <p>Supported samples {summary.supported}. Accepted {summary.accepted}. Refused inside the hull {summary.refused}. Median major stretch {fmt(summary.medianStretch, 3)}. Median area ratio {fmt(summary.medianArea, 3)}. Median anisotropy {fmt(summary.medianAnisotropy, 3)}.</p>
-          <p className="muted">{fitted && field.fit ? `Pose-plus-focal camera, ${field.fit.status}. Training RMS ${fmt(field.fit.fitted.rms, 1)} px. Withheld were not in that fit.` : "Catalog vacuum camera. No parameter has been solved."}</p>
-          <button type="button" onClick={() => setFitted((value) => !value)}>{fitted ? "Return to the catalog camera" : "Use the pose-plus-focal camera"}</button>
+          <p>Supported {summary.supported}. Accepted {summary.accepted}. Refused inside the hull {summary.refused}. Reversals {summary.reversals}. Median major stretch {fmt(summary.medianStretch, 3)}. Signed det(F) {fmt(summary.medianSignedDet, 3)}. Absolute area {fmt(summary.medianAbsoluteArea, 3)}. Anisotropy {fmt(summary.medianAnisotropy, 3)}.</p>
+          <p className="muted">Glyphs follow the left singular vector, in the image. The right singular vector is east-north and is not the drawn axis. Signed det is not the absolute area.</p>
+          <p className="muted">{field.role === "catalog" ? "Catalog residuals. No camera parameter was solved." : `Optimized ${field.id} residuals. This is not the catalog field.`} The withheld landmarks are {field.withheld.join(", ")} for every model. Training RMS {fmt(field.report.fitted.rms, 1)} px, withheld RMS {fmt(field.report.withheld.rms, 1)} px. {field.report.status}{field.report.degenerate ? ", degenerate" : ""}.</p>
+          <div className="flm-tabs" role="tablist" aria-label="Camera model">
+            {models.map((item) => (
+              <button key={item.id} type="button" data-on={field.id === item.id} onClick={() => setModelId(item.id)}>{item.role === "catalog" ? "Catalog" : item.id}</button>
+            ))}
+          </div>
           <button type="button" onClick={() => setLedger(doeBundle(marks, 8))}>Build the comparison ledger</button>
           {ledger ? (
             <>
@@ -255,8 +260,8 @@ export function ResidualChamber() {
                 </tbody>
               </table>
               <div className="grid2">
-                <button type="button" onClick={() => download("residual-doe.json", JSON.stringify({ boundary: RESIDUAL_BOUNDARY, summary, west: JSON.parse(ledgerJson(ledger.west)), east: JSON.parse(ledgerJson(ledger.east)) }, null, 2), "application/json")}>Download JSON</button>
-                <button type="button" onClick={() => download("residual-doe.csv", ["lon,lat,supported,refused,stretchMajor,stretchMinor,areaRatio,anisotropy,geographicDeg", ...field.samples.map((sample) => [sample.lon.toFixed(4), sample.lat.toFixed(4), sample.supported, sample.refused, sample.stretchMajor, sample.stretchMinor, sample.areaRatio, sample.anisotropy, sample.geographicDeg].join(","))].join("\n"), "text/csv")}>Download CSV</button>
+                <button type="button" onClick={() => download("residual-field.json", residualJson(models), "application/json")}>Download JSON</button>
+                <button type="button" onClick={() => download("residual-field.csv", residualCsv(field), "text/csv")}>Download CSV</button>
               </div>
               <p className="muted">The CSV is this residual field. The western model residuals are in {ledgerCsv(ledger.west).split("\n").length - 1} rows and are not written back onto the landmarks.</p>
             </>
