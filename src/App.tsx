@@ -47,6 +47,7 @@ const Apollo17Page          = lazy(() => import("./pages/observatory/Apollo17.ts
 const FingerLakesPage       = lazy(() => import("./pages/observatory/FingerLakes.tsx"));
 const BrokenCirclePage      = lazy(() => import("./pages/observatory/BrokenCircle.tsx"));
 const VacuumObservatoryPage = lazy(() => import("./pages/observatory/VacuumObservatory.tsx"));
+const ResidualChamberPage   = lazy(() => import("./pages/observatory/ResidualChamber.tsx"));
 const InteractiveAtlasPage  = lazy(() => import("./interactive-atlas/InteractiveAtlas.tsx"));
 
 function DemoLoading() {
@@ -129,6 +130,7 @@ const App = () => (
           <Route path="/observatory/finger-lakes"   element={<DemoWrapper><FingerLakesPage /></DemoWrapper>} />
           <Route path="/observatory/finger-lakes/broken-circle" element={<DemoWrapper><BrokenCirclePage /></DemoWrapper>} />
           <Route path="/observatory/finger-lakes/vacuum" element={<DemoWrapper><VacuumObservatoryPage /></DemoWrapper>} />
+          <Route path="/observatory/finger-lakes/residual" element={<DemoWrapper><ResidualChamberPage /></DemoWrapper>} />
           {/* Unadvertised maintainer surface — no auth gate, not in public nav */}
           <Route path="/mission" element={<Dashboard />} />
           <Route path="/dashboard" element={<Dashboard />} />
