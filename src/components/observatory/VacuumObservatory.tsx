@@ -11,15 +11,20 @@ import { PLATE_URL } from "@/lib/flm/provenance";
 import {
   PARAMETER_CLASS,
   REGISTRATION_NOTE,
+  SCORE_NOTE,
   VACUUM_BOUNDARY,
   calibrateVacuum,
   catalogSpec,
+  doeBundle,
+  ledgerCsv,
+  ledgerJson,
   predictLandmarks,
   projectLonLat,
   projectionJacobian,
-  residualStats,
+  scoreSplit,
   type CalibrationReport,
   type Landmark,
+  type ModelComparison,
   type VacuumSpec,
 } from "@/lib/flm/vacuum";
 import "@/components/observatory/xtrinsic.css";
@@ -37,6 +42,16 @@ const VIEWS: { id: View; label: string }[] = [
 function fmt(value: number, digits = 1): string {
   if (!Number.isFinite(value)) return "—";
   return value.toFixed(digits);
+}
+
+function download(name: string, text: string, type: string) {
+  const blob = new Blob([text], { type });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = name;
+  link.click();
+  URL.revokeObjectURL(url);
 }
 
 function lineRuns(spec: VacuumSpec, axis: "lon" | "lat", value: number): { u: number; v: number }[][] {
@@ -67,6 +82,7 @@ export function VacuumObservatory() {
   const [spec, setSpec] = useState<VacuumSpec>(catalogSpec);
   const [held, setHeld] = useState<string[]>([]);
   const [report, setReport] = useState<CalibrationReport | null>(null);
+  const [ledger, setLedger] = useState<{ west: ModelComparison[]; east: ModelComparison[] } | null>(null);
   const [camera, setCamera] = useState<Camera>(fitCamera());
   const [paintTick, setPaintTick] = useState(0);
 
@@ -75,8 +91,7 @@ export function VacuumObservatory() {
     [held],
   );
   const predicted = useMemo(() => predictLandmarks(marks, spec), [marks, spec]);
-  const fitted = useMemo(() => residualStats(predicted.filter((row) => !row.withheld && row.residualPx !== null).map((row) => row.residualPx!)), [predicted]);
-  const withheld = useMemo(() => residualStats(predicted.filter((row) => row.withheld && row.residualPx !== null).map((row) => row.residualPx!)), [predicted]);
+  const scored = useMemo(() => scoreSplit(marks, spec), [marks, spec]);
   const plate = useMemo(() => (view === "tps" ? buildFingerPlate(marks.map((mark) => ({ ...mark, withhold: mark.withhold }))) : null), [marks, view]);
 
   useEffect(() => {
@@ -273,7 +288,7 @@ export function VacuumObservatory() {
               <button key={item.id} type="button" role="tab" data-on={view === item.id} aria-selected={view === item.id} onClick={() => setView(item.id)}>{item.label}</button>
             ))}
           </div>
-          <p>Training RMS {fmt(fitted.rms)} px, median {fmt(fitted.median)}, max {fmt(fitted.max)} across {fitted.count}. Withheld RMS {fmt(withheld.rms)} px, median {fmt(withheld.median)}, max {fmt(withheld.max)} across {withheld.count}.</p>
+          <p>{SCORE_NOTE} Training RMS {fmt(scored.training.stats.rms)} px, median {fmt(scored.training.stats.median)}, max {fmt(scored.training.stats.max)} across {scored.training.stats.count}, invalid {scored.training.invalid}. Withheld RMS {fmt(scored.held.stats.rms)} px, median {fmt(scored.held.stats.median)}, max {fmt(scored.held.stats.max)} across {scored.held.stats.count}, invalid {scored.held.invalid}.</p>
           <div className="grid2">
             <label>Yaw deg <span className="muted">{PARAMETER_CLASS.yawDeg}</span><input type="number" step="0.1" value={spec.yawDeg} onChange={(event) => edit({ yawDeg: Number(event.target.value) })} /></label>
             <label>Pitch deg <span className="muted">{PARAMETER_CLASS.pitchDeg}</span><input type="number" step="0.1" value={spec.pitchDeg} onChange={(event) => edit({ pitchDeg: Number(event.target.value) })} /></label>
@@ -290,7 +305,28 @@ export function VacuumObservatory() {
             <button type="button" onClick={() => { setSpec(catalogSpec()); setReport(null); }}>Catalog pose</button>
           </div>
           <button type="button" onClick={fit}>Fit yaw, pitch, roll, and focal length</button>
-          {report ? <p>{report.note} Condition {fmt(report.condition, 0)}. {report.degenerate ? "Degenerate." : "The normal matrix is not flagged as degenerate."} Accepted steps {report.iterations}. Fit RMS {fmt(report.fitted.rms)} px. Withheld RMS {fmt(report.withheld.rms)} px.</p> : <p className="muted">The catalog pose has not been adjusted. The numbers above are the current prediction, not a solved calibration.</p>}
+          {report ? <p>{report.status}. {report.note} Condition {fmt(report.condition, 0)}. Bounds {report.bounds.map((item) => `${item.name} [${fmt(item.lo, 0)}, ${fmt(item.hi, 0)}]${item.atBound ? " at bound" : ""}`).join("; ") || "none"}. Fit RMS {fmt(report.fitted.rms)} px, median {fmt(report.fitted.median)}, max {fmt(report.fitted.max)} on {report.requestedTraining}. Withheld RMS {fmt(report.withheld.rms)} px, median {fmt(report.withheld.median)}, max {fmt(report.withheld.max)} on {report.requestedWithheld}. Invalid training {report.invalidTraining}.</p> : <p className="muted">The catalog pose has not been adjusted. The numbers above are the current prediction, not a solved calibration.</p>}
+          <button type="button" onClick={() => setLedger(doeBundle(controlSet("control_points.csv").points))}>Compare catalog, pose, focal, and extended models</button>
+          {ledger ? (
+            <>
+              <p className="muted">Western withheld group: EerieB, LakeEerie-NW_A, HuronB, HuronC. The eastern group is the same four models with Oneida and OntarioC held out. Historical pixels are not rewritten.</p>
+              <table>
+                <tbody>
+                  {ledger.west.map((row) => (
+                    <tr key={row.id}>
+                      <td>{row.id}</td>
+                      <td>{row.report.status}{row.report.degenerate ? ", degenerate" : ""}</td>
+                      <td>train {fmt(row.report.fitted.rms)} / held {fmt(row.report.withheld.rms)} px</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <div className="grid2">
+                <button type="button" onClick={() => download("vacuum-doe.json", JSON.stringify({ west: JSON.parse(ledgerJson(ledger.west)), east: JSON.parse(ledgerJson(ledger.east)) }, null, 2), "application/json")}>Download JSON</button>
+                <button type="button" onClick={() => download("vacuum-doe.csv", ledgerCsv(ledger.west), "text/csv")}>Download CSV</button>
+              </div>
+            </>
+          ) : null}
           <button type="button" onClick={() => setHeld(marks.slice(-4).map((mark) => mark.name))}>Withhold the last four</button>
           <table>
             <tbody>

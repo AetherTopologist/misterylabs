@@ -54,11 +54,33 @@ export type Landmark = {
 
 export type ResidualStats = { count: number; rms: number; median: number; max: number };
 
+export type Convergence = "catalog" | "converged" | "iteration-limit" | "failed" | "underdetermined";
+
+export type ScoredResidual = {
+  name: string;
+  residualPx: number;
+  valid: boolean;
+  reason: string;
+  withheld: boolean;
+  u: number;
+  v: number;
+};
+
+export type BoundReport = { name: string; lo: number; hi: number; value: number; atBound: boolean };
+
 export type CalibrationReport = {
   spec: VacuumSpec;
   iterations: number;
+  status: Convergence;
   fitted: ResidualStats;
   withheld: ResidualStats;
+  fittedResiduals: ScoredResidual[];
+  withheldResiduals: ScoredResidual[];
+  invalidTraining: number;
+  invalidWithheld: number;
+  requestedTraining: number;
+  requestedWithheld: number;
+  bounds: BoundReport[];
   condition: number;
   degenerate: boolean;
   note: string;
@@ -322,16 +344,30 @@ function clipSpec(spec: VacuumSpec, keys: Tunable[]): VacuumSpec {
   return next;
 }
 
-function residualsOf(points: Landmark[], spec: VacuumSpec): { rows: { point: Landmark; u: number; v: number }[]; stats: ResidualStats } {
+function scoreSet(points: Landmark[], spec: VacuumSpec, withheld: boolean): { rows: { point: Landmark; u: number; v: number }[]; scored: ScoredResidual[]; stats: ResidualStats; invalid: number } {
   const rows: { point: Landmark; u: number; v: number }[] = [];
-  const magnitudes: number[] = [];
+  const scored: ScoredResidual[] = [];
+  let invalid = 0;
   for (const point of points) {
     const predicted = projectLonLat(point.lon, point.lat, spec.elevationM, spec);
-    if (!predicted.visible) continue;
+    if (!predicted.visible) {
+      invalid += 1;
+      scored.push({ name: point.name, residualPx: INVALID_PENALTY_PX, valid: false, reason: predicted.reason, withheld, u: Number.NaN, v: Number.NaN });
+      continue;
+    }
+    const residualPx = Math.hypot(point.x - predicted.u, point.y - predicted.v);
+    scored.push({ name: point.name, residualPx, valid: true, reason: predicted.reason, withheld, u: predicted.u, v: predicted.v });
     rows.push({ point, u: predicted.u, v: predicted.v });
-    magnitudes.push(Math.hypot(point.x - predicted.u, point.y - predicted.v));
   }
-  return { rows, stats: residualStats(magnitudes) };
+  return { rows, scored, stats: residualStats(scored.map((row) => row.residualPx)), invalid };
+}
+
+function boundReport(spec: VacuumSpec, keys: Tunable[]): BoundReport[] {
+  return keys.map((key) => {
+    const [lo, hi] = bounds(spec, key);
+    const value = spec[key];
+    return { name: key, lo, hi, value, atBound: Math.abs(value - lo) <= 1e-6 || Math.abs(value - hi) <= 1e-6 };
+  });
 }
 
 function jacobianEigenRatio(matrix: number[][]): number {
@@ -385,37 +421,56 @@ function jacobianEigenRatio(matrix: number[][]): number {
 export function calibrateVacuum(
   points: Landmark[],
   start: VacuumSpec,
-  keys: Tunable[] = ["yawDeg", "pitchDeg", "rollDeg", "focalPx"],
+  keys: readonly Tunable[] = FOCAL_KEYS,
   iterations = 10,
 ): CalibrationReport {
   const training = points.filter((point) => !point.withhold);
   const held = points.filter((point) => point.withhold);
-  let spec = clipSpec(start, keys);
-  if (training.length < 4) {
+  const free = [...keys];
+  let spec = clipSpec(start, free);
+  const finish = (status: Convergence, used: number, note: string): CalibrationReport => {
+    const fitted = scoreSet(training, spec, false);
+    const withheld = scoreSet(held, spec, true);
+    const condition = free.length >= 2 ? jacobianEigenRatio(normalMatrix(training, spec, free)) : Number.NaN;
+    const degenerate = free.length >= 2 && (!Number.isFinite(condition) || condition > 1e8);
     return {
       spec,
-      iterations: 0,
-      fitted: residualsOf(training, spec).stats,
-      withheld: residualsOf(held, spec).stats,
-      condition: Number.NaN,
-      degenerate: true,
-      note: "Fewer than four visible training landmarks. No pose was solved, and withheld points were not used to fill the gap.",
-      parameters: parameterReport(spec, points, keys),
+      iterations: used,
+      status,
+      fitted: fitted.stats,
+      withheld: withheld.stats,
+      fittedResiduals: fitted.scored,
+      withheldResiduals: withheld.scored,
+      invalidTraining: fitted.invalid,
+      invalidWithheld: withheld.invalid,
+      requestedTraining: training.length,
+      requestedWithheld: held.length,
+      bounds: boundReport(spec, free),
+      condition,
+      degenerate,
+      note,
+      parameters: parameterReport(spec, training, free),
     };
+  };
+  if (training.length < 4) {
+    return finish("underdetermined", 0, "Fewer than four training landmarks. No pose was solved, and withheld points were not used to fill the gap.");
+  }
+  if (!free.length) {
+    return finish("catalog", 0, "Catalog pose only. No camera parameter was adjusted. Invisible predictions remain in the RMS as a penalty.");
   }
   let used = 0;
   let lambda = 1e-2;
-  let last = residualsOf(training, spec);
+  let status: Convergence = "iteration-limit";
   for (let iter = 0; iter < iterations; iter++) {
-    const base = residualsOf(training, spec);
-    if (base.rows.length < 4) break;
-    const n = keys.length;
+    const base = scoreSet(training, spec, false);
+    if (base.rows.length < 4) {
+      status = "failed";
+      break;
+    }
+    const n = free.length;
     const jtj = Array.from({ length: n }, () => new Array<number>(n).fill(0));
     const jtr = new Array<number>(n).fill(0);
-    const columns = keys.map((key) => {
-      const trial = clipSpec({ ...spec, [key]: spec[key] + STEP[key] }, keys);
-      return residualsOf(training, trial);
-    });
+    const columns = free.map((key) => scoreSet(training, clipSpec({ ...spec, [key]: spec[key] + STEP[key] }, free), false));
     for (const row of base.rows) {
       const ru = row.point.x - row.u;
       const rv = row.point.y - row.v;
@@ -427,7 +482,7 @@ export function calibrateVacuum(
           usable = false;
           break;
         }
-        grads.push({ du: (shifted.u - row.u) / STEP[keys[k]!]!, dv: (shifted.v - row.v) / STEP[keys[k]!]! });
+        grads.push({ du: (shifted.u - row.u) / STEP[free[k]!]!, dv: (shifted.v - row.v) / STEP[free[k]!]! });
       }
       if (!usable) continue;
       for (let r = 0; r < n; r++) {
@@ -443,40 +498,60 @@ export function calibrateVacuum(
     }
     const candidate = clipSpec({
       ...spec,
-      ...Object.fromEntries(keys.map((key, index) => [key, spec[key] + delta[index]!])),
-    }, keys);
-    const next = residualsOf(training, candidate);
-    if (!Number.isFinite(next.stats.rms) || (Number.isFinite(base.stats.rms) && next.stats.rms > base.stats.rms * 1.001)) {
+      ...Object.fromEntries(free.map((key, index) => [key, spec[key] + delta[index]!])),
+    }, free);
+    const next = scoreSet(training, candidate, false);
+    if (next.stats.count !== training.length || !Number.isFinite(next.stats.rms) || next.stats.rms > base.stats.rms * 1.001) {
       lambda *= 8;
       continue;
     }
     spec = candidate;
-    last = next;
     used += 1;
     lambda = Math.max(lambda * 0.3, 1e-6);
-    if (Math.max(...delta.map(Math.abs)) < 1e-4) break;
+    const step = Math.max(...free.map((key, index) => Math.abs(delta[index]!) / Math.max(Math.abs(STEP[key]), 1e-6)));
+    if (step < 0.05) {
+      status = "converged";
+      break;
+    }
   }
-  const condition = jacobianEigenRatio(normalMatrix(training, spec, keys));
-  const degenerate = !Number.isFinite(condition) || condition > 1e8;
+  if (used === 0) status = "failed";
+  const boundsHit = boundReport(spec, free).filter((item) => item.atBound).map((item) => item.name);
+  const condition = free.length >= 2 ? jacobianEigenRatio(normalMatrix(training, spec, free)) : Number.NaN;
+  const degenerate = free.length >= 2 && (!Number.isFinite(condition) || condition > 1e8);
+  const fitted = scoreSet(training, spec, false);
+  const withheld = scoreSet(held, spec, true);
+  const note = [
+    status === "converged" ? "The bounded step fell below the tolerance." : status === "iteration-limit" ? "The iteration limit was reached before the step tolerance." : "The fit did not accept a step.",
+    boundsHit.length ? `At a bound: ${boundsHit.join(", ")}.` : "No free parameter is on a bound.",
+    degenerate ? "The normal matrix is ill-conditioned. This is not a unique calibration." : "Degeneracy was not flagged.",
+    SCORE_NOTE,
+    "TPS was not applied.",
+  ].join(" ");
   return {
     spec,
     iterations: used,
-    fitted: last.stats,
-    withheld: residualsOf(held, spec).stats,
+    status,
+    fitted: fitted.stats,
+    withheld: withheld.stats,
+    fittedResiduals: fitted.scored,
+    withheldResiduals: withheld.scored,
+    invalidTraining: fitted.invalid,
+    invalidWithheld: withheld.invalid,
+    requestedTraining: training.length,
+    requestedWithheld: held.length,
+    bounds: boundReport(spec, free),
     condition,
     degenerate,
-    note: degenerate
-      ? "The normal matrix is ill-conditioned. Focal length and aim can trade off. This is not a unique calibration, and it was not corrected with the geographic TPS."
-      : "Bounded vacuum fit of the training landmarks. Withheld residuals were scored after the fit and were not part of it. TPS was not applied.",
-    parameters: parameterReport(spec, training, keys),
+    note,
+    parameters: parameterReport(spec, training, free),
   };
 }
 
 function normalMatrix(points: Landmark[], spec: VacuumSpec, keys: Tunable[]): number[][] {
-  const base = residualsOf(points, spec);
+  const base = scoreSet(points, spec, false);
   const n = keys.length;
   const jtj = Array.from({ length: n }, () => new Array<number>(n).fill(0));
-  const columns = keys.map((key) => residualsOf(points, { ...spec, [key]: spec[key] + STEP[key] }));
+  const columns = keys.map((key) => scoreSet(points, { ...spec, [key]: spec[key] + STEP[key] }, false));
   for (const row of base.rows) {
     const grads: { du: number; dv: number }[] = [];
     let usable = true;
@@ -502,8 +577,8 @@ function parameterReport(spec: VacuumSpec, points: Landmark[], keys: Tunable[]) 
     let sensitivityPx = Number.NaN;
     if ((TUNABLE as readonly string[]).includes(name) && keys.includes(name as Tunable)) {
       const key = name as Tunable;
-      const before = residualsOf(points, spec).stats.rms;
-      const after = residualsOf(points, { ...spec, [key]: spec[key] + STEP[key] }).stats.rms;
+      const before = scoreSet(points, spec, false).stats.rms;
+      const after = scoreSet(points, { ...spec, [key]: spec[key] + STEP[key] }, false).stats.rms;
       sensitivityPx = Number.isFinite(before) && Number.isFinite(after) ? Math.abs(after - before) : Number.NaN;
     }
     return { name, value: spec[name], klass: PARAMETER_CLASS[name], sensitivityPx };
@@ -538,3 +613,111 @@ export function projectionJacobian(point: Landmark, spec: VacuumSpec, keys: Tuna
 
 export const REGISTRATION_NOTE =
   "The prediction frame is the 1440 × 960 working raster by assumption. It is not a homography from the EOL 4288 × 2848 JPEG. Control points are not transferred.";
+
+/** Larger than the working-raster diagonal. An invalid prediction stays in the RMS as this penalty. */
+export const INVALID_PENALTY_PX = 4000;
+
+export const SCORE_NOTE =
+  "Every requested landmark stays in the RMS. An invisible or non-finite prediction is a penalty, not a landmark removed from the average.";
+
+export const WEST_WITHHELD = ["EerieB", "LakeEerie-NW_A", "HuronB", "HuronC"] as const;
+export const EAST_WITHHELD = ["LakeOneida-NE_A", "LakeOneida-SE_A", "LikeOneida-W_A", "OntarioC"] as const;
+
+export const POSE_KEYS = ["yawDeg", "pitchDeg", "rollDeg"] as const;
+export const FOCAL_KEYS = ["yawDeg", "pitchDeg", "rollDeg", "focalPx"] as const;
+export const EXTENDED_KEYS = ["yawDeg", "pitchDeg", "rollDeg", "focalPx", "cx", "cy", "k1"] as const;
+export type CameraKey = (typeof EXTENDED_KEYS)[number];
+export type CameraModelId = "catalog-only" | "pose-only" | "pose-plus-focal" | "extended-camera";
+
+export type ModelComparison = {
+  id: CameraModelId;
+  training: string[];
+  withheld: string[];
+  report: CalibrationReport;
+};
+
+const CAMERA_MODELS: { id: CameraModelId; keys: readonly Tunable[] }[] = [
+  { id: "catalog-only", keys: [] },
+  { id: "pose-only", keys: POSE_KEYS },
+  { id: "pose-plus-focal", keys: FOCAL_KEYS },
+  { id: "extended-camera", keys: EXTENDED_KEYS },
+];
+
+export function compareCameraModels(points: Landmark[], withheldNames: readonly string[], iterations = 8): ModelComparison[] {
+  const marked = points.map((point) => ({ ...point, withhold: withheldNames.includes(point.name) }));
+  const start = catalogSpec();
+  return CAMERA_MODELS.map(({ id, keys }) => ({
+    id,
+    training: marked.filter((point) => !point.withhold).map((point) => point.name),
+    withheld: marked.filter((point) => point.withhold).map((point) => point.name),
+    report: calibrateVacuum(marked, start, keys, iterations),
+  }));
+}
+
+export function leaveOneOut(points: Landmark[], start: VacuumSpec = catalogSpec(), keys: readonly Tunable[] = FOCAL_KEYS, iterations = 5) {
+  return points.map((held) => {
+    const marked = points.map((point) => ({ ...point, withhold: point.name === held.name }));
+    const fit = calibrateVacuum(marked, start, keys, iterations);
+    const row = fit.withheldResiduals.find((item) => item.name === held.name);
+    return {
+      name: held.name,
+      residualPx: row?.residualPx ?? Number.NaN,
+      valid: Boolean(row?.valid),
+      status: fit.status,
+      yawDeg: fit.spec.yawDeg,
+    };
+  });
+}
+
+export function ledgerJson(rows: ModelComparison[]): string {
+  return JSON.stringify({
+    assumptions: {
+      registration: REGISTRATION_NOTE,
+      score: SCORE_NOTE,
+      altitude: "Catalog altitude is height above the surface, not distance to Earth's center.",
+      transport: "Straight vacuum rays. No atmospheric index and no TPS correction.",
+    },
+    models: rows.map((row) => ({
+      id: row.id,
+      status: row.report.status,
+      training: row.training,
+      withheld: row.withheld,
+      parameters: row.report.parameters,
+      bounds: row.report.bounds,
+      condition: row.report.condition,
+      degenerate: row.report.degenerate,
+      iterations: row.report.iterations,
+      fitted: row.report.fitted,
+      withheldStats: row.report.withheld,
+      invalidTraining: row.report.invalidTraining,
+      invalidWithheld: row.report.invalidWithheld,
+      residuals: [...row.report.fittedResiduals, ...row.report.withheldResiduals],
+    })),
+  }, null, 2);
+}
+
+export function doeBundle(points: Landmark[], iterations = 8) {
+  return {
+    west: compareCameraModels(points, WEST_WITHHELD, iterations),
+    east: compareCameraModels(points, EAST_WITHHELD, iterations),
+    loo: leaveOneOut(points, catalogSpec(), POSE_KEYS, 4),
+  };
+}
+
+export function scoreSplit(points: Landmark[], spec: VacuumSpec) {
+  return {
+    training: scoreSet(points.filter((point) => !point.withhold), spec, false),
+    held: scoreSet(points.filter((point) => point.withhold), spec, true),
+  };
+}
+
+export function ledgerCsv(rows: ModelComparison[]): string {
+  const header = ["model", "status", "name", "role", "valid", "residualPx", "reason"];
+  const lines = [header.join(",")];
+  for (const row of rows) {
+    for (const residual of [...row.report.fittedResiduals, ...row.report.withheldResiduals]) {
+      lines.push([row.id, row.report.status, JSON.stringify(residual.name), residual.withheld ? "withheld" : "training", residual.valid ? "yes" : "no", residual.residualPx.toFixed(4), JSON.stringify(residual.reason)].join(","));
+    }
+  }
+  return lines.join("\n");
+}
