@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { fitCamera, frameOf, gestureIntent, panBy, screenToWorld, zoomAbout, type Camera, type Domain, type NavTool } from "@/lib/a17/viewport";
+import { familyModel, warpRaster } from "@/lib/a17/optics";
 import { publicUrl } from "@/lib/a17/public-url";
+import { LAYER_NOTES, displayPoint, mapPolyline, recomputedEvolute, recomputedNormal, storePoint, type LayerMode } from "@/lib/flm/coupling";
 import {
   BROKEN_CIRCLE_BOUNDARY,
   DISTINCTIONS,
@@ -55,15 +57,21 @@ function fmt(value: number, digits = 2): string {
   return value.toFixed(digits);
 }
 
-function drawCurve(ctx: CanvasRenderingContext2D, toS: (x: number, y: number) => { x: number; y: number }, points: { x: number; y: number }[], color: string, width = 1.8) {
+function drawCurve(ctx: CanvasRenderingContext2D, toS: (x: number, y: number) => { x: number; y: number } | null, points: { x: number; y: number }[], color: string, width = 1.8) {
   if (points.length < 2) return;
   ctx.strokeStyle = color;
   ctx.lineWidth = width;
   ctx.beginPath();
-  points.forEach((point, index) => {
+  let open = false;
+  points.forEach((point) => {
     const q = toS(point.x, point.y);
-    if (index === 0) ctx.moveTo(q.x, q.y);
+    if (!q) {
+      open = false;
+      return;
+    }
+    if (!open) ctx.moveTo(q.x, q.y);
     else ctx.lineTo(q.x, q.y);
+    open = true;
   });
   ctx.stroke();
 }
@@ -101,6 +109,7 @@ export function BrokenCircle() {
   const domain = useMemo<Domain>(() => ({ minX: 0, minY: 0, maxX: FRAME.width, maxY: FRAME.height, yDown: true }), []);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const imageRef = useRef<HTMLImageElement | null>(null);
+  const warpRef = useRef<HTMLCanvasElement | null>(null);
   const drag = useRef<string | null>(null);
   const pan = useRef<{ x: number; y: number; cam: Camera } | null>(null);
   const [samples, setSamples] = useState<Sample[]>(seededArchive);
@@ -115,6 +124,8 @@ export function BrokenCircle() {
   const [showNormals, setShowNormals] = useState(true);
   const [showEvolute, setShowEvolute] = useState(false);
   const [showUv, setShowUv] = useState(false);
+  const [layer, setLayer] = useState<LayerMode>("reference");
+  const [preview, setPreview] = useState(false);
   const [paintTick, setPaintTick] = useState(0);
   const [rig, setRig] = useState<SphereRig>({
     radiusKm: 6371,
@@ -130,7 +141,8 @@ export function BrokenCircle() {
 
   const active = useMemo(() => {
     const kinded = filter === "all" ? samples : samples.filter((sample) => sample.kind === filter);
-    return clipInterval(kinded, x0, x1);
+    const visible = new Set(clipInterval(kinded, x0, x1));
+    return kinded.filter((sample) => visible.has(sample));
   }, [samples, filter, x0, x1]);
   const fits = useMemo(() => {
     const out = {} as Record<CurveKind, CurveAttempt>;
@@ -140,6 +152,8 @@ export function BrokenCircle() {
   const ellipse = useMemo(() => (active.length >= 6 ? fitEllipse(active) : null), [active]);
   const projection = useMemo(() => projectConvexLimb(rig), [rig]);
   const projectionFit = useMemo(() => fitCurve("circle", projection.points, 8), [projection]);
+  const optic = useMemo(() => familyModel("barrel", FRAME.width, FRAME.height), []);
+  const warped = layer === "coupled" || (layer === "custom" && preview);
   const uv = useMemo(() => (showUv ? uvGrid(HISTORICAL_MODEL, FRAME.width, FRAME.height) : []), [showUv]);
 
   useEffect(() => {
@@ -160,6 +174,31 @@ export function BrokenCircle() {
   }, []);
 
   useEffect(() => {
+    const image = imageRef.current;
+    if (!image || !warped) {
+      warpRef.current = null;
+      return;
+    }
+    const src = document.createElement("canvas");
+    src.width = image.width;
+    src.height = image.height;
+    const ctx = src.getContext("2d", { willReadFrequently: true });
+    if (!ctx) return;
+    ctx.drawImage(image, 0, 0);
+    const pixels = ctx.getImageData(0, 0, src.width, src.height);
+    const result = warpRaster({ width: src.width, height: src.height, data: pixels.data }, optic);
+    if (result.rejected) {
+      warpRef.current = null;
+      return;
+    }
+    const out = document.createElement("canvas");
+    out.width = result.width;
+    out.height = result.height;
+    out.getContext("2d")?.putImageData(new ImageData(result.data as unknown as Uint8ClampedArray<ArrayBuffer>, result.width, result.height), 0, 0);
+    warpRef.current = out;
+  }, [optic, warped, paintTick]);
+
+  useEffect(() => {
     const canvas = canvasRef.current;
     const ctx = canvas?.getContext("2d");
     if (!canvas || !ctx) return;
@@ -172,68 +211,99 @@ export function BrokenCircle() {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const fr = frameOf(domain, cssW, cssH, camera);
     const toS = (x: number, y: number) => ({ x: fr.ox + x * fr.s, y: fr.oy + y * fr.s });
+    const shown = (point: { x: number; y: number }) => {
+      const placed = displayPoint(point, layer === "coupled" ? "coupled" : "reference", optic);
+      return placed ? toS(placed.x, placed.y) : null;
+    };
+    const place = (x: number, y: number) => shown({ x, y });
     ctx.fillStyle = "#07090c";
     ctx.fillRect(0, 0, cssW, cssH);
-    if (imageRef.current) {
+    const photo = warped && warpRef.current ? warpRef.current : imageRef.current;
+    if (photo) {
       const a = toS(0, 0);
       const b = toS(FRAME.width, FRAME.height);
-      ctx.drawImage(imageRef.current, a.x, a.y, b.x - a.x, b.y - a.y);
+      ctx.drawImage(photo, a.x, a.y, b.x - a.x, b.y - a.y);
     }
-    if (showUv) {
-      ctx.fillStyle = "rgba(158,203,255,0.45)";
-      for (const record of uv) {
-        if (record.family !== "iso-v") continue;
-        const q = toS(record.x, record.y);
-        ctx.fillRect(q.x - 1, q.y - 1, 2, 2);
+    if (layer !== "custom") {
+      if (showUv) {
+        ctx.fillStyle = "rgba(158,203,255,0.45)";
+        for (const record of mapPolyline(uv.filter((item) => item.family === "iso-v"), layer, optic)) {
+          const q = toS(record.x, record.y);
+          ctx.fillRect(q.x - 1, q.y - 1, 2, 2);
+        }
       }
-    }
-    if (showHistorical) drawCurve(ctx, toS, circleArc(HISTORICAL_MODEL.cx, HISTORICAL_MODEL.cy, HISTORICAL_MODEL.r, 0, FRAME.width), "#7eb6ff", 2.2);
-    if (showFits && fits.circle.status === "converged") {
-      const circle = fits.circle.parameters;
-      const cx = circle.find((item) => item.name === "cx")?.value ?? 0;
-      const cy = circle.find((item) => item.name === "cy")?.value ?? 0;
-      const r = circle.find((item) => item.name === "r")?.value ?? 0;
-      drawCurve(ctx, toS, circleArc(cx, cy, r, x0, x1), "#d1242f", 1.6);
-    }
-    if (showFits && fits.parabola.status === "converged") {
-      const para = fits.parabola.parameters;
-      drawCurve(ctx, toS, parabolaArc(para.find((item) => item.name === "a")?.value ?? 0, para.find((item) => item.name === "b")?.value ?? 0, para.find((item) => item.name === "c")?.value ?? 0, x0, x1), "#e6c36a", 1.5);
-    }
-    if (showFits && fits.ellipse.status === "converged" && ellipse) drawCurve(ctx, toS, ellipseArc(ellipse), "#c4a46a", 1.5);
-    if (showEvolute && ellipse) {
-      ctx.fillStyle = "#b9a6e0";
-      for (const point of ellipseEvolute(ellipse)) {
-        if (point.y < 0 || point.y > FRAME.height || point.x < 0 || point.x > FRAME.width) continue;
-        const q = toS(point.x, point.y);
-        ctx.fillRect(q.x - 1.5, q.y - 1.5, 3, 3);
+      if (showHistorical) drawCurve(ctx, place, circleArc(HISTORICAL_MODEL.cx, HISTORICAL_MODEL.cy, HISTORICAL_MODEL.r, 0, FRAME.width), "#7eb6ff", 2.2);
+      if (showFits && fits.circle.status === "converged") {
+        const circle = fits.circle.parameters;
+        const cx = circle.find((item) => item.name === "cx")?.value ?? 0;
+        const cy = circle.find((item) => item.name === "cy")?.value ?? 0;
+        const r = circle.find((item) => item.name === "r")?.value ?? 0;
+        drawCurve(ctx, place, circleArc(cx, cy, r, x0, x1), "#d1242f", 1.6);
       }
-    }
-    if (showNormals && fits.circle.status === "converged") {
-      const cx = fits.circle.parameters.find((item) => item.name === "cx")?.value ?? 0;
-      const cy = fits.circle.parameters.find((item) => item.name === "cy")?.value ?? 0;
-      ctx.strokeStyle = "rgba(209,36,47,0.8)";
-      ctx.lineWidth = 1;
-      active.filter((_, index) => index % 3 === 0).forEach((sample) => {
-        const nx = cx - sample.x;
-        const ny = cy - sample.y;
-        const len = Math.hypot(nx, ny) || 1;
-        const a = toS(sample.x, sample.y);
-        const b = toS(sample.x + (nx / len) * 70, sample.y + (ny / len) * 70);
+      if (showFits && fits.parabola.status === "converged") {
+        const para = fits.parabola.parameters;
+        drawCurve(ctx, place, parabolaArc(para.find((item) => item.name === "a")?.value ?? 0, para.find((item) => item.name === "b")?.value ?? 0, para.find((item) => item.name === "c")?.value ?? 0, x0, x1), "#e6c36a", 1.5);
+      }
+      if (showFits && fits.ellipse.status === "converged" && ellipse) {
+        const arc = ellipseArc(ellipse);
+        drawCurve(ctx, place, arc, "#c4a46a", 1.5);
+        if (showEvolute) {
+          const mapped = mapPolyline(arc, layer, optic);
+          const evolute = layer === "coupled" ? recomputedEvolute(mapped) : null;
+          const points = evolute ? [evolute] : ellipseEvolute(ellipse);
+          ctx.fillStyle = "#b9a6e0";
+          for (const point of points) {
+            const q = layer === "coupled" ? toS(point.x, point.y) : shown(point);
+            if (!q || point.y < -200 || point.y > FRAME.height + 200) continue;
+            ctx.fillRect(q.x - 1.5, q.y - 1.5, 3, 3);
+          }
+        }
+      }
+      if (showNormals && fits.circle.status === "converged") {
+        ctx.strokeStyle = "rgba(209,36,47,0.8)";
+        ctx.lineWidth = 1;
+        if (layer === "coupled") {
+          const circle = fits.circle.parameters;
+          const arc = mapPolyline(circleArc(circle.find((item) => item.name === "cx")?.value ?? 0, circle.find((item) => item.name === "cy")?.value ?? 0, circle.find((item) => item.name === "r")?.value ?? 0, x0, x1), "coupled", optic);
+          arc.forEach((point, index) => {
+            if (index % 3 !== 0) return;
+            const normal = recomputedNormal(arc, index);
+            if (!normal) return;
+            const a = toS(point.x, point.y);
+            const b = toS(point.x + normal.nx * 70, point.y + normal.ny * 70);
+            ctx.beginPath();
+            ctx.moveTo(a.x, a.y);
+            ctx.lineTo(b.x, b.y);
+            ctx.stroke();
+          });
+        } else {
+          const cx = fits.circle.parameters.find((item) => item.name === "cx")?.value ?? 0;
+          const cy = fits.circle.parameters.find((item) => item.name === "cy")?.value ?? 0;
+          active.filter((_, index) => index % 3 === 0).forEach((sample) => {
+            const nx = cx - sample.x;
+            const ny = cy - sample.y;
+            const len = Math.hypot(nx, ny) || 1;
+            const a = shown(sample);
+            const b = shown({ x: sample.x + (nx / len) * 70, y: sample.y + (ny / len) * 70 });
+            if (!a || !b) return;
+            ctx.beginPath();
+            ctx.moveTo(a.x, a.y);
+            ctx.lineTo(b.x, b.y);
+            ctx.stroke();
+          });
+        }
+      }
+      for (const sample of samples) {
+        const q = shown(sample);
+        if (!q) continue;
+        const used = active.some((item) => item.id === sample.id);
         ctx.beginPath();
-        ctx.moveTo(a.x, a.y);
-        ctx.lineTo(b.x, b.y);
-        ctx.stroke();
-      });
+        ctx.arc(q.x, q.y, sample.id === selected ? 5 : 3, 0, Math.PI * 2);
+        ctx.fillStyle = !used ? "#5c6770" : sample.kind === "cloud-boundary" ? "#e6c36a" : sample.kind === "visitor" ? "#c4a46a" : sample.kind === "atmospheric-edge" ? "#9ad7c8" : "#7eb6ff";
+        ctx.fill();
+      }
     }
-    for (const sample of samples) {
-      const q = toS(sample.x, sample.y);
-      const used = active.some((item) => item.id === sample.id);
-      ctx.beginPath();
-      ctx.arc(q.x, q.y, sample.id === selected ? 5 : 3, 0, Math.PI * 2);
-      ctx.fillStyle = !used ? "#5c6770" : sample.kind === "cloud-boundary" ? "#e6c36a" : sample.kind === "visitor" ? "#c4a46a" : sample.kind === "atmospheric-edge" ? "#9ad7c8" : "#7eb6ff";
-      ctx.fill();
-    }
-  }, [active, camera, domain, ellipse, fits, paintTick, samples, selected, showEvolute, showFits, showHistorical, showNormals, showUv, uv, x0, x1]);
+  }, [active, camera, domain, ellipse, fits, layer, optic, paintTick, preview, samples, selected, showEvolute, showFits, showHistorical, showNormals, showUv, uv, warped, x0, x1]);
 
   function pointer(event: React.PointerEvent<HTMLCanvasElement>) {
     const rect = event.currentTarget.getBoundingClientRect();
@@ -248,7 +318,8 @@ export function BrokenCircle() {
     let hit: Sample | null = null;
     let best = 16 / Math.max(fr.s, 0.2);
     for (const sample of samples) {
-      const distance = Math.hypot(sample.x - world.x, sample.y - world.y);
+      const shownSample = displayPoint(sample, layer === "coupled" ? "coupled" : "reference", optic) ?? sample;
+      const distance = Math.hypot(shownSample.x - world.x, shownSample.y - world.y);
       if (distance < best) {
         hit = sample;
         best = distance;
@@ -265,8 +336,10 @@ export function BrokenCircle() {
       hit: Boolean(hit),
     });
     if (intent === "place") {
+      const stored = storePoint(world, layer === "coupled" ? "coupled" : "reference", optic);
+      if (!stored) return;
       const id = `visitor:${Date.now()}`;
-      setSamples((current) => [...current, { id, x: world.x, y: world.y, kind: "visitor" }]);
+      setSamples((current) => [...current, { id, x: stored.x, y: stored.y, kind: "visitor" }]);
       setSelected(id);
       setFilter("all");
       return;
@@ -290,8 +363,10 @@ export function BrokenCircle() {
   function onPointerMove(event: React.PointerEvent<HTMLCanvasElement>) {
     if (drag.current) {
       const world = pointer(event);
+      const stored = storePoint(world, layer === "coupled" ? "coupled" : "reference", optic);
+      if (!stored) return;
       const id = drag.current;
-      setSamples((current) => current.map((sample) => (sample.id === id ? { ...sample, x: world.x, y: world.y } : sample)));
+      setSamples((current) => current.map((sample) => (sample.id === id ? { ...sample, x: stored.x, y: stored.y } : sample)));
       return;
     }
     if (!pan.current) return;
@@ -326,7 +401,7 @@ export function BrokenCircle() {
   const evoluteInside = ellipse ? ellipseEvolute(ellipse).filter((point) => point.x >= 0 && point.y >= 0 && point.x <= FRAME.width && point.y <= FRAME.height).length : 0;
 
   return (
-    <main className="obs flm" data-attraction="broken-circle">
+    <main className="obs flm" data-attraction="broken-circle" data-layer={layer}>
       <header className="flm-bar">
         <div>
           <h1>The Broken Circle</h1>
@@ -395,6 +470,13 @@ export function BrokenCircle() {
           <label className="row"><input type="checkbox" checked={showFits} onChange={(event) => setShowFits(event.target.checked)} /> Recomputed circle, ellipse, parabola</label>
           <label className="row"><input type="checkbox" checked={showNormals} onChange={(event) => setShowNormals(event.target.checked)} /> Image-plane normals</label>
           <label className="row"><input type="checkbox" checked={showEvolute} onChange={(event) => setShowEvolute(event.target.checked)} /> Evolute</label>
+          <div className="flm-tabs" aria-label="Layer mode">
+            {(["reference", "custom", "coupled"] as const).map((mode) => (
+              <button key={mode} type="button" data-on={layer === mode} onClick={() => setLayer(mode)}>{mode[0]!.toUpperCase() + mode.slice(1)}</button>
+            ))}
+          </div>
+          <p className="muted">{LAYER_NOTES[layer]} The fit still uses the archived sample coordinates.</p>
+          {layer === "custom" ? <label className="row"><input type="checkbox" checked={preview} onChange={(event) => setPreview(event.target.checked)} /> Preview the barrel demonstration on the photograph only</label> : null}
           <label className="row"><input type="checkbox" checked={showUv} onChange={(event) => setShowUv(event.target.checked)} /> Historical UV grid</label>
           <h2>Convex sphere</h2>
           <p className="muted">{projection.note} Physical curvature {projection.physicalCurvaturePerKm.toExponential(3)} /km. Apparent on-axis radius {fmt(projection.apparentRadiusPx, 1)} px. Observer altitude {fmt(projection.altitudeKm, 1)} km. Distance to sphere center {fmt(projection.centerDistanceKm, 1)} km. Concavity: {projection.concavity}.</p>

@@ -4,6 +4,7 @@
  * N0 and H are illustrative. They are not a weather reconstruction and they are not fitted.
  */
 import { solveLinear } from "../a17/kernel";
+import { RESEARCH_SEAL } from "./provenance";
 import {
   INVALID_PENALTY_PX,
   SPHERE_R_M,
@@ -157,7 +158,7 @@ function rk4(r: Vec3, p: Vec3, medium: Medium, h: number): { r: Vec3; p: Vec3 } 
   };
 }
 
-export type IntegrateOptions = { tolM?: number; maxStepM?: number; minStepM?: number; maxSteps?: number };
+export type IntegrateOptions = { tolM?: number; maxStepM?: number; minStepM?: number; maxSteps?: number; endpointM?: number };
 
 function adapt(r: Vec3, p: Vec3, medium: Medium, h: number, tol: number, minStep: number): { r: Vec3; p: Vec3; h: number; used: number; err: number } {
   let step = h;
@@ -235,7 +236,10 @@ export type SurfaceTrace = {
   maxStepM: number;
   arcM: number;
   samples: { position: Vec3; heightM: number }[];
+  /** Relative drift of |r × n û|. Meaningful for a spherical profile. */
   invariantDrift: number;
+  /** Absolute drift of |r × n û|, in meters. */
+  invariantAbsoluteM: number;
 };
 
 export function traceToSurface(origin: Vec3, direction: Vec3, profile: Profile, options: IntegrateOptions = {}): SurfaceTrace {
@@ -266,20 +270,35 @@ export function traceToSurface(origin: Vec3, direction: Vec3, profile: Profile, 
     minStep = Math.min(minStep, moved.used);
     maxStep = Math.max(maxStep, moved.used);
     if (hit) {
-      const endN = medium.n(hit) || 1;
-      const travel = hypot3(sub(hit, before));
-      const endDirection = unit(moved.p);
-      maxDrift = Math.max(maxDrift, Math.abs(hypot3(cross(hit, mul(endDirection, endN))) - startL) / startL);
+      let outside = 0;
+      let inside = moved.used;
+      let state = { r: before, p };
+      for (let refine = 0; refine < 16; refine++) {
+        const mid = (outside + inside) / 2;
+        const trial = rk4(before, p, medium, mid);
+        if (ellipsoidValue(trial.r, a, b) > 0) {
+          outside = mid;
+          state = trial;
+        } else inside = mid;
+      }
+      const landed = chordHit(state.r, rk4(before, p, medium, inside).r, a, b) ?? hit;
+      const endN = medium.n(landed) || 1;
+      const endDirection = unit(state.p);
+      if (profile.kind === "exponential") {
+        maxDrift = Math.max(maxDrift, Math.abs(hypot3(cross(landed, mul(endDirection, endN))) - startL) / startL);
+      }
+      const tracked = profile.kind === "exponential";
       return {
         status: "converged",
-        hit,
+        hit: landed,
         endDirection,
         steps,
         minStepM: minStep,
         maxStepM: maxStep,
-        arcM: arc + travel,
-        samples: [...samples, { position: hit, heightM: heightAndUp(hit, datum).height }],
-        invariantDrift: profile.kind === "exponential" && profile.datum === "sphere" ? maxDrift : Number.NaN,
+        arcM: arc + outside,
+        samples: [...samples, { position: landed, heightM: heightAndUp(landed, datum).height }],
+        invariantDrift: tracked ? maxDrift : Number.NaN,
+        invariantAbsoluteM: tracked ? maxDrift * startL : Number.NaN,
       };
     }
     r = moved.r;
@@ -293,15 +312,16 @@ export function traceToSurface(origin: Vec3, direction: Vec3, profile: Profile, 
     }
     const outward = dot(r, p);
     if (place.height > 160000 && outward > 0 && arc > 20000) {
-      return { status: "missed", hit: null, endDirection: unit(p), steps, minStepM: minStep, maxStepM: maxStep, arcM: arc, samples, invariantDrift: Number.NaN };
+      return { status: "missed", hit: null, endDirection: unit(p), steps, minStepM: minStep, maxStepM: maxStep, arcM: arc, samples, invariantDrift: Number.NaN, invariantAbsoluteM: Number.NaN };
     }
     if (arc > 8_000_000) break;
     h = Math.min(options.maxStepM ?? 8000, Math.max(min, moved.h));
-    if (profile.kind === "exponential" && profile.datum === "sphere") {
+    if (profile.kind === "exponential") {
       maxDrift = Math.max(maxDrift, Math.abs(hypot3(cross(r, p)) - startL) / startL);
     }
   }
-  return { status: steps >= cap ? "step-limit" : "missed", hit: null, endDirection: unit(p), steps, minStepM: minStep, maxStepM: maxStep, arcM: arc, samples, invariantDrift: maxDrift };
+  const tracked = profile.kind === "exponential";
+  return { status: steps >= cap ? "step-limit" : "missed", hit: null, endDirection: unit(p), steps, minStepM: minStep, maxStepM: maxStep, arcM: arc, samples, invariantDrift: tracked ? maxDrift : Number.NaN, invariantAbsoluteM: tracked ? maxDrift * startL : Number.NaN };
 }
 
 function linearDirection(spec: VacuumSpec, uLin: number, vLin: number): Vec3 {
@@ -354,6 +374,8 @@ export type GrinProjection = {
   dv: number;
   bendingRad: number;
   rayBendRad: number;
+  endpointM: number;
+  iterations: number;
   reason: string;
 };
 
@@ -370,6 +392,8 @@ function miss(vacuumU: number, vacuumV: number, status: GrinProjection["status"]
     dv: Number.NaN,
     bendingRad: Number.NaN,
     rayBendRad: Number.NaN,
+    endpointM: Number.NaN,
+    iterations: 0,
     reason,
   };
 }
@@ -389,6 +413,7 @@ export function projectGrin(lonDeg: number, latDeg: number, heightM: number, spe
   if (profile.kind === "vacuum" || profile.kind === "uniform") {
     const traced = traceToSurface(cameraFrame(spec).origin, aim, profile, options);
     if (!traced.hit) return miss(vacuum.u, vacuum.v, traced.status, "The straight ray missed the surface.");
+    const gap = sub(traced.hit, goal);
     const rayBend = Math.acos(Math.min(1, Math.max(-1, dot(unit(aim), unit(traced.endDirection)))));
     return {
       u: vacuum.u,
@@ -402,18 +427,22 @@ export function projectGrin(lonDeg: number, latDeg: number, heightM: number, spe
       dv: 0,
       bendingRad: 0,
       rayBendRad: rayBend,
+      endpointM: Math.hypot(gap.x, gap.y, gap.z),
+      iterations: 1,
       reason: profile.kind === "vacuum" ? "Vacuum rays are straight, so the plate matches the R2 projection." : "A uniform index does not bend the ray.",
     };
   }
   let uLin = linear.u;
   let vLin = linear.v;
-  for (let iter = 0; iter < 6; iter++) {
+  const accept = options.endpointM ?? 8;
+  for (let iter = 0; iter < 8; iter++) {
     const traced = traceToSurface(cameraFrame(spec).origin, linearDirection(spec, uLin, vLin), profile, options);
     if (!traced.hit) break;
     const gap = sub(traced.hit, goal);
     const east = dot(gap, frame.east);
     const north = dot(gap, frame.north);
-    if (Math.hypot(east, north) < 8) {
+    const endpointM = Math.hypot(east, north);
+    if (endpointM < accept) {
       const pix = distort(spec, uLin, vLin);
       const grinDir = linearDirection(spec, uLin, vLin);
       return {
@@ -428,6 +457,8 @@ export function projectGrin(lonDeg: number, latDeg: number, heightM: number, spe
         dv: pix.v - vacuum.v,
         bendingRad: Math.acos(Math.min(1, Math.max(-1, dot(unit(aim), unit(grinDir))))),
         rayBendRad: Math.acos(Math.min(1, Math.max(-1, dot(unit(grinDir), unit(traced.endDirection))))),
+        endpointM,
+        iterations: iter + 1,
         reason: "The boundary value met the landmark. The search was in linear plate coordinates, then the camera distortion was applied.",
       };
     }
@@ -516,6 +547,8 @@ export type AtmosphereRow = {
   bendingRad: number;
   rayBendRad: number;
   alongResidualPx: number;
+  endpointM: number;
+  iterations: number;
   status: string;
 };
 
@@ -565,6 +598,8 @@ export function scoreAtmosphere(points: Landmark[], spec: VacuumSpec, profile: P
       bendingRad: predicted.bendingRad,
       rayBendRad: predicted.rayBendRad,
       alongResidualPx,
+      endpointM: predicted.endpointM,
+      iterations: predicted.iterations,
       status: predicted.status,
     };
   });
@@ -638,10 +673,140 @@ export function atmosphereCsv(scores: AtmosphereScore[]): string {
 export function atmosphereJson(scores: AtmosphereScore[]): string {
   return JSON.stringify({
     boundary: ATMOSPHERE_BOUNDARY,
+    seal: RESEARCH_SEAL,
     stepPolicy: STEP_POLICY,
     note: "Camera parameters are the locked R2 solutions. Atmospheric parameters were not fitted. Image-plane bending is the change in arrival direction. Ray bending is the turn of the tangent along the path.",
     scores: scores.map((score) => ({ ...score, verdict: atmosphereVerdict(score) })),
   }, null, 2);
+}
+
+export const PIXEL_UNCERTAINTY_TARGET = 0.01;
+
+export const RELEASE_UNCERTAINTIES = [
+  "The 1440×960 working raster is not registered to the 4288×2848 EOL photograph.",
+  "The four camera solutions are estimates. The extended model is degenerate.",
+  "N0 and the scale height were not fitted, and they were not tuned to the residuals.",
+  "The quoted image shift carries the integrator uncertainty reported beside it.",
+  "Two Hollow Genius tests still look for EinsteinMask_Decimate013.glb and TeslaMask_Decimate010.glb. Those fixtures are absent and were not changed.",
+];
+
+export type SweepSetting = { tolM: number; maxStepM: number; endpointM: number };
+
+export function convergenceSweep(lonDeg: number, latDeg: number, heightM: number, spec: VacuumSpec, profile: Profile, settings: SweepSetting[]) {
+  return settings.map((setting) => {
+    const predicted = projectGrin(lonDeg, latDeg, heightM, spec, profile, setting);
+    return {
+      tolM: setting.tolM,
+      maxStepM: setting.maxStepM,
+      endpointM: predicted.endpointM,
+      iterations: predicted.iterations,
+      status: predicted.status,
+      u: predicted.u,
+      v: predicted.v,
+      du: predicted.du,
+      dv: predicted.dv,
+    };
+  });
+}
+
+export function pixelSpan(rows: { u: number; v: number }[]): number {
+  let span = 0;
+  for (const a of rows) {
+    for (const b of rows) span = Math.max(span, Math.hypot(a.u - b.u, a.v - b.v));
+  }
+  return span;
+}
+
+export function imagePlanePx(transverseM: number, rangeM: number, focalPx: number): number {
+  return focalPx * transverseM / rangeM;
+}
+
+export function measureReversal(spec: VacuumSpec, profile: Profile, lonDeg: number, latDeg: number) {
+  const goal = pointOnSurface(lonDeg, latDeg, spec.elevationM, spec.datum);
+  const origin = cameraFrame(spec).origin;
+  const direction = unit(sub(goal, origin));
+  const forward = traceToSurface(origin, direction, profile, { tolM: 1, maxStepM: 2000 });
+  if (!forward.hit) return null;
+  const back = integrateArc(
+    forward.hit,
+    { x: -forward.endDirection.x, y: -forward.endDirection.y, z: -forward.endDirection.z },
+    mediumFromProfile(profile),
+    forward.arcM,
+    { tolM: 1, maxStepM: 2000 },
+  );
+  const error = sub(back.position, origin);
+  const positionM = hypot3(error);
+  const alongM = dot(error, direction);
+  const transverse = sub(error, mul(direction, alongM));
+  const transverseM = hypot3(transverse);
+  const rangeM = hypot3(sub(goal, origin));
+  return {
+    positionM,
+    transverseM,
+    alongM,
+    rangeM,
+    imagePx: imagePlanePx(transverseM, rangeM, spec.focalPx),
+    boundPx: imagePlanePx(positionM, rangeM, spec.focalPx),
+    statedBoundPx: imagePlanePx(80, rangeM, spec.focalPx),
+    relativeDrift: forward.invariantDrift,
+    absoluteDriftM: forward.invariantAbsoluteM,
+  };
+}
+
+/** Spherical exponential conserves |r × p|. The same ray on WGS84 does not. */
+export function sphereMomentum() {
+  const origin = { x: SPHERE_R_M + 380000, y: 0, z: 20000 };
+  const target = { x: SPHERE_R_M * Math.cos(0.35), y: SPHERE_R_M * Math.sin(0.35), z: 0 };
+  const direction = unit(sub(target, origin));
+  const forward = traceToSurface(origin, direction, referenceProfile("sphere"), { tolM: 2, maxStepM: 4000 });
+  return { status: forward.status, relative: forward.invariantDrift, absoluteM: forward.invariantAbsoluteM };
+}
+
+export function wgs84Audit() {
+  const heightM = 1250;
+  const point = wgsPoint(-76.5, 43.2, heightM);
+  const back = ecefToGeodetic(point);
+  const surface = sampleLaw(referenceProfile("wgs84"), 0);
+  const scale = sampleLaw(referenceProfile("wgs84"), REFERENCE_SCALE_M);
+  const gradient = mediumFromProfile(referenceProfile("wgs84")).grad(point);
+  const up = heightAndUp(point, "wgs84").up;
+  const radial = unit(point);
+  const gradNorm = hypot3(gradient) || 1;
+  return {
+    heightErrorM: back.heightM - heightM,
+    lonErrorDeg: back.lonDeg + 76.5,
+    latErrorDeg: back.latDeg - 43.2,
+    nSurface: surface.n,
+    dndhSurface: surface.dndh,
+    nScaleHeight: scale.n,
+    gradientUp: dot(gradient, up) / gradNorm,
+    upVersusRadius: dot(up, radial),
+  };
+}
+
+export function fullDisplacement(score: AtmosphereScore, uncertaintyPx: number) {
+  return {
+    seal: RESEARCH_SEAL,
+    uncertainties: RELEASE_UNCERTAINTIES,
+    uncertaintyPx,
+    targetPx: PIXEL_UNCERTAINTY_TARGET,
+    parametersFitted: false,
+    camera: score.camera,
+    atmosphere: score.atmosphere,
+    n0Units: score.n0Units,
+    scaleM: score.scaleM,
+    withheld: score.withheld,
+    rows: score.rows.map((row) => ({
+      name: row.name,
+      withheld: row.withheld,
+      du: row.du,
+      dv: row.dv,
+      displacementPx: row.displacementPx,
+      endpointM: row.endpointM,
+      iterations: row.iterations,
+      status: row.status,
+    })),
+  };
 }
 
 export function grinProvider(spec: VacuumSpec, profile: Profile) {

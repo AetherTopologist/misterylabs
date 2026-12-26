@@ -5,14 +5,21 @@ import { publicUrl } from "@/lib/a17/public-url";
 import {
   ATMOSPHERE_BOUNDARY,
   ATMOSPHERE_CASES,
+  PIXEL_UNCERTAINTY_TARGET,
   atmosphereCsv,
-  atmosphereJson,
   atmosphereVerdict,
+  convergenceSweep,
+  fullDisplacement,
   heightProfile,
   lockedCameras,
+  measureReversal,
+  pixelSpan,
   scoreAtmosphere,
+  sphereMomentum,
+  wgs84Audit,
   type AtmosphereScore,
 } from "@/lib/flm/atmosphere";
+import { RESEARCH_SEAL } from "@/lib/flm/provenance";
 import { controlSet } from "@/lib/flm/datasets";
 import { historicalFrame } from "@/lib/flm/limb";
 import { PLATE_URL } from "@/lib/flm/provenance";
@@ -24,6 +31,7 @@ const FRAME = historicalFrame();
 
 function fmt(value: number, digits = 2): string {
   if (!Number.isFinite(value)) return "—";
+  if (value !== 0 && Math.abs(value) < 10 ** -digits) return value.toExponential(2);
   return value.toFixed(digits);
 }
 
@@ -52,6 +60,17 @@ export function AtmosphericLens() {
   const cameras = useMemo(() => lockedCameras(marks), [marks]);
   const camera = cameras.find((item) => item.id === cameraId) ?? cameras[0]!;
   const atmosphere = ATMOSPHERE_CASES.find((item) => item.id === atmosphereId) ?? ATMOSPHERE_CASES[1]!;
+  const qualification = useMemo(() => {
+    const spec = catalogSpec();
+    const mark = marks.find((point) => point.name === "LikeOneida-W_A") ?? marks[0]!;
+    const profile = ATMOSPHERE_CASES.find((item) => item.id === "reference")!.profile;
+    const rows = convergenceSweep(mark.lon, mark.lat, spec.elevationM, spec, profile, [
+      { tolM: 8, maxStepM: 5000, endpointM: 8 },
+      { tolM: 1, maxStepM: 2000, endpointM: 2 },
+      { tolM: 0.25, maxStepM: 500, endpointM: 0.5 },
+    ]);
+    return { spanPx: pixelSpan(rows), rows, reversal: measureReversal(spec, profile, mark.lon, mark.lat), audit: wgs84Audit(), momentum: sphereMomentum(), mark: mark.name };
+  }, [marks]);
   const score = useMemo(() => scoreAtmosphere(marks, camera.spec, atmosphere.profile, camera.withheld, atmosphere.id, camera.id), [marks, camera, atmosphere]);
   const profiles = useMemo(() => {
     const spec = camera.spec;
@@ -137,8 +156,10 @@ export function AtmosphericLens() {
           <p className="flm-legend">Blue dots are the vacuum prediction. Brass arrows are the atmospheric shift, drawn at {magnification}×. Gray arrows are withheld.</p>
         </div>
         <aside className="flm-side">
+          <p className="warn">{RESEARCH_SEAL}</p>
           <p className="warn">{ATMOSPHERE_BOUNDARY}</p>
           <p>{atmosphereVerdict(score)}</p>
+          <p>Reference integrator on {qualification.mark}. {qualification.rows.map((row) => `${row.tolM} m tolerance, endpoint ${fmt(row.endpointM, 3)} m, ${row.iterations} shots, ${row.status}`).join("; ")}. Pixel coordinates across that sweep agree to {fmt(qualification.spanPx, 6)} px. The target is {PIXEL_UNCERTAINTY_TARGET} px. Reversal position {fmt(qualification.reversal?.positionM ?? Number.NaN, 3)} m, transverse {fmt(qualification.reversal?.transverseM ?? Number.NaN, 4)} m, image-plane {fmt(qualification.reversal?.imagePx ?? Number.NaN, 6)} px. An 80 m transverse error at this range would have been {fmt(qualification.reversal?.statedBoundPx ?? Number.NaN, 3)} px; the surface stop replaced that miss. Spherical optical angular momentum drifts by {fmt(qualification.momentum.relative, 6)} relatively and {fmt(qualification.momentum.absoluteM, 3)} m. On this WGS84 ray the same quantity changes by {fmt(qualification.reversal?.relativeDrift ?? Number.NaN, 6)} and {fmt(qualification.reversal?.absoluteDriftM ?? Number.NaN, 1)} m, because the gradient follows geodetic up ({fmt(qualification.audit.gradientUp, 6)}), not the radius vector ({fmt(qualification.audit.upVersusRadius, 6)}). WGS84 height closes to {fmt(qualification.audit.heightErrorM, 8)} m.</p>
           <p>Training RMS {fmt(score.trainRms, 1)} px. Withheld RMS {fmt(score.heldRms, 1)} px. Mean image shift {fmt(score.meanShiftPx, 3)} px, maximum {fmt(score.maxShiftPx, 3)} px. Image-plane bending {fmt(score.meanBendArcsec, 2)} arcsec. Geometric ray bending {fmt(score.meanRayBendArcsec, 1)} arcsec. Shift along the original residual {fmt(score.meanAlongPx, 3)} px.</p>
           <div className="flm-tabs" aria-label="Locked camera">
             {cameras.map((item) => (
@@ -176,7 +197,7 @@ export function AtmosphericLens() {
                 </tbody>
               </table>
               <div className="grid2">
-                <button type="button" onClick={() => download("atmosphere-doe.json", atmosphereJson(ledger), "application/json")}>Download JSON</button>
+                <button type="button" onClick={() => download("atmosphere-doe.json", JSON.stringify({ ...fullDisplacement(score, qualification.spanPx), sweep: qualification.rows, reversal: qualification.reversal, wgs84: qualification.audit, sphericalMomentum: qualification.momentum }, null, 2), "application/json")}>Download JSON</button>
                 <button type="button" onClick={() => download("atmosphere-doe.csv", atmosphereCsv(ledger), "text/csv")}>Download CSV</button>
               </div>
             </>

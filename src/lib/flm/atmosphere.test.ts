@@ -4,14 +4,20 @@ import { cameraFrame, catalogSpec, projectLonLat } from "./vacuum";
 import {
   atmosphereVerdict,
   cartesianMedium,
+  convergenceSweep,
+  fullDisplacement,
   grinProvider,
   integrateArc,
   lockedCameras,
+  measureReversal,
   mediumFromProfile,
+  pixelSpan,
   projectGrin,
   referenceProfile,
   scoreAtmosphere,
+  sphereMomentum,
   traceToSurface,
+  wgs84Audit,
   type Profile,
 } from "./atmosphere";
 import { SPHERE_R_M } from "./vacuum";
@@ -64,6 +70,7 @@ describe("atmospheric lens", () => {
     const forward = traceToSurface(origin, direction, profile, { tolM: 2, maxStepM: 4000 });
     expect(forward.status).toBe("converged");
     expect(forward.invariantDrift).toBeLessThan(1e-4);
+    expect(forward.invariantAbsoluteM).toBeLessThan(1e-4 * (SPHERE_R_M + 400000));
     const back = integrateArc(
       forward.hit!,
       { x: -forward.endDirection.x, y: -forward.endDirection.y, z: -forward.endDirection.z },
@@ -72,7 +79,7 @@ describe("atmospheric lens", () => {
       { tolM: 2, maxStepM: 4000 },
     );
     const miss = Math.hypot(back.position.x - origin.x, back.position.y - origin.y, back.position.z - origin.z);
-    expect(miss).toBeLessThan(80);
+    expect(miss).toBeLessThan(1);
     const sky = traceToSurface(cameraFrame(catalogSpec()).origin, cameraFrame(catalogSpec()).up, referenceProfile(), { tolM: 20, maxStepM: 20000 });
     expect(sky.status).toBe("missed");
     const table: Profile = {
@@ -104,5 +111,42 @@ describe("atmospheric lens", () => {
     expect(reference.meanBendArcsec).toBeLessThan(30);
     expect(atmosphereVerdict(reference)).toContain("does not explain");
     expect(grinProvider(catalog.spec, referenceProfile()).kind).toBe("grin");
+  });
+
+  it("resolves the reference image shift to better than a hundredth of a pixel", () => {
+    const points = controlSet("control_points.csv").points.map((point) => ({ ...point }));
+    const spec = catalogSpec();
+    const mark = points[3]!;
+    const rows = convergenceSweep(mark.lon, mark.lat, spec.elevationM, spec, referenceProfile(), [
+      { tolM: 8, maxStepM: 5000, endpointM: 8 },
+      { tolM: 0.25, maxStepM: 500, endpointM: 0.5 },
+    ]);
+    expect(rows.every((row) => row.status === "converged" && row.endpointM < 1)).toBe(true);
+    const uncertainty = pixelSpan(rows);
+    expect(uncertainty).toBeLessThan(0.01);
+    const reversal = measureReversal(spec, referenceProfile(), mark.lon, mark.lat);
+    expect(reversal!.positionM).toBeLessThan(1);
+    expect(reversal!.imagePx).toBeLessThan(0.01);
+    expect(Number.isFinite(reversal!.relativeDrift)).toBe(true);
+    expect(Number.isFinite(reversal!.absoluteDriftM)).toBe(true);
+    const spin = sphereMomentum();
+    expect(spin.status).toBe("converged");
+    expect(spin.relative).toBeLessThan(1e-4);
+    expect(spin.absoluteM).toBeLessThan(1e-4 * (SPHERE_R_M + 400000));
+    const audit = wgs84Audit();
+    expect(Math.abs(audit.heightErrorM)).toBeLessThan(1e-4);
+    expect(audit.nSurface).toBeCloseTo(1.00028, 8);
+    expect(audit.dndhSurface).toBeCloseTo(-280e-6 / 8000, 12);
+    expect(audit.gradientUp).toBeCloseTo(-1, 6);
+    expect(audit.upVersusRadius).toBeLessThan(0.999999);
+    const cameras = lockedCameras(points);
+    const held = cameras[0]!.withheld.join("|");
+    expect(cameras.every((camera) => camera.withheld.join("|") === held)).toBe(true);
+    const score = scoreAtmosphere(points, spec, referenceProfile(), cameras[0]!.withheld, "reference", "catalog-only");
+    const ledger = fullDisplacement(score, uncertainty);
+    expect(ledger.parametersFitted).toBe(false);
+    expect(ledger.seal).toContain("No physical concavity");
+    expect(ledger.rows[0]!.du).toBe(score.rows[0]!.du);
+    expect(ledger.uncertaintyPx).toBeLessThan(0.01);
   });
 });
