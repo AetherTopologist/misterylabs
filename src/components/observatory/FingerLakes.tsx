@@ -5,7 +5,6 @@ import { paintFabric } from "@/lib/a17/fabric";
 import { ellipsePoint } from "@/lib/a17/tissot";
 import {
   OPTICAL_FAMILIES,
-  analyticalLandmarks,
   assembleModel,
   familyModel,
   isIdentityModel,
@@ -17,6 +16,7 @@ import {
 } from "@/lib/a17/optics";
 import { publicUrl } from "@/lib/a17/public-url";
 import { fitCamera, frameOf, panBy, screenToWorld, zoomAbout, type Camera, type Domain } from "@/lib/a17/viewport";
+import { LAYER_NOTES, displayPoint, framesComparable, mapPolyline, recomputedEvolute, recomputedNormal, type LayerMode } from "@/lib/flm/coupling";
 import { compareHistoricalLoo, historicalLooRmseKm, leaveOneOut, withheldOnly } from "@/lib/flm/diagnostics";
 import { CONTROL_SETS, controlSet, type ControlSetId } from "@/lib/flm/datasets";
 import {
@@ -28,11 +28,13 @@ import {
   historicalFrame,
   sampleNormals,
   uvGrid,
+  type CircleModel,
   type LimbSample,
+  type ParabolaModel,
 } from "@/lib/flm/limb";
 import { DEFORMATION_COLUMNS, MODEL_BOUNDARY, RESERVED_MODEL } from "@/lib/flm/model";
 import { OPENING, SUPPORT_NOTE, FRAME_WARNING, buildFingerPlate, deformationGlyph, type PlateExtent, type PlatePoint } from "@/lib/flm/plate";
-import { EVIDENCE, FRAME_ID, HISTORICAL_CIRCLE, HISTORICAL_LOO_LAMBDA, NASA_SHA256, PLATE_SHA256, PLATE_URL, UNRESOLVED } from "@/lib/flm/provenance";
+import { EVIDENCE, FRAME_ID, HISTORICAL_CIRCLE, HISTORICAL_LOO_LAMBDA, NASA_SHA256, PLATE_SHA256, PLATE_URL, RESEARCH_SEAL, UNRESOLVED } from "@/lib/flm/provenance";
 import { registrationVerdict } from "@/lib/flm/registration";
 import { FIELD_NOTES } from "@/lib/flm/story";
 import "@/components/observatory/xtrinsic.css";
@@ -81,6 +83,7 @@ export function FingerLakes({ returnTo }: { returnTo: string | null }) {
   const [camera, setCamera] = useState<Camera>(fitCamera());
   const [optic, setOptic] = useState<OpticalModel>(() => familyModel("rectilinear", FRAME.width, FRAME.height));
   const [corrected, setCorrected] = useState(false);
+  const [layer, setLayer] = useState<LayerMode>("reference");
   const [showCenters, setShowCenters] = useState(false);
   const [showLimb, setShowLimb] = useState(false);
   const [limbKind, setLimbKind] = useState<LimbSample["kind"]>("atmospheric-edge");
@@ -88,8 +91,19 @@ export function FingerLakes({ returnTo }: { returnTo: string | null }) {
   const [cloud, setCloud] = useState<LimbSample[]>([]);
   const [paintTick, setPaintTick] = useState(0);
 
-  const live = corrected && !isIdentityModel(optic);
-  const shown = useMemo(() => analyticalLandmarks(marks, optic, live), [marks, optic, live]);
+  const verdict = useMemo(() => mappingReport(optic, FRAME.width, FRAME.height, 7), [optic]);
+  const coupled = layer === "coupled" && !isIdentityModel(optic) && verdict.invertible;
+  const preview = layer === "custom" && corrected && !isIdentityModel(optic) && verdict.invertible;
+  const warped = coupled || preview;
+  const shown = useMemo(() => {
+    if (!coupled) return marks;
+    const moved: Mark[] = [];
+    for (const mark of marks) {
+      const placed = displayPoint(mark, "coupled", optic);
+      if (placed) moved.push({ ...mark, x: placed.x, y: placed.y });
+    }
+    return moved;
+  }, [marks, optic, coupled]);
   const plate = useMemo(() => buildFingerPlate(shown, { lonStep: step, latStep: step, lambda, extent }), [shown, step, lambda, extent]);
   const pool = limbKind === "cloud-boundary" ? cloud : samples.filter((sample) => sample.kind === limbKind);
   const limbFit = useMemo(() => (pool.length >= 6 ? fitLimb(pool, pool.length <= 80) : null), [pool]);
@@ -98,7 +112,6 @@ export function FingerLakes({ returnTo }: { returnTo: string | null }) {
   const held = useMemo(() => withheldOnly(marks, lambda), [marks, lambda]);
   const historical = report ? compareHistoricalLoo(report.loo, lambda) : null;
   const registration = registrationVerdict();
-  const verdict = useMemo(() => mappingReport(optic, FRAME.width, FRAME.height, 7), [optic]);
 
   useEffect(() => {
     const image = new Image();
@@ -143,7 +156,7 @@ export function FingerLakes({ returnTo }: { returnTo: string | null }) {
 
   useEffect(() => {
     const image = imageRef.current;
-    if (!image || !live || !verdict.invertible) {
+    if (!image || !warped || !verdict.invertible) {
       warpRef.current = null;
       return;
     }
@@ -154,17 +167,17 @@ export function FingerLakes({ returnTo }: { returnTo: string | null }) {
     if (!ctx) return;
     ctx.drawImage(image, 0, 0);
     const pixels = ctx.getImageData(0, 0, src.width, src.height);
-    const warped = warpRaster({ width: src.width, height: src.height, data: pixels.data }, optic);
-    if (warped.rejected) {
+    const raster = warpRaster({ width: src.width, height: src.height, data: pixels.data }, optic);
+    if (raster.rejected) {
       warpRef.current = null;
     } else {
       const out = document.createElement("canvas");
-      out.width = warped.width;
-      out.height = warped.height;
-      out.getContext("2d")?.putImageData(new ImageData(warped.data, warped.width, warped.height), 0, 0);
+      out.width = raster.width;
+      out.height = raster.height;
+      out.getContext("2d")?.putImageData(new ImageData(raster.data as unknown as Uint8ClampedArray<ArrayBuffer>, raster.width, raster.height), 0, 0);
       warpRef.current = out;
     }
-  }, [live, optic, verdict.invertible, paintTick]);
+  }, [warped, optic, verdict.invertible, paintTick]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -181,13 +194,13 @@ export function FingerLakes({ returnTo }: { returnTo: string | null }) {
     const toS = (x: number, y: number) => ({ x: fr.ox + x * fr.s, y: fr.oy + y * fr.s });
     ctx.fillStyle = "#07090c";
     ctx.fillRect(0, 0, cssW, cssH);
-    const photo = live && warpRef.current ? warpRef.current : imageRef.current;
+    const photo = warped && warpRef.current ? warpRef.current : imageRef.current;
     if (photo) {
       const a = toS(0, 0);
       const b = toS(FRAME.width, FRAME.height);
       ctx.drawImage(photo, a.x, a.y, b.x - a.x, b.y - a.y);
     }
-    if (fabricRef.current) {
+    if (layer !== "custom" && fabricRef.current) {
       ctx.save();
       ctx.globalAlpha = OPENING.fabricOpacity;
       const a = toS(0, 0);
@@ -195,7 +208,7 @@ export function FingerLakes({ returnTo }: { returnTo: string | null }) {
       ctx.drawImage(fabricRef.current, a.x, a.y, b.x - a.x, b.y - a.y);
       ctx.restore();
     }
-    if (plate) {
+    if (layer !== "custom" && plate) {
       ctx.save();
       ctx.strokeStyle = "rgba(196,164,106,0.9)";
       ctx.lineWidth = 1.25;
@@ -241,55 +254,83 @@ export function FingerLakes({ returnTo }: { returnTo: string | null }) {
       for (const sample of plate.extrapolatedGlyphs) drawGlyph(sample, { color: "#8e98a3", dash: [3, 3], warning: true });
       ctx.restore();
     }
-    if (showLimb) {
-      const layers: { model: typeof HISTORICAL_MODEL; color: string }[] = [{ model: HISTORICAL_MODEL, color: "#7eb6ff" }];
+    if (showLimb && layer !== "custom") {
+      const curves: { model: CircleModel | ParabolaModel; color: string }[] = [{ model: HISTORICAL_MODEL, color: "#7eb6ff" }];
       if (limbFit && (limbFit.model.mode === "circle" || limbFit.model.mode === "parabola")) {
         const trial = sampleNormals(limbFit.model, FRAME.width, FRAME.height, 18);
         const mid = trial.curve[Math.floor(trial.curve.length / 2)]?.y ?? 0;
-        if (mid > 25 && mid < 420) layers.push({ model: limbFit.model, color: "#e6c36a" });
+        if (mid > 25 && mid < 420) curves.push({ model: limbFit.model, color: "#e6c36a" });
       }
       ctx.save();
       ctx.lineJoin = "round";
       ctx.lineCap = "round";
-      const ordered = [...layers].reverse();
-      for (const layer of ordered) {
-        const drawn = sampleNormals(layer.model, FRAME.width, FRAME.height, 18);
-        const historical = layer.color === "#7eb6ff";
+      for (const curveLayer of [...curves].reverse()) {
+        const drawn = sampleNormals(curveLayer.model, FRAME.width, FRAME.height, 18);
+        const historical = curveLayer.color === "#7eb6ff";
+        const curve = mapPolyline(drawn.curve, layer, optic);
         ctx.lineWidth = historical ? 2.4 : 1.6;
-        ctx.strokeStyle = layer.color;
+        ctx.strokeStyle = curveLayer.color;
         ctx.globalAlpha = historical ? 0.95 : 0.75;
         ctx.beginPath();
-        drawn.curve.forEach((point, index) => {
+        curve.forEach((point, index) => {
           const q = toS(point.x, point.y);
           if (index === 0) ctx.moveTo(q.x, q.y);
           else ctx.lineTo(q.x, q.y);
         });
         ctx.stroke();
         const reach = historical ? 150 : 90;
-        for (const line of drawn.lines) {
-          const a = toS(line.x0, line.y0);
-          const b = toS(line.x0 + line.nx * reach, line.y0 + line.ny * reach);
-          ctx.beginPath();
-          ctx.moveTo(a.x, a.y);
-          ctx.lineTo(b.x, b.y);
-          ctx.stroke();
+        if (layer === "coupled") {
+          curve.forEach((point, index) => {
+            if (index % 2 !== 0) return;
+            const normal = recomputedNormal(curve, index);
+            if (!normal) return;
+            const a = toS(point.x, point.y);
+            const b = toS(point.x + normal.nx * reach, point.y + normal.ny * reach);
+            ctx.beginPath();
+            ctx.moveTo(a.x, a.y);
+            ctx.lineTo(b.x, b.y);
+            ctx.stroke();
+          });
+          const evolute = recomputedEvolute(curve);
+          if (evolute) {
+            const q = toS(evolute.x, evolute.y);
+            ctx.strokeRect(q.x - 4, q.y - 4, 8, 8);
+          }
+          mapPolyline(uvGrid(curveLayer.model, FRAME.width, FRAME.height).filter((record) => record.family === "iso-v").map((record) => ({ x: record.x, y: record.y })), layer, optic).forEach((point) => {
+            const q = toS(point.x, point.y);
+            ctx.fillStyle = curveLayer.color;
+            ctx.fillRect(q.x - 1, q.y - 1, 2, 2);
+          });
+        } else {
+          for (const line of drawn.lines) {
+            const a = toS(line.x0, line.y0);
+            const b = toS(line.x0 + line.nx * reach, line.y0 + line.ny * reach);
+            ctx.beginPath();
+            ctx.moveTo(a.x, a.y);
+            ctx.lineTo(b.x, b.y);
+            ctx.stroke();
+          }
         }
       }
       ctx.globalAlpha = 1;
       ctx.fillStyle = "#9ad";
       pool.filter((_, index) => index % 24 === 0).forEach((sample) => {
-        const q = toS(sample.x, sample.y);
+        const placed = displayPoint(sample, layer, optic);
+        if (!placed) return;
+        const q = toS(placed.x, placed.y);
         ctx.fillRect(q.x - 1.5, q.y - 1.5, 3, 3);
       });
       ctx.restore();
     }
-    if (showCenters) {
+    if (showCenters && layer !== "custom") {
       const scan = scanCenter(FRAME.width, FRAME.height);
       for (const mark of [
         { p: scan, color: "#9ecbff" },
         { p: { x: optic.brown.cx, y: optic.brown.cy }, color: "#c4a46a" },
       ]) {
-        const q = toS(mark.p.x, mark.p.y);
+        const placed = displayPoint(mark.p, layer, optic);
+        if (!placed) continue;
+        const q = toS(placed.x, placed.y);
         ctx.strokeStyle = mark.color;
         ctx.beginPath();
         ctx.moveTo(q.x - 8, q.y);
@@ -299,7 +340,7 @@ export function FingerLakes({ returnTo }: { returnTo: string | null }) {
         ctx.stroke();
       }
     }
-    for (const mark of shown) {
+    if (layer !== "custom") for (const mark of shown) {
       const q = toS(mark.x, mark.y);
       ctx.beginPath();
       ctx.arc(q.x, q.y, mark.id === selected ? 5.5 : 3.5, 0, Math.PI * 2);
@@ -311,7 +352,7 @@ export function FingerLakes({ returnTo }: { returnTo: string | null }) {
         ctx.fillText(mark.name, q.x + 7, q.y - 6);
       }
     }
-  }, [camera, plate, shown, selected, showLimb, showCenters, limbFit, pool, optic, live, paintTick, domain]);
+  }, [camera, plate, shown, selected, showLimb, showCenters, limbFit, pool, optic, warped, layer, paintTick, domain]);
 
   function pointerWorld(event: React.PointerEvent<HTMLCanvasElement>) {
     const rect = event.currentTarget.getBoundingClientRect();
@@ -320,7 +361,7 @@ export function FingerLakes({ returnTo }: { returnTo: string | null }) {
   }
 
   function storePoint(point: { x: number; y: number }) {
-    return live ? opticalForward(point, optic) : point;
+    return warped ? opticalForward(point, optic) : point;
   }
 
   function onPointerDown(event: React.PointerEvent<HTMLCanvasElement>) {
@@ -416,7 +457,7 @@ export function FingerLakes({ returnTo }: { returnTo: string | null }) {
         nasaSha256: NASA_SHA256,
         landmarks: marks,
         optical: optic,
-        corrected: live,
+        corrected: coupled,
         limb: limbFit,
         historicalCircle: HISTORICAL_CIRCLE,
         diagnostics: report,
@@ -444,7 +485,7 @@ export function FingerLakes({ returnTo }: { returnTo: string | null }) {
   ];
 
   return (
-    <main className="obs flm" data-attraction="finger-lakes" data-dataset={dataset} data-optic={optic.family} data-correction={live ? "corrected" : "observed"}>
+    <main className="obs flm" data-attraction="finger-lakes" data-dataset={dataset} data-optic={optic.family} data-correction={layer} data-layer={layer}>
       <header className="flm-bar">
         <div>
           <h1>The Finger Lakes Mysteries</h1>
@@ -575,12 +616,20 @@ export function FingerLakes({ returnTo }: { returnTo: string | null }) {
                 ))}
               </div>
               <p>{OPTICAL_FAMILIES.find((item) => item.id === optic.family)?.detail ?? "Visitor coefficients. Not a catalog calibration."}</p>
-              <label className="row">
-                <input type="checkbox" checked={corrected} onChange={(event) => setCorrected(event.target.checked)} />
-                Show the inverse on the raster and the landmarks together
-              </label>
-              {!verdict.invertible ? <p className="warn">This map folds on the sample grid. The photograph was not rewritten.</p> : null}
-              <p>{live ? `Experimental correction in the native frame. Blank margin stays put. Max displacement ${fmt(verdict.maxDisplacementPx, 1)} px.` : "Observed frame. Coefficients are not baked into the landmarks."}</p>
+              <div className="flm-tabs" aria-label="Layer mode">
+                {(["reference", "custom", "coupled"] as const).map((mode) => (
+                  <button key={mode} type="button" data-on={layer === mode} onClick={() => setLayer(mode)}>{mode[0]!.toUpperCase() + mode.slice(1)}</button>
+                ))}
+              </div>
+              <p>{LAYER_NOTES[layer]}</p>
+              {layer === "custom" ? (
+                <label className="row">
+                  <input type="checkbox" checked={corrected} onChange={(event) => setCorrected(event.target.checked)} />
+                  Preview the experimental optic on the photograph only
+                </label>
+              ) : null}
+              {!verdict.invertible ? <p className="warn">This map folds on the sample grid. The photograph was not rewritten, and coupled geometry was not drawn in that frame.</p> : null}
+              <p>{coupled ? `Coupled display. Archived numbers stay in the observed frame. Max displacement ${fmt(verdict.maxDisplacementPx, 1)} px.` : "Observed frame. Coefficients are not baked into the landmarks."}</p>
               <div className="grid2">
                 <label>Principal x<input type="number" value={optic.brown.cx} onChange={(event) => adopt(assembleModel({ family: "experimental", brown: { ...optic.brown, cx: Number(event.target.value) }, fx: optic.fx, fy: optic.fy, affine: optic.affine, width: FRAME.width, height: FRAME.height }))} /></label>
                 <label>Principal y<input type="number" value={optic.brown.cy} onChange={(event) => adopt(assembleModel({ family: "experimental", brown: { ...optic.brown, cy: Number(event.target.value) }, fx: optic.fx, fy: optic.fy, affine: optic.affine, width: FRAME.width, height: FRAME.height }))} /></label>
@@ -629,7 +678,7 @@ export function FingerLakes({ returnTo }: { returnTo: string | null }) {
                 {" "}Historical UV grid has {uvCount} records.
               </p>
               {limbFit?.model.mode === "circle" ? <p>Circle ({fmt(limbFit.model.cx, 2)}, {fmt(limbFit.model.cy, 2)}), R {fmt(limbFit.model.r, 2)} px. This is a new fit, not a claim that the archived residual was recovered.</p> : null}
-              <p className="muted">Image-plane κ along the drawn curve{curve[0] ? `, first sample ${curve[0].kappa.toExponential(3)} /px` : ""}. The evolute is the center of that image curve.</p>
+              <p className="muted">Image-plane κ along the archived curve{curve[0] ? `, first sample ${curve[0].kappa.toExponential(3)} /px` : ""}. {layer === "coupled" ? "The drawn evolute is recomputed in the coupled frame and is not the archived center." : "The evolute quoted here is the center of that archived image curve."} {framesComparable(layer, "reference") ? "" : "This display is not compared with the archived residual."}</p>
               <button type="button" onClick={() => { setSamples((current) => [...current, { x: FRAME.width / 2, y: 80, kind: "visitor" }]); setLimbKind("visitor"); }}>
                 Add a visitor limb sample
               </button>
@@ -638,7 +687,7 @@ export function FingerLakes({ returnTo }: { returnTo: string | null }) {
           {tab === "models" ? (
             <section>
               <h2>Reserved model</h2>
-              <p><Link to="/observatory/finger-lakes/vacuum">Open the vacuum observatory</Link>. Straight rays only. The geographic TPS on this page is not applied there. <Link to="/observatory/finger-lakes/residual">Open the residual chamber</Link> to compare the two maps.</p>
+              <p><Link to="/observatory/finger-lakes/vacuum">Open the vacuum observatory</Link>. Straight rays only. The geographic TPS on this page is not applied there. <Link to="/observatory/finger-lakes/residual">Open the residual chamber</Link> to compare the two maps. <Link to="/observatory/finger-lakes/atmosphere">Open the atmospheric lens</Link> for a separate gradient-index ray.</p>
               <p>{MODEL_BOUNDARY}</p>
               <ul>
                 <li>Camera: {RESERVED_MODEL.camera.body}, {RESERVED_MODEL.camera.focalLengthMm} mm, distortion {RESERVED_MODEL.camera.distortion}.</li>
@@ -657,6 +706,7 @@ export function FingerLakes({ returnTo }: { returnTo: string | null }) {
             <section>
               <h2>Provenance</h2>
               <p>{registration.statement}</p>
+              <p>{RESEARCH_SEAL}</p>
               <p className="muted">Working raster SHA-256 {PLATE_SHA256}. EOL large JPEG SHA-256 {NASA_SHA256}.</p>
               <table>
                 <tbody>

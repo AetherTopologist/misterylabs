@@ -9,6 +9,8 @@ export type Evidence = {
   source: string;
 };
 
+export const RESEARCH_SEAL = "Atmospheric refraction produces measurable curved-light transport. The tested atmospheric profiles produce subpixel image displacements. Those displacements do not explain the approximately 200 px historical camera-model discrepancy. Historical raster registration and camera calibration remain unresolved. No physical concavity or anomalous gravitational transport has been established.";
+
 export const FRAME_ID = "ISS031-E-123071";
 
 export const HISTORICAL_RASTER = { width: 1440, height: 960 } as const;
