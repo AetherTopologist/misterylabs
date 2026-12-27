@@ -347,6 +347,7 @@ const OFFAXIS_PANELS: ObsPanel[] = [
 
 const ATLAS_NAV = [
   { href: "#instruments",         label: "Instruments" },
+  { href: "#arcade",              label: "Arcade" },
   { href: "#foundations",         label: "Foundations" },
   { href: "#xeno-citations",      label: "XenoCitations" },
   { href: "#inspiration-atlas",   label: "Atlas" },
@@ -697,11 +698,33 @@ function ArcadeSection() {
           <div className="h-px w-12 bg-border/35" />
           <span className="font-mono text-[9px] uppercase tracking-[0.3em] text-amber-400/70">Optical play</span>
         </div>
-        <h2 className="text-2xl font-bold tracking-tight md:text-3xl mb-1">MisterY Labs Arcade</h2>
+        <h2 className="text-2xl font-bold tracking-tight md:text-3xl mb-1">Arcade</h2>
         <p className="text-sm text-muted-foreground max-w-xl mb-8">
-          Thought experiments. Geometry stays. Transport jokes.
+          Playful, hands-on games inspired by MisterY Labs' layered-space and curved-transport ideas.
         </p>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <a
+            href={`${BASE}bunny-tunnels/`}
+            className="group flex flex-col rounded-sm border border-rose-500/20 bg-card/20 p-5 transition-base hover:border-rose-500/40"
+          >
+            <div className="flex items-start justify-between gap-2 mb-2">
+              <div className="font-mono text-[8px] uppercase tracking-[0.3em] text-rose-300/80">
+                Coupled Burrows
+              </div>
+              <span className="shrink-0 rounded-sm border border-rose-500/30 bg-rose-950/20 px-1.5 py-0.5 font-mono text-[7px] uppercase tracking-[0.2em] text-rose-300/80">
+                20 levels
+              </span>
+            </div>
+            <div className="text-sm font-semibold text-foreground mb-2 group-hover:text-foreground/90">
+              Rabbit Hole: Bunny Tunnels
+            </div>
+            <p className="text-xs leading-relaxed text-muted-foreground/60 flex-1">
+              Drag shaped colored burrows across coupled Meadow and Underground layers so matching bunnies hop in. Twenty handcrafted levels, from toddler-friendly to cross-layer puzzles. No timers or lives.
+            </p>
+            <div className="mt-3 pt-3 border-t border-border/20 font-mono text-[8px] uppercase tracking-[0.25em] text-muted-foreground/35 group-hover:text-primary/50 transition-colors">
+              Play →
+            </div>
+          </a>
           <Link
             to="/arcade/dome-inversion"
             className="group flex flex-col rounded-sm border border-amber-500/20 bg-card/20 p-5 transition-base hover:border-amber-500/40"
