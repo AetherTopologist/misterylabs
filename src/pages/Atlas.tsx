@@ -709,17 +709,20 @@ function ArcadeSection() {
           >
             <div className="flex items-start justify-between gap-2 mb-2">
               <div className="font-mono text-[8px] uppercase tracking-[0.3em] text-rose-300/80">
-                Coupled Burrows
+                The Great Warren — V3
               </div>
               <span className="shrink-0 rounded-sm border border-rose-500/30 bg-rose-950/20 px-1.5 py-0.5 font-mono text-[7px] uppercase tracking-[0.2em] text-rose-300/80">
-                20 levels
+                30 levels
               </span>
             </div>
             <div className="text-sm font-semibold text-foreground mb-2 group-hover:text-foreground/90">
               Rabbit Hole: Bunny Tunnels
             </div>
             <p className="text-xs leading-relaxed text-muted-foreground/60 flex-1">
-              Drag shaped colored burrows across coupled Meadow and Underground layers so matching bunnies hop in. Twenty handcrafted levels, from toddler-friendly to cross-layer puzzles. No timers or lives.
+              Rescue adorable bunnies across 30 handcrafted and constructively generated spatial puzzles. Slide colorful shaped burrows, empty rabbit caves and navigate interconnected meadow and underground worlds.
+            </p>
+            <p className="mt-2 font-mono text-[8px] uppercase tracking-[0.18em] text-muted-foreground/45">
+              30 levels · 9 bunny colors · Queued caves · Coupled worlds
             </p>
             <div className="mt-3 pt-3 border-t border-border/20 font-mono text-[8px] uppercase tracking-[0.25em] text-muted-foreground/35 group-hover:text-primary/50 transition-colors">
               Play →
